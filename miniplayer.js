@@ -22,7 +22,17 @@ let win = null, vid = null, cv = null, ticker = null;
 let mode = null; // "doc" (نافذة PiP حقيقية) | "video" (PiP فيديو: موبايل/تابلت/سفاري) | "popup" (نافذة عادية) | "inline" (عايمة جوه الصفحة: تابلت/موبايل مش بيدعم PiP)
 let panel = null;
 let muted = false, lastSave = 0, bgIdx = 0;
-try { bgIdx = Math.min(Math.max(+JSON.parse(localStorage.getItem(LS)).theme || 0, 0), BGS.length - 1); } catch (e) {}
+const OPS = [100, 80, 60, 40, 20]; // درجات ظهور المحتوى %
+const cfg = { theme: 0, op: 100, anim: true };
+try {
+  const o = JSON.parse(localStorage.getItem(LS)) || {};
+  cfg.theme = Math.min(Math.max(+o.theme || 0, 0), BGS.length - 1);
+  cfg.op = OPS.includes(+o.op) ? +o.op : 100;
+  cfg.anim = o.anim !== false;
+} catch (e) {}
+bgIdx = cfg.theme;
+const saveCfg = () => { try { localStorage.setItem(LS, JSON.stringify(cfg)); } catch (e) {} };
+const animOn = () => cfg.anim && !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
 
 const say = m => (typeof window.toast === "function" ? window.toast(m) : console.info("[Mini]", m));
 const appReady = () => typeof S !== "undefined" && S && typeof fmt === "function" && typeof pauseRun === "function" && typeof resumeRun === "function";
@@ -48,6 +58,8 @@ function paint() {
   b.classList.toggle("site", bgIdx === 0);
   b.style.setProperty("--bg", bg);
   b.style.setProperty("--ink", fg);
+  b.style.setProperty("--op", String(cfg.op / 100));
+  b.classList.toggle("noanim", !animOn());
 }
 
 /* منطق مشترك: بيحسب الوقت ويحافظ على الشجرة لو التبويب مخفي */
@@ -177,6 +189,23 @@ input[type=range]{flex:1;min-width:0;accent-color:#9be07a;direction:ltr}
 .icon{width:34px;height:34px;flex:none;padding:0!important}
 .mini{display:none}
 /* لو صغّرت النافذة: تايمر + زرين بس */
+.wrap{opacity:var(--op,1);transition:opacity .35s ease}
+body:hover .wrap,body:focus-within .wrap{opacity:1}
+.wrap{animation:mpIn .45s cubic-bezier(.2,.9,.3,1.15) both}
+button,select{transition:transform .15s ease,background .2s ease,border-color .2s ease}
+button:not(:disabled):hover{filter:brightness(1.15)}
+.ring .p{transition:stroke-dashoffset .6s linear}
+.tree{transform-origin:50% 92%}
+.run .tree{animation:mpSway 5s ease-in-out infinite}
+.rest .tree{animation:mpBob 2.6s ease-in-out infinite}
+.run .time{animation:mpBreathe 2s ease-in-out infinite}
+.snd button.on,.seg button.on{animation:mpPop .35s ease}
+body.noanim *,body.noanim{animation:none!important;transition:none!important}
+@keyframes mpIn{from{opacity:0;transform:translateY(10px) scale(.96)}to{transform:none}}
+@keyframes mpSway{0%,100%{transform:rotate(-1.6deg)}50%{transform:rotate(1.6deg)}}
+@keyframes mpBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes mpBreathe{0%,100%{opacity:1}50%{opacity:.82}}
+@keyframes mpPop{0%{transform:scale(.9)}60%{transform:scale(1.06)}100%{transform:scale(1)}}
 @media (max-height:360px){.stage{display:none}}
 @media (max-height:230px){.sub,.seg,.breaks,.extra{display:none!important}}
 @media (max-height:130px){.wrap{flex-direction:row;padding:0 8px}.row,.timerow .adj,.sub{display:none!important}.timerow{flex:1;width:auto}.time{font-size:26px}.mini{display:block}}
@@ -204,6 +233,7 @@ function refreshDom() {
   const timer = a ? a.mode === "down" : S.mode === "down";
   set(ui.time, "textContent", st.text);
   ui.root.classList.toggle("rest", rest);
+  ui.root.classList.toggle("run", run && !st.paused);
   ui.ring.style.strokeDashoffset = idle ? 578 : rest ? 578 * st.p : 578 * (1 - st.p);
   const key = treeKeyOf(st);
   if (key !== treeKey) { treeKey = key; ui.tree.innerHTML = rest ? "☕" : treeSVG(st.species, st.p, false, "0 0 200 190"); }
@@ -241,7 +271,9 @@ function drawCanvas() {
   if (!cv) return;
   const W = cv.width, H = cv.height, c = cv.getContext("2d");
   const [, bg, fg] = BGS[bgIdx];
+  c.globalAlpha = 1;
   c.fillStyle = bg; c.fillRect(0, 0, W, H);
+  c.globalAlpha = cfg.op / 100;
   c.fillStyle = fg; c.textAlign = "center"; c.textBaseline = "middle"; c.direction = "ltr";
   const withTree = bgIdx === 0 && appReady();
   if (withTree) {
@@ -526,6 +558,11 @@ const MODAL_CSS = `
 .mm-snd button.on{border-color:#9be07a;background:rgba(155,224,122,.18)}
 .mm-snd span{display:block;font-size:20px}
 #miniModal input[type=range]{accent-color:#9be07a;direction:ltr;min-width:0}
+.mm-chips{display:flex;gap:8px;flex-wrap:wrap}
+.mm-chip{padding:9px 14px;border-radius:999px;background:rgba(0,0,0,.22);font-weight:700;border:2px solid transparent!important;transition:transform .15s ease,background .2s ease}
+.mm-chip.on{border-color:#9be07a!important;background:rgba(155,224,122,.18)}
+.mm-chip:active{transform:scale(.94)}
+.mm-check{display:flex;gap:8px;align-items:center;font-size:14px;cursor:pointer}
 `;
 
 // فيديو PiP (آيباد/سفاري): مفيش أزرار جوه النافذة، فالوقت والصوت من هنا
@@ -580,8 +617,8 @@ function fillModal(box) {
   const looks = card("شكل النافذة"), grid = el("div", "mm-themes");
   BGS.forEach(([name, bg, fg], i) => {
     const b = mbtn("mm-theme" + (i === bgIdx ? " on" : ""), "", () => {
-      bgIdx = i;
-      try { localStorage.setItem(LS, JSON.stringify({ theme: i })); } catch (e) {}
+      bgIdx = cfg.theme = i;
+      saveCfg();
       paint();
       refreshModal();
     });
@@ -592,6 +629,15 @@ function fillModal(box) {
   });
   looks.append(grid);
   box.append(looks);
+
+  const vis = card("درجة الظهور والأنيميشن"), chips = el("div", "mm-chips");
+  OPS.forEach(n => chips.append(mbtn("mm-chip" + (cfg.op === n ? " on" : ""), n + "%", () => { cfg.op = n; saveCfg(); paint(); refreshModal(); })));
+  const anim = el("label", "mm-check"), cb = el("input");
+  cb.type = "checkbox"; cb.checked = cfg.anim;
+  cb.onchange = () => { cfg.anim = cb.checked; saveCfg(); paint(); };
+  anim.append(cb, document.createTextNode(" أنيميشن (الشجرة بتتمايل، التايمر بينبض، ظهور ناعم)"));
+  vis.append(chips, anim, el("p", "mm-note", "المحتوى بيبهت للدرجة اللي تختارها وبيرجع واضح 100% أول ما تقرّب الماوس أو تلمسه. نافذة المتصفح نفسها مش بتتشفّف (قيد من المتصفح)."));
+  box.append(vis);
   box.scrollTop = top;
 }
 
@@ -607,6 +653,10 @@ function openModal() {
   wrap.append(box);
   wrap.addEventListener("click", e => { if (e.target === wrap) wrap.remove(); });
   document.body.append(wrap);
+  if (animOn()) {
+    wrap.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, fill: "backwards" });
+    box.animate([{ opacity: 0, transform: "translateY(24px)" }, { opacity: 1, transform: "none" }], { duration: 320, easing: "cubic-bezier(.2,.9,.3,1.1)", fill: "backwards" });
+  }
   fillModal(box);
 }
 

@@ -21,6 +21,10 @@ export default {
     if (req.method === "OPTIONS") return new Response(null, { headers: cors });
     const u = new URL(req.url);
 
+    // لازم الـ KV يكون متربط (Settings > Bindings > KV namespace باسم KV)
+    if (!env.KV && (u.pathname === "/webhook" || u.pathname === "/check" || u.pathname === "/info"))
+      return json({ ok: false, error: "KV binding named KV is missing in Cloudflare" }, 500);
+
     // تيليجرام بيبعت هنا لما حد يكلّم البوت أو يضغط Start
     if (u.pathname === "/webhook") {
       if (env.WEBHOOK_SECRET && req.headers.get("X-Telegram-Bot-Api-Secret-Token") !== env.WEBHOOK_SECRET)
@@ -63,7 +67,7 @@ export default {
     if (u.pathname === "/info") {
       let name = await env.KV.get("bot-username");
       if (!name) {
-        const r = await (await tg(env, "getMe")).json();
+        const r = await (await tg(env, "getMe")).json().catch(() => ({}));
         if (r.ok) { name = r.result.username; await env.KV.put("bot-username", name, { expirationTtl: 86400 }); }
       }
       return json({ username: name || null });

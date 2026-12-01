@@ -2,7 +2,7 @@
    لا يغيّر تسجيل الدخول ولا مزامنة الغابة ولا التصميم. */
 import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, initializeFirestore, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getFirestore, initializeFirestore, doc, getDoc, setDoc, serverTimestamp, deleteField } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { getMessaging, getToken, isSupported, onMessage } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging.js";
 
 const firebaseConfig = {
@@ -27,7 +27,7 @@ const newLinkCode = () => Array.from(crypto.getRandomValues(new Uint8Array(12)),
 const GOALS = [[0, "بدون هدف"], [30, "30 دقيقة"], [60, "ساعة"], [90, "ساعة ونص"], [120, "ساعتين"], [180, "3 ساعات"], [240, "4 ساعات"], [300, "5 ساعات"], [360, "6 ساعات"], [480, "8 ساعات"]];
 const PRESETS = ["06:00", "08:00", "10:00", "12:00", "14:00", "16:00", "18:00", "20:00", "22:00"];
 
-const MESSAGES = [
+const MOTIV = [
   "حان وقت التركيز 🌳 افتح غابتي وابدأ جلسة جديدة.",
   "شجرتك مستنياك 🌱 جلسة تركيز قصيرة بتفرق.",
   "ابدأ بـ 25 دقيقة بس، والباقي هيسهل 💪",
@@ -39,8 +39,36 @@ const MESSAGES = [
   "شجرة جديدة في انتظارك 🌲 ابدأ جلسة",
   "جلسة تركيز واحدة قبل ما يخلص يومك تكفي 🌙"
 ];
-const pickMessage = cfg => (cfg.randomMsg !== false || !cfg.message)
-  ? MESSAGES[Math.floor(Math.random() * MESSAGES.length)] : cfg.message;
+// أحاديث صحيحة عن العلم والمذاكرة والرزق الطيب [النص، المصدر]
+const HADITHS = [
+  ["مَن سَلَكَ طَريقًا يَلتَمِسُ فيهِ عِلمًا سَهَّلَ اللهُ لَهُ بِهِ طَريقًا إلى الجَنَّة", "رواه مسلم"],
+  ["مَن يُرِدِ اللهُ بِهِ خَيرًا يُفَقِّهْهُ في الدِّين", "متفق عليه"],
+  ["طَلَبُ العِلمِ فَريضَةٌ على كُلِّ مُسلِم", "رواه ابن ماجه"],
+  ["إذا ماتَ ابنُ آدَمَ انقَطَعَ عَمَلُهُ إلّا مِن ثَلاث: صَدَقَةٍ جارِيَة، أو عِلمٍ يُنتَفَعُ بِه، أو وَلَدٍ صالِحٍ يَدعو لَه", "رواه مسلم"],
+  ["إنَّ اللهَ وَمَلائِكَتَهُ وأهلَ السَّماواتِ والأرضِ، حتّى النَّملَةَ في جُحرِها وحتّى الحوتَ، لَيُصَلّونَ على مُعَلِّمِ الناسِ الخَير", "رواه الترمذي"],
+  ["فَضلُ العالِمِ على العابِدِ كَفَضلِ القَمَرِ لَيلَةَ البَدرِ على سائِرِ الكَواكِب", "رواه أبو داود والترمذي"],
+  ["لا تَزولُ قَدَما عَبدٍ يَومَ القِيامَةِ حتّى يُسألَ عن عُمُرِهِ فيمَ أفناه، وعن عِلمِهِ ماذا عَمِلَ فيه، وعن مالِهِ مِن أينَ اكتَسَبَهُ وفيمَ أنفَقَه", "رواه الترمذي"],
+  ["المُؤمِنُ القَوِيُّ خَيرٌ وأحَبُّ إلى اللهِ مِن المُؤمِنِ الضَّعيف، وفي كُلٍّ خَيرٌ. احرِصْ على ما يَنفَعُكَ واستَعِنْ باللهِ ولا تَعجَزْ", "رواه مسلم"],
+  ["نِعمَتانِ مَغبونٌ فيهما كَثيرٌ مِن الناس: الصِّحَّةُ والفَراغ", "رواه البخاري"],
+  ["أحَبُّ الأعمالِ إلى اللهِ أدوَمُها وإنْ قَلَّ", "متفق عليه"],
+  ["اللَّهُمَّ بارِكْ لأُمَّتي في بُكورِها", "رواه أبو داود والترمذي"],
+  ["إنَّ اللهَ طَيِّبٌ لا يَقبَلُ إلّا طَيِّبًا", "رواه مسلم"],
+  ["ما أكَلَ أحَدٌ طَعامًا قَطُّ خَيرًا مِن أن يَأكُلَ مِن عَمَلِ يَدِه", "رواه البخاري"],
+  ["اتَّقوا اللهَ وأجمِلوا في الطَّلَب، فإنَّ نَفسًا لَن تَموتَ حتّى تَستَوفِيَ رِزقَها، فخُذوا ما حَلَّ ودَعوا ما حَرُم", "رواه ابن ماجه"],
+  ["لو أنَّكُم تَتَوَكَّلونَ على اللهِ حَقَّ تَوَكُّلِهِ لَرَزَقَكُم كما يَرزُقُ الطَّيرَ، تَغدو خِماصًا وتَروحُ بِطانًا", "رواه الترمذي"],
+  ["اللَّهُمَّ إنّي أسأَلُكَ عِلمًا نافِعًا، ورِزقًا طَيِّبًا، وعَمَلًا مُتَقَبَّلًا", "رواه ابن ماجه"]
+];
+const fmtHadith = h => `📖 قال رسول الله ﷺ:\n«${h[0]}»\n— ${h[1]}`;
+const pick = a => a[Math.floor(Math.random() * a.length)];
+// cfg.msgKind: mix (افتراضي) | hadith | motivation
+function pickMessage(cfg) {
+  if (cfg.randomMsg === false && cfg.message) return cfg.message;
+  const k = cfg.msgKind;
+  if (k === "hadith") return fmtHadith(pick(HADITHS));
+  if (k === "motivation") return pick(MOTIV);
+  return Math.random() < 0.5 ? fmtHadith(pick(HADITHS)) : pick(MOTIV);
+}
+const hadithOnly = () => fmtHadith(pick(HADITHS));
 const toMin = t => { const [h, m] = String(t).split(":").map(Number); return h * 60 + (m || 0); };
 const fmtMin = m => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
 function nowIn(tz) {
@@ -70,6 +98,7 @@ function rng(seed) {
 }
 // نفس الدالة في الموقع وفي السكربت: مواعيد اليوم العشوائية ثابتة لنفس اليوم والمستخدم
 function randomTimes(seed, count, startMin, endMin) {
+  if (!(endMin > startMin)) { startMin = 540; endMin = 1320; } // فترة غلط: نرجع للافتراضي 9ص-10م
   const r = rng(seed), slot = (endMin - startMin) / count, out = [];
   for (let i = 0; i < count; i++) {
     const a = startMin + Math.floor(slot * i), b = startMin + Math.floor(slot * (i + 1)) - 1;
@@ -158,24 +187,106 @@ function notifyUser(message) {
   else console.info("[Notifications]", message);
 }
 
-/* ---------------- إشعارات المتصفح المحلية ---------------- */
-async function showLocal(title, body) {
-  if (!("Notification" in window) || Notification.permission !== "granted") {
-    notifyUser(title + ": " + body);
-    return;
+/* ---------------- الإشعار العائم الصغير (داخل الصفحة): درجات ظهور + أنيميشن ---------------- */
+const FLOAT_LS = "ghabaty-float";
+const OPACITIES = [100, 85, 65, 45, 25];
+const readFloat = () => {
+  try { const o = JSON.parse(localStorage.getItem(FLOAT_LS)) || {}; return { op: OPACITIES.includes(+o.op) ? +o.op : 85, anim: o.anim !== false }; }
+  catch (e) { return { op: 85, anim: true }; }
+};
+const writeFloat = o => { try { localStorage.setItem(FLOAT_LS, JSON.stringify(o)); } catch (e) {} };
+let floatEl = null;
+
+function showFloat(title, body) {
+  const { op, anim: animOn } = readFloat();
+  const anim = animOn && !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const level = op / 100;
+  if (floatEl) { floatEl.remove(); floatEl = null; }
+  const el = document.createElement("div");
+  el.dir = "rtl";
+  el.setAttribute("role", "status");
+  el.style.cssText = "position:fixed;z-index:100000;top:max(12px,env(safe-area-inset-top));left:0;right:0;margin:0 auto;" +
+    "width:min(92vw,340px);box-sizing:border-box;padding:12px 14px 14px;border-radius:16px;background:#143d2c;color:#fff;" +
+    "border:1px solid #3d7a56;box-shadow:0 8px 28px rgba(0,0,0,.35);font:inherit;cursor:pointer;overflow:hidden;opacity:" + level;
+  const row = document.createElement("div");
+  row.style.cssText = "display:flex;gap:10px;align-items:flex-start";
+  const ico = document.createElement("div");
+  ico.textContent = "🌳";
+  ico.style.cssText = "font-size:26px;line-height:1;flex:none";
+  const txt = document.createElement("div");
+  txt.style.cssText = "flex:1;min-width:0;line-height:1.6;white-space:pre-line;word-break:break-word";
+  const h = document.createElement("div");
+  h.style.fontWeight = "700";
+  h.textContent = title;
+  const b = document.createElement("div");
+  b.style.cssText = "font-size:14px;opacity:.92";
+  b.textContent = body;
+  txt.append(h, b);
+  const x = document.createElement("button");
+  x.type = "button";
+  x.textContent = "✕";
+  x.setAttribute("aria-label", "إغلاق");
+  x.style.cssText = "flex:none;border:0;background:transparent;color:inherit;font:inherit;cursor:pointer;opacity:.7;padding:0 2px";
+  row.append(ico, txt, x);
+  const bar = document.createElement("div");
+  bar.style.cssText = "position:absolute;left:0;right:0;bottom:0;height:3px;background:#9be07a;transform-origin:right center";
+  el.append(row, bar);
+  document.body.appendChild(el);
+  floatEl = el;
+
+  const LIFE = 7000;
+  let barAnim = null, timer = 0, closing = false;
+  const hide = () => {
+    if (closing) return;
+    closing = true;
+    clearTimeout(timer);
+    if (floatEl === el) floatEl = null;
+    if (anim) {
+      const a = el.animate([{ opacity: level, transform: "none" }, { opacity: 0, transform: "translateY(-16px) scale(.97)" }],
+        { duration: 260, easing: "ease-in", fill: "forwards" });
+      a.onfinish = () => el.remove();
+    } else el.remove();
+  };
+  if (anim) {
+    el.animate([{ opacity: 0, transform: "translateY(-28px) scale(.94)" }, { opacity: level, transform: "none" }],
+      { duration: 420, easing: "cubic-bezier(.2,.9,.3,1.25)", fill: "backwards" });
+    ico.animate([{ transform: "rotate(-18deg) scale(.6)" }, { transform: "rotate(10deg) scale(1.15)" }, { transform: "none" }],
+      { duration: 650, delay: 150, easing: "ease-out", fill: "backwards" });
+    barAnim = bar.animate([{ transform: "scaleX(1)" }, { transform: "scaleX(0)" }], { duration: LIFE, easing: "linear", fill: "forwards" });
+    barAnim.onfinish = hide;
+  } else {
+    bar.style.display = "none";
+    timer = setTimeout(hide, LIFE);
   }
+  // الماوس فوق الإشعار: يبقى واضح 100% والعدّاد يقف
+  el.addEventListener("pointerenter", () => { el.style.opacity = "1"; barAnim && barAnim.pause(); clearTimeout(timer); });
+  el.addEventListener("pointerleave", () => {
+    el.style.opacity = String(level);
+    if (barAnim) barAnim.play(); else if (!closing) timer = setTimeout(hide, 3000);
+  });
+  el.addEventListener("click", hide);
+  x.addEventListener("click", e => { e.stopPropagation(); hide(); });
+}
+
+/* ---------------- إشعارات المتصفح المحلية ---------------- */
+// لو الموقع مفتوح قدامك: بنعرض الإشعار العائم. لو مخفي: إشعار النظام. opts.force = الاتنين (للتجربة).
+async function showLocal(title, body, opts = {}) {
+  const granted = "Notification" in window && Notification.permission === "granted";
+  if (!document.hidden) showFloat(title, body);
+  if (!granted) { if (document.hidden) notifyUser(title + ": " + body); return; }
+  if (!document.hidden && !opts.force) return;
   try {
     const reg = await navigator.serviceWorker?.getRegistration();
     if (reg) {
       await reg.showNotification(title, {
         body, icon: "./icon-192.png", badge: "./icon-192.png",
-        lang: "ar", dir: "rtl", tag: "ghabaty-local", data: { url: "./" }
+        lang: "ar", dir: "rtl", tag: "ghabaty-local", renotify: true, vibrate: [120, 60, 120], data: { url: "./" }
       });
       return;
     }
   } catch (e) { /* نكمل بالطريقة التالية */ }
   try { new Notification(title, { body, lang: "ar", dir: "rtl" }); }
-  catch (e) { notifyUser(title + ": " + body); }
+  catch (e) { if (document.hidden) notifyUser(title + ": " + body); }
 }
 
 // أندرويد لا يدعم new Notification؛ نستبدل دالة التطبيق بنسخة تعمل عبر الـ Service Worker.
@@ -195,7 +306,7 @@ const settingsRef = () => doc(getDb(), "users", currentUser.uid, "settings", "re
 function localBody(cfg) {
   let extra = "";
   try {
-    if (typeof S !== "undefined" && S && Array.isArray(S.sessions))
+    if (cfg.stats !== false && typeof S !== "undefined" && S && Array.isArray(S.sessions))
       extra = "\n" + statsShort(statsFrom(S.sessions, cfg.tz, S.tags), Math.max(0, +cfg.goalMin || 0));
   } catch (e) { /* بدون إحصائيات */ }
   return pickMessage(cfg) + extra;
@@ -204,7 +315,7 @@ function localBody(cfg) {
 // منبّه محلي: يشتغل والموقع مفتوح. بيتوقف لو Push مفعّل عشان ميتكررش الإشعار.
 setInterval(() => {
   const cfg = readLocalCfg();
-  if (!cfg.uid || cfg.pushOn || !("Notification" in window) || Notification.permission !== "granted") return;
+  if (!cfg.uid || cfg.enabled === false || cfg.pushOn || !("Notification" in window) || Notification.permission !== "granted") return;
   const times = todayTimes(cfg, cfg.uid);
   if (!times.length) return;
   const n = nowIn(cfg.tz);
@@ -224,7 +335,7 @@ async function prepareMessaging() {
       messaging = getMessaging(app);
       onMessage(messaging, payload => {
         const title = payload?.notification?.title || payload?.data?.title || "غابتي 🌳";
-        const body = payload?.notification?.body || payload?.data?.body || MESSAGES[0];
+        const body = payload?.notification?.body || payload?.data?.body || MOTIV[0];
         showLocal(title, body);
       });
     }
@@ -310,9 +421,15 @@ async function openModal() {
     times: new Set(Array.isArray(cfg.times) ? cfg.times : ["08:00", "20:00"]),
     randomMsg: cfg.randomMsg !== false,
     goalMin: cfg.goalMin === undefined ? 120 : Math.max(0, +cfg.goalMin || 0),
+    enabled: cfg.enabled !== false,
+    msgKind: ["mix", "hadith", "motivation"].includes(cfg.msgKind) ? cfg.msgKind : "mix",
+    stats: cfg.stats !== false,
+    hadithEvery: cfg.hadithEvery === undefined ? 3 : Math.max(0, +cfg.hadithEvery || 0),
+    botToken: cfg.botToken ? String(cfg.botToken) : "",
     chatId: cfg.chatId ? String(cfg.chatId) : ""
   };
   let initialChat = st.chatId;
+  const fl = readFloat();
   // كود ربط سري: البوت بيستخدمه لما المستخدم يدوس Start عشان يربط الحساب تلقائي
   let linkCode = WORKER_URL ? newLinkCode() : (cfg.linkCode || "");
   const fresh = !WORKER_URL && BOT_USERNAME && !linkCode;
@@ -342,6 +459,9 @@ async function openModal() {
 
   box.innerHTML = `
     <h2 style="margin:0">🔔 إعدادات الإشعارات</h2>
+    <label style="display:flex;gap:8px;align-items:center;font-weight:700">
+      <input id="enOn" type="checkbox"> تفعيل التذكيرات
+    </label>
     <div style="display:flex;gap:8px">
       <button id="mRandom" style="${btn};flex:1"></button>
       <button id="mFixed" style="${btn};flex:1"></button>
@@ -370,10 +490,36 @@ async function openModal() {
       <input id="randMsg" type="checkbox"> رسالة مختلفة كل مرة (عشوائي)
     </label>
     <input id="ntfMsg" style="${field}" placeholder="اكتب نص التذكير">
+    <label>نوع الرسائل
+      <select id="kindSel" style="${field}">
+        <option value="mix">🎲 مزيج: أحاديث وتحفيز</option>
+        <option value="hadith">📖 أحاديث عن العلم والرزق الطيب</option>
+        <option value="motivation">💪 تحفيز بس</option>
+      </select>
+    </label>
+    <label style="display:flex;gap:8px;align-items:center">
+      <input id="statsOn" type="checkbox"> ملخص مذاكرتي النهاردة مع كل تذكير
+    </label>
+    <div style="display:flex;gap:8px;align-items:center">
+      <span style="flex:1">حديث عن العلم لما أفتح التطبيق كل</span>
+      <select id="hdSel" style="${field};width:auto">
+        <option value="0">مطفي</option><option value="1">يوم</option><option value="2">يومين</option>
+        <option value="3">3 أيام</option><option value="7">أسبوع</option>
+      </select>
+    </div>
 
     <label>🎯 هدف المذاكرة اليومي (بيظهر في التذكير مع إحصائياتك)
       <select id="goalSel" style="${field}">${GOALS.map(([m, l]) => `<option value="${m}">${l}</option>`).join("")}</select>
     </label>
+
+    <hr style="width:100%;border:0;border-top:1px solid #3d7a56">
+    <div style="font-weight:700">🪟 الإشعار العائم الصغير</div>
+    <div>درجة الظهور</div>
+    <div id="opChips" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+    <label style="display:flex;gap:8px;align-items:center">
+      <input id="floatAnim" type="checkbox"> أنيميشن الظهور والاختفاء
+    </label>
+    <button id="floatTry" style="${btn};background:transparent;color:#fff;border:1px solid #3d7a56">👀 جرّب الإشعار العائم</button>
 
     <hr style="width:100%;border:0;border-top:1px solid #3d7a56">
     <div style="font-weight:700">✈️ تذكيرات تيليجرام</div>
@@ -385,6 +531,16 @@ async function openModal() {
     <label>رقم تيليجرام (Chat ID)
       <input id="ntfChat" inputmode="numeric" style="${field}" placeholder="مثال: 123456789">
     </label>
+    <label>توكن البوت (اختياري، لو فاضي بيستخدم بوت غابتي)
+      <input id="ntfTok" type="password" autocomplete="off" spellcheck="false" style="${field};direction:ltr" placeholder="123456789:AA...">
+    </label>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button id="ntfGetId" style="${btn};flex:1;background:transparent;color:#fff;border:1px solid #3d7a56">🔍 هات الـ Chat ID</button>
+      <button id="ntfTgTest" style="${btn};flex:1;background:#e8b84a;color:#2b2000">📨 إرسال تجربة</button>
+      <button id="ntfHadithNow" style="${btn};flex:1;background:transparent;color:#fff;border:1px solid #3d7a56">🌿 ابعت حديث دلوقتي</button>
+    </div>
+    <small id="ntfTgMsg" style="min-height:18px;opacity:.9"></small>
+    <small style="opacity:.75;line-height:1.6">لو أكتر من حساب غابتي مربوطين بنفس الرقم، بيوصلك تذكير تيليجرام واحد بس (من الحساب اللي حفظت إعداداته آخر مرة). التوكن بيتحفظ في حسابك إنت بس، ماتبعتوش لحد.</small>
 
     <button id="ntfSave" style="${btn};background:#9be07a;color:#0e2a1e">💾 حفظ</button>
     <button id="ntfBrowser" style="${btn};background:#2f6b4a;color:#fff">🔔 تفعيل إشعارات المتصفح</button>
@@ -393,6 +549,11 @@ async function openModal() {
   wrap.appendChild(box);
   wrap.addEventListener("click", e => { if (e.target === wrap) closeModal(); });
   document.body.appendChild(wrap);
+  if (fl.anim && !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) {
+    wrap.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, fill: "backwards" });
+    box.animate([{ opacity: 0, transform: "translateY(18px) scale(.97)" }, { opacity: 1, transform: "none" }],
+      { duration: 300, easing: "cubic-bezier(.2,.9,.3,1.1)", fill: "backwards" });
+  }
 
   const $ = id => box.querySelector(id);
   const chip = (label, on, attrs) =>
@@ -419,6 +580,15 @@ async function openModal() {
     $("#randMsg").checked = st.randomMsg;
 
     $("#ntfChat").value = st.chatId;
+
+    $("#enOn").checked = st.enabled;
+    $("#kindSel").value = st.msgKind;
+    $("#statsOn").checked = st.stats;
+    $("#hdSel").value = String(st.hadithEvery);
+    if ($("#hdSel").value !== String(st.hadithEvery)) $("#hdSel").value = "3";
+    if (document.activeElement !== $("#ntfTok")) $("#ntfTok").value = st.botToken;
+    $("#opChips").innerHTML = OPACITIES.map(n => chip(n + "%", fl.op === n, `data-op="${n}"`)).join("");
+    $("#floatAnim").checked = fl.anim;
   }
   $("#ntfMsg").value = cfg.message || "";
   render();
@@ -440,6 +610,64 @@ async function openModal() {
   }
   $("#goalSel").onchange = e => { st.goalMin = +e.target.value; };
   $("#randMsg").onchange = e => { st.randomMsg = e.target.checked; render(); };
+  $("#enOn").onchange = e => { st.enabled = e.target.checked; };
+  $("#kindSel").onchange = e => { st.msgKind = e.target.value; };
+  $("#statsOn").onchange = e => { st.stats = e.target.checked; };
+  $("#hdSel").onchange = e => { st.hadithEvery = +e.target.value; };
+  $("#ntfTok").oninput = e => { st.botToken = e.target.value.trim(); };
+
+  /* ---- تيليجرام مباشرة من المتصفح بتوكن البوت (زي شاشة SOLyFit) ---- */
+  const TOK_RE = /^\d{6,12}:[A-Za-z0-9_-]{30,60}$/;
+  const tgMsg = m => { $("#ntfTgMsg").textContent = m; };
+  const tgApi = async (method, body) => {
+    const r = await fetch(`https://api.telegram.org/bot${st.botToken}/${method}`, {
+      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body || {})
+    });
+    return r.json();
+  };
+  const needTok = () => {
+    if (!TOK_RE.test(st.botToken)) { tgMsg("اكتب توكن البوت الأول (من @BotFather)."); return true; }
+    return false;
+  };
+  const needChat = () => {
+    if (!/^-?\d{5,20}$/.test(st.chatId)) { tgMsg("اكتب الـ Chat ID أو دوس «هات الـ Chat ID» بعد ما تكلّم البوت."); return true; }
+    return false;
+  };
+  $("#ntfGetId").onclick = async () => {
+    if (needTok()) return;
+    tgMsg("⏳ بدوّر على رسالتك للبوت...");
+    try {
+      const r = await tgApi("getUpdates", { limit: 100, timeout: 0, allowed_updates: ["message"] });
+      if (!r.ok) {
+        tgMsg(r.error_code === 409
+          ? "البوت ده عليه webhook شغال، فمينفعش أقرأ منه. استخدم زرار «افتح البوت واضغط Start» وهيتربط لوحده."
+          : "تيليجرام رفض: " + (r.description || "توكن غلط؟"));
+        return;
+      }
+      const m = [...(r.result || [])].reverse().map(u => u.message).find(x => x && x.chat && x.chat.type === "private");
+      if (!m) { tgMsg("مفيش رسائل. ابعت /start للبوت من تيليجرام وجرّب تاني."); return; }
+      st.chatId = String(m.chat.id);
+      $("#ntfChat").value = st.chatId;
+      tgMsg("✅ لقيت الـ Chat ID: " + st.chatId + " (دوس حفظ)");
+    } catch (e) { tgMsg("مشكلة في الشبكة. جرّب تاني."); }
+  };
+  const sendTg = async (text, okMsg) => {
+    if (needTok() || needChat()) return;
+    tgMsg("⏳ جاري الإرسال...");
+    try {
+      const r = await tgApi("sendMessage", { chat_id: st.chatId, text });
+      tgMsg(r.ok ? okMsg : "تيليجرام رفض: " + (r.description || "تأكد من التوكن والـ Chat ID، وإنك دوست Start في البوت."));
+    } catch (e) { tgMsg("مشكلة في الشبكة. جرّب تاني."); }
+  };
+  $("#ntfTgTest").onclick = () => sendTg("غابتي 🌳\nتجربة ✅ التذكيرات هتوصلك هنا بإذن الله.", "✅ اتبعتت");
+  $("#ntfHadithNow").onclick = () => sendTg("🌿 " + hadithOnly(), "✅ اتبعت الحديث");
+  $("#opChips").onclick = e => {
+    const n = e.target.closest("[data-op]");
+    if (!n) return;
+    fl.op = +n.dataset.op; writeFloat(fl); render(); showFloat("غابتي 🌳", "درجة الظهور " + fl.op + "%");
+  };
+  $("#floatAnim").onchange = e => { fl.anim = e.target.checked; writeFloat(fl); };
+  $("#floatTry").onclick = () => showFloat("غابتي 🌳", "ده شكل الإشعار العائم بالإعدادات اللي اخترتها ✨");
   $("#countChips").onclick = e => { const n = e.target.closest("[data-n]"); if (n) { st.count = +n.dataset.n; render(); } };
   $("#timeChips").onclick = e => {
     const t = e.target.closest("[data-t]")?.dataset.t;
@@ -457,7 +685,7 @@ async function openModal() {
     if (!("Notification" in window)) { notifyUser("المتصفح لا يدعم إشعارات الويب."); return; }
     if (Notification.permission !== "granted") await Notification.requestPermission();
     if (Notification.permission !== "granted") { notifyUser("إذن الإشعارات مرفوض. فعّله من إعدادات الموقع."); return; }
-    await showLocal("غابتي 🌳", localBody({ ...readLocalCfg(), randomMsg: true }));
+    await showLocal("غابتي 🌳", localBody({ ...readLocalCfg(), randomMsg: true }), { force: true });
   };
   /* ربط فوري عن طريق الـ Worker: بنسأله كل 3 ثواني (لحد 3 دقايق) هل الكود اتربط */
   let pollT = null, polls = 0, busy = false;
@@ -523,12 +751,16 @@ async function openModal() {
       const data = {
         mode: st.mode, count: st.count, winStart: st.winStart, winEnd: st.winEnd,
         times, randomMsg: st.randomMsg, message, goalMin: st.goalMin, tz,
-        enabled: true, updatedAt: serverTimestamp()
+        msgKind: st.msgKind, stats: st.stats, hadithEvery: st.hadithEvery,
+        enabled: st.enabled, updatedAt: serverTimestamp()
       };
       // ما نمسحش رقم اتربط تلقائي من البوت وإحنا فاتحين النافذة، إلا لو المستخدم مسحه بإيده
       if (st.chatId || initialChat) data.chatId = st.chatId;
+      if (st.botToken && !TOK_RE.test(st.botToken)) { notifyUser("توكن البوت شكله غلط. اتأكد إنك نسخته كامل من @BotFather."); b.disabled = false; return; }
+      data.botToken = st.botToken || deleteField();
       await setDoc(settingsRef(), data, { merge: true });
-      writeLocalCfg({ ...readLocalCfg(), ...data, updatedAt: undefined, uid: currentUser.uid });
+      const { botToken: _t, ...localData } = data; // التوكن ما بيتخزنش في المتصفح، بس في حسابك
+      writeLocalCfg({ ...readLocalCfg(), ...localData, updatedAt: undefined, uid: currentUser.uid });
       notifyUser("اتحفظت الإعدادات ✔");
       closeModal();
     } catch (e) {
@@ -547,7 +779,7 @@ async function openModal() {
       if (!("Notification" in window)) throw new Error("المتصفح لا يدعم إشعارات الويب.");
       const perm = await Notification.requestPermission();
       if (perm !== "granted") throw new Error("إذن الإشعارات مرفوض. فعّله من إعدادات الموقع.");
-      await showLocal("غابتي 🌳", "إشعارات المتصفح شغالة ✔");
+      await showLocal("غابتي 🌳", "إشعارات المتصفح شغالة ✔", { force: true });
       try {
         await enablePush();
         notifyUser("تم تفعيل Push ✔ هتوصلك التذكيرات حتى والموقع مقفول.");
@@ -581,8 +813,23 @@ function addButton() {
   else accountBox.appendChild(button);
 }
 
+// حديث عن العلم لما تفتح التطبيق كل كام يوم (حسب اختيارك)، في الإشعار العائم
+const HD_LS = "ghabaty-hadith-last";
+function maybeHadith() {
+  try {
+    const cfg = readLocalCfg();
+    const every = Math.max(0, +cfg.hadithEvery || 0);
+    if (!every || cfg.enabled === false || document.hidden) return;
+    const last = +localStorage.getItem(HD_LS) || 0;
+    if (Date.now() - last < every * 86400000 - 3600000) return;
+    localStorage.setItem(HD_LS, String(Date.now()));
+    showFloat("🌿 من هدي النبي ﷺ", hadithOnly().replace(/^📖 /, ""));
+  } catch (e) {}
+}
+
 onAuthStateChanged(auth, user => {
   currentUser = user || null;
+  if (currentUser) setTimeout(maybeHadith, 3500);
   if (!currentUser) {
     document.getElementById("openNtfSettings")?.remove();
     closeModal();

@@ -16,7 +16,7 @@ if (!SA) { console.error("FIREBASE_SERVICE_ACCOUNT secret is missing"); process.
 admin.initializeApp({ credential: admin.credential.cert(JSON.parse(SA)) });
 const db = admin.firestore();
 
-const MESSAGES = [
+const MOTIV = [
   "حان وقت التركيز 🌳 افتح غابتي وابدأ جلسة جديدة.",
   "شجرتك مستنياك 🌱 جلسة تركيز قصيرة بتفرق.",
   "ابدأ بـ 25 دقيقة بس، والباقي هيسهل 💪",
@@ -28,8 +28,36 @@ const MESSAGES = [
   "شجرة جديدة في انتظارك 🌲 ابدأ جلسة",
   "جلسة تركيز واحدة قبل ما يخلص يومك تكفي 🌙"
 ];
-const pickMessage = cfg => (cfg.randomMsg !== false || !cfg.message)
-  ? MESSAGES[Math.floor(Math.random() * MESSAGES.length)] : cfg.message;
+// أحاديث صحيحة عن العلم والمذاكرة والرزق الطيب [النص، المصدر]
+const HADITHS = [
+  ["مَن سَلَكَ طَريقًا يَلتَمِسُ فيهِ عِلمًا سَهَّلَ اللهُ لَهُ بِهِ طَريقًا إلى الجَنَّة", "رواه مسلم"],
+  ["مَن يُرِدِ اللهُ بِهِ خَيرًا يُفَقِّهْهُ في الدِّين", "متفق عليه"],
+  ["طَلَبُ العِلمِ فَريضَةٌ على كُلِّ مُسلِم", "رواه ابن ماجه"],
+  ["إذا ماتَ ابنُ آدَمَ انقَطَعَ عَمَلُهُ إلّا مِن ثَلاث: صَدَقَةٍ جارِيَة، أو عِلمٍ يُنتَفَعُ بِه، أو وَلَدٍ صالِحٍ يَدعو لَه", "رواه مسلم"],
+  ["إنَّ اللهَ وَمَلائِكَتَهُ وأهلَ السَّماواتِ والأرضِ، حتّى النَّملَةَ في جُحرِها وحتّى الحوتَ، لَيُصَلّونَ على مُعَلِّمِ الناسِ الخَير", "رواه الترمذي"],
+  ["فَضلُ العالِمِ على العابِدِ كَفَضلِ القَمَرِ لَيلَةَ البَدرِ على سائِرِ الكَواكِب", "رواه أبو داود والترمذي"],
+  ["لا تَزولُ قَدَما عَبدٍ يَومَ القِيامَةِ حتّى يُسألَ عن عُمُرِهِ فيمَ أفناه، وعن عِلمِهِ ماذا عَمِلَ فيه، وعن مالِهِ مِن أينَ اكتَسَبَهُ وفيمَ أنفَقَه", "رواه الترمذي"],
+  ["المُؤمِنُ القَوِيُّ خَيرٌ وأحَبُّ إلى اللهِ مِن المُؤمِنِ الضَّعيف، وفي كُلٍّ خَيرٌ. احرِصْ على ما يَنفَعُكَ واستَعِنْ باللهِ ولا تَعجَزْ", "رواه مسلم"],
+  ["نِعمَتانِ مَغبونٌ فيهما كَثيرٌ مِن الناس: الصِّحَّةُ والفَراغ", "رواه البخاري"],
+  ["أحَبُّ الأعمالِ إلى اللهِ أدوَمُها وإنْ قَلَّ", "متفق عليه"],
+  ["اللَّهُمَّ بارِكْ لأُمَّتي في بُكورِها", "رواه أبو داود والترمذي"],
+  ["إنَّ اللهَ طَيِّبٌ لا يَقبَلُ إلّا طَيِّبًا", "رواه مسلم"],
+  ["ما أكَلَ أحَدٌ طَعامًا قَطُّ خَيرًا مِن أن يَأكُلَ مِن عَمَلِ يَدِه", "رواه البخاري"],
+  ["اتَّقوا اللهَ وأجمِلوا في الطَّلَب، فإنَّ نَفسًا لَن تَموتَ حتّى تَستَوفِيَ رِزقَها، فخُذوا ما حَلَّ ودَعوا ما حَرُم", "رواه ابن ماجه"],
+  ["لو أنَّكُم تَتَوَكَّلونَ على اللهِ حَقَّ تَوَكُّلِهِ لَرَزَقَكُم كما يَرزُقُ الطَّيرَ، تَغدو خِماصًا وتَروحُ بِطانًا", "رواه الترمذي"],
+  ["اللَّهُمَّ إنّي أسأَلُكَ عِلمًا نافِعًا، ورِزقًا طَيِّبًا، وعَمَلًا مُتَقَبَّلًا", "رواه ابن ماجه"]
+];
+const fmtHadith = h => `📖 قال رسول الله ﷺ:\n«${h[0]}»\n— ${h[1]}`;
+const pick = a => a[Math.floor(Math.random() * a.length)];
+// cfg.msgKind: mix (افتراضي) | hadith | motivation
+function pickMessage(cfg) {
+  if (cfg.randomMsg === false && cfg.message) return cfg.message;
+  const k = cfg.msgKind;
+  if (k === "hadith") return fmtHadith(pick(HADITHS));
+  if (k === "motivation") return pick(MOTIV);
+  return Math.random() < 0.5 ? fmtHadith(pick(HADITHS)) : pick(MOTIV);
+}
+const hadithOnly = () => fmtHadith(pick(HADITHS));
 const toMin = t => { const [h, m] = String(t).split(":").map(Number); return h * 60 + (m || 0); };
 const fmtMin = m => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
 function nowIn(tz) {
@@ -59,6 +87,7 @@ function rng(seed) {
 }
 // نفس الدالة في الموقع وفي السكربت: مواعيد اليوم العشوائية ثابتة لنفس اليوم والمستخدم
 function randomTimes(seed, count, startMin, endMin) {
+  if (!(endMin > startMin)) { startMin = 540; endMin = 1320; } // فترة غلط: نرجع للافتراضي 9ص-10م
   const r = rng(seed), slot = (endMin - startMin) / count, out = [];
   for (let i = 0; i < count; i++) {
     const a = startMin + Math.floor(slot * i), b = startMin + Math.floor(slot * (i + 1)) - 1;
@@ -76,11 +105,69 @@ function todayTimes(cfg, uid) {
 }
 
 
-async function tg(method, body) {
-  if (!BOT) return { ok: false };
+// ---- إحصائيات المذاكرة (نفس الدالة في الموقع وفي السكربت) ----
+const fmtDur = m => {
+  m = Math.max(0, Math.round(m));
+  const h = Math.floor(m / 60), r = m % 60;
+  return h ? (r ? `${h} س ${r} د` : `${h} س`) : `${r} د`;
+};
+function dayOf(ms, tz) {
+  let zone = tz || "Africa/Cairo";
+  try { new Intl.DateTimeFormat("en", { timeZone: zone }); } catch (e) { zone = "Africa/Cairo"; }
+  const p = new Intl.DateTimeFormat("en-GB", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date(ms));
+  const g = t => p.find(x => x.type === t).value;
+  return `${g("year")}-${g("month")}-${g("day")}`;
+}
+function statsFrom(sessions, tz, tagList) {
+  const today = dayOf(Date.now(), tz);
+  const okDays = new Set(), tagMins = {};
+  let todayMin = 0, trees = 0, dead = 0, week = 0;
+  const back = i => { const x = new Date(today + "T00:00:00Z"); x.setUTCDate(x.getUTCDate() - i); return x.toISOString().slice(0, 10); };
+  const last7 = new Set(Array.from({ length: 7 }, (_, i) => back(i)));
+  for (const s of Array.isArray(sessions) ? sessions : []) {
+    if (!s || !s.start) continue;
+    const d = dayOf(s.start, tz);
+    if (s.ok) {
+      okDays.add(d);
+      if (last7.has(d)) week += +s.mins || 0;
+      if (d === today) { todayMin += +s.mins || 0; trees++; tagMins[s.tag] = (tagMins[s.tag] || 0) + (+s.mins || 0); }
+    } else if (d === today) dead++;
+  }
+  let streak = 0, i = okDays.has(today) ? 0 : 1;
+  while (okDays.has(back(i))) { streak++; i++; }
+  const names = Object.fromEntries((Array.isArray(tagList) ? tagList : []).map(t => [t.id, t.name]));
+  const tags = Object.entries(tagMins).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([id, m]) => [names[id] || "بدون تاج", m]);
+  return { today: todayMin, trees, dead, week, streak, tags };
+}
+function statsText(st, goalMin) {
+  const L = ["📊 إحصائيات النهاردة", `⏱ ذاكرت: ${fmtDur(st.today)}`];
+  if (goalMin > 0) {
+    const pct = Math.min(100, Math.round(st.today / goalMin * 100));
+    const filled = Math.round(pct / 10);
+    L.push(`🎯 الهدف: ${fmtDur(goalMin)}`, `${"🟩".repeat(filled)}${"⬜".repeat(10 - filled)} ${pct}%`);
+    L.push(st.today >= goalMin ? "🎉 حققت هدفك النهاردة، برافو!" : `⏳ فاضل: ${fmtDur(goalMin - st.today)}`);
+  }
+  L.push(`🌳 ${st.trees} شجرة` + (st.dead ? `   🥀 ${st.dead} ماتت` : ""));
+  for (const [n, m] of st.tags) L.push(`• ${n}: ${fmtDur(m)}`);
+  L.push(`🗓 آخر 7 أيام: ${fmtDur(st.week)}`);
+  if (st.streak) L.push(`🔥 ${st.streak} يوم ورا بعض`);
+  return L.join("\n");
+}
+function statsShort(st, goalMin) {
+  return goalMin > 0
+    ? `ذاكرت ${fmtDur(st.today)} من ${fmtDur(goalMin)} (${Math.min(100, Math.round(st.today / goalMin * 100))}%)`
+    : `ذاكرت النهاردة ${fmtDur(st.today)}`;
+}
+
+// توكن البوت: بتاع المستخدم لو كتبه في الإعدادات، وإلا بوت غابتي (GitHub Secret)
+const TOKEN_OK = /^\d{6,12}:[A-Za-z0-9_-]{30,60}$/;
+const tokenOf = cfg => (TOKEN_OK.test(String(cfg.botToken || "")) ? cfg.botToken : BOT);
+async function tg(method, body, token = BOT) {
+  if (!token) return { ok: false };
   try {
-    const res = await fetch(`https://api.telegram.org/bot${BOT}/${method}`, {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {})
+    const res = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}),
+      signal: AbortSignal.timeout(15000)
     });
     const json = await res.json();
     if (!json.ok) console.warn(`Telegram ${method} failed:`, json.description);
@@ -91,7 +178,7 @@ async function tg(method, body) {
 async function sendWhatsApp(text) {
   try {
     const url = `https://api.callmebot.com/whatsapp.php?phone=${WA_PHONE}&apikey=${encodeURIComponent(WA_KEY)}&text=${encodeURIComponent(text)}`;
-    const res = await fetch(url);
+    const res = await fetch(url, { signal: AbortSignal.timeout(15000) });
     const t = await res.text();
     if (!res.ok) console.warn("WhatsApp (CallMeBot) failed:", res.status, t.slice(0, 200));
     return res.ok;
@@ -114,6 +201,17 @@ async function sendPush(userRef, title, body) {
   });
   await Promise.all(snap.docs.filter(d => dead.has(d.get("token") || d.id)).map(d => d.ref.delete()));
   return r.successCount > 0;
+}
+
+// الجلسات متخزنة في users/{uid}.data كنص JSON (بتتزامن من الموقع)
+async function loadStats(userRef, cfg) {
+  try {
+    const snap = await userRef.get();
+    const raw = snap.exists ? snap.get("data") : null;
+    if (!raw) return null;
+    const d = JSON.parse(raw);
+    return statsFrom(d.sessions, cfg.tz, d.tags);
+  } catch (e) { console.warn(`user ${userRef.id}: stats unavailable (${e.message})`); return null; }
 }
 
 // ---- ردود البوت: أي حد يكلّم البوت يستلم رقمه (Chat ID)، و/start CODE بيربط حسابه تلقائي، و/stop بيوقف التذكيرات ----
@@ -187,9 +285,23 @@ for (const userRef of await db.collection("users").listDocuments()) {
 
 await pollTelegram(entries);
 
+// أكتر من حساب غابتي مربوطين بنفس رقم تيليجرام (ونفس البوت)؟ رسالة واحدة بس:
+// بنختار الحساب المفعّل اللي إعداداته اتحدّثت آخر مرة، وهو اللي مواعيده بتحكم تيليجرام.
+// باقي الحسابات بتكمّل Push عادي.
+const tgKey = cfg => (cfg.chatId ? `${tokenOf(cfg) === BOT ? "global" : tokenOf(cfg)}|${String(cfg.chatId).trim()}` : "");
+const stampOf = cfg => (cfg.updatedAt && cfg.updatedAt.toMillis ? cfg.updatedAt.toMillis() : 0);
+const primary = new Map();
+for (const e of entries) {
+  const k = tgKey(e.cfg);
+  if (!k || e.cfg.enabled === false) continue;
+  const cur = primary.get(k);
+  if (!cur || stampOf(e.cfg) > stampOf(cur.cfg)) primary.set(k, e);
+}
+
 // ---- إرسال التذكيرات ----
 let sent = 0;
-for (const { userRef, ref, cfg } of entries) {
+for (const entry of entries) {
+  const { userRef, ref, cfg } = entry;
   const times = todayTimes(cfg, userRef.id);
   if (!FORCE && (!cfg.enabled || !times.length)) continue;
 
@@ -203,17 +315,33 @@ for (const { userRef, ref, cfg } of entries) {
 
   const title = "غابتي 🌳";
   const body = pickMessage(cfg);
+  const goal = cfg.goalMin === undefined ? 120 : Math.max(0, +cfg.goalMin || 0);
+  const st = cfg.stats === false ? null : await loadStats(userRef, cfg);
+  const k = tgKey(cfg);
+  const canTg = !!k && (primary.get(k) === entry || (FORCE && !primary.has(k)));
+  if (k && !canTg) console.log(`user ${userRef.id}: telegram skipped (نفس الـ Chat ID مربوط بحساب تاني هو اللي بيبعت)`);
+  const pushBody = st ? `${body}\n${statsShort(st, goal)}` : body;
+  const fullText = st ? `${title}\n${body}\n\n${statsText(st, goal)}` : `${title}\n${body}`;
   const results = await Promise.allSettled([
-    cfg.chatId ? tg("sendMessage", { chat_id: cfg.chatId, text: `${title}\n${body}` }).then(r => { if (!r.ok) console.warn(`user ${userRef.id}: telegram send failed -> ${r.description || "no response (TELEGRAM_BOT_TOKEN missing?)"}`); return r.ok === true; }) : false,
-    sendPush(userRef, title, body),
-    (WA_PHONE && WA_KEY && WA_UID && userRef.id === WA_UID) ? sendWhatsApp(`${title}\n${body}`) : false
+    canTg ? tg("sendMessage", { chat_id: cfg.chatId, text: fullText }, tokenOf(cfg)).then(async r => {
+      if (!r.ok) {
+        console.warn(`user ${userRef.id}: telegram send failed -> ${r.description || "no response (TELEGRAM_BOT_TOKEN missing?)"}`);
+        // المستخدم عمل Block للبوت أو الشات اتحذف: نشيل الرقم عشان ما نكرّرش الفشل
+        if (r.error_code === 403 || r.error_code === 400 && /chat not found/i.test(r.description || ""))
+          await ref.set({ chatId: admin.firestore.FieldValue.delete() }, { merge: true });
+      }
+      return r.ok === true;
+    }) : false,
+    sendPush(userRef, title, pushBody),
+    (WA_PHONE && WA_KEY && WA_UID && userRef.id === WA_UID) ? sendWhatsApp(fullText) : false
   ]);
-  const ok = results.some(r => r.status === "fulfilled" && r.value === true);
+  // لو تيليجرام اتخطّى لأن حساب تاني بيبعت لنفس الرقم، نعتبر الدور متعالج (عشان ما نفضلش نحاول)
+  const ok = results.some(r => r.status === "fulfilled" && r.value === true) || (!!k && !canTg);
   results.forEach(r => r.status === "rejected" && console.warn("send error:", r.reason?.message || r.reason));
 
   if (ok && !FORCE) {
     for (const t of due) keep[`${now.date}_${t}`] = true;
-    await ref.set({ sent: keep }, { merge: true });
+    await ref.update({ sent: keep }); // update بيستبدل الحقل كله، فمفاتيح الأيام القديمة بتتمسح
   }
   if (ok) sent++;
   console.log(`user ${userRef.id}: mode=${cfg.mode || "fixed"} today=${times.join(",")} due=${due.join(",")} ok=${ok}`);
