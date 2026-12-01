@@ -63,22 +63,60 @@ const isFriday = tz => {
   catch (e) { return false; }
 };
 
-// ---- فيديوهات تحفيزية قصيرة لمشايخ: روابط بحث يوتيوب (بتجيب أحدث المقاطع) أو روابطك إنت ----
+// ---- فيديوهات تحفيزية/إيمانية قصيرة: روابطك إنت (الأفضل) أو روابط بحث يوتيوب لمشايخ بتختارهم ----
 const yt = q => "https://www.youtube.com/results?search_query=" + encodeURIComponent(q);
-const VIDEOS = [
-  ["الشيخ الشعراوي عن طلب العلم", yt("الشعراوي طلب العلم مقطع قصير")],
-  ["د. عمر عبد الكافي عن المذاكرة والنجاح", yt("عمر عبد الكافي المذاكرة والنجاح مقطع قصير")],
-  ["الشيخ محمد حسان عن علو الهمة", yt("محمد حسان علو الهمة وطلب العلم مقطع قصير")],
-  ["د. محمد راتب النابلسي عن فضل العلم", yt("راتب النابلسي فضل طلب العلم مقطع قصير")],
-  ["الشيخ نبيل العوضي عن الرزق والتوكل", yt("نبيل العوضي الرزق والتوكل مقطع قصير")]
+const SHEIKHS = ["د. أحمد العربي", "أحمد سمير", "سمير مصطفى", "شريف علي", "محمد الغليظ", "ياسر ممدوح", "الحويني", "أحمد السيد", "محمد أبو بكر", "قطب"];
+const VERIFIED = [
+  ["د. أحمد العربي – كذلك لنثبت به فؤادك", "https://www.youtube.com/shorts/ssao8w-8_Pg"],
+  ["د. أحمد العربي – دعاء يذيب قساوة القلب", "https://www.youtube.com/shorts/ZFXEXTRhOTQ"],
+  ["د. أحمد العربي – نفر إليك منا فاعف عنا", "https://www.youtube.com/shorts/dTiPXjPwj-4"],
+  ["د. أحمد العربي – لمثل هذا فأعدوا", "https://www.youtube.com/shorts/ZRFrXCvydog"],
+  ["د. أحمد العربي – ولا تكونوا كالذين نسوا الله", "https://www.youtube.com/shorts/IIQ4nBF1fGc"],
+  ["الشيخ سمير مصطفى – موعظة حرامي", "https://www.youtube.com/shorts/k-zULTmg9iI"],
+  ["الشيخ ياسر ممدوح – وبالوالدين إحسانًا", "https://www.youtube.com/shorts/QgnwA7MjVdk"],
+  ["الشيخ ياسر ممدوح – والسماء ذات الحبك", "https://www.youtube.com/shorts/RIFU3Mlf0C8"],
+  ["الشيخ ياسر ممدوح – الذين يظنون أنهم ملاقو ربهم", "https://www.youtube.com/shorts/xNufizcaMFQ"],
+  ["الشيخ ياسر ممدوح – إلا لنعلم", "https://www.youtube.com/shorts/fbVNlhEfl14"],
+  ["الشيخ محمد الغليظ – التوبة", "https://www.youtube.com/shorts/iweXRQi773o"],
+  ["الشيخ محمد الغليظ – الطريق مش سهل", "https://www.youtube.com/shorts/Eus6Yb-nOGs"],
+  ["د. محمد أبو بكر – قرة عين لا تنقطع", "https://www.youtube.com/shorts/3SUEjc-TBqA"],
+  ["د. محمد أبو بكر – لا تكن صلبًا فتُكسر", "https://www.youtube.com/shorts/FC2eOymBRnk"],
+  ["د. محمد أبو بكر – مقاطع شورتس", "https://www.youtube.com/@mohamedabobakrofficial/shorts"],
+  ["الشيخ الحويني – الفرق بين الحياء والخجل", "https://www.youtube.com/shorts/1TSrBfOgDgg"],
+  ["الشيخ الحويني – أهم آداب طالب العلم", "https://www.youtube.com/shorts/IYbAs0svry4"],
+  ["الشيخ الحويني – خطر يهدد حسناتك", "https://www.youtube.com/shorts/xOwdiX7w8zw"],
+  ["الشيخ الحويني – شورتس القناة الرسمية", "https://www.youtube.com/c/alhewenytube/shorts"],
+  ["الشيخ شريف علي – نعمة الدين", "https://www.youtube.com/shorts/4ktQJVtwKOw"],
+  ["الشيخ أحمد سمير – أشد يوم مرّ على رسول الله ﷺ", "https://www.youtube.com/watch?v=uPWvAIAbf88"],
+  ["د. خالد المصلح – هل يكفي طلب المسامحة", "https://www.youtube.com/shorts/v0bVbL-EqD8"],
+  ["د. خالد المصلح – من آداب الدعاء", "https://www.youtube.com/shorts/bBYlA-2UeT0"],
+  ["القارئ إسلام صبحي – فتوكل على الله", "https://www.youtube.com/shorts/lbv5tsHGwBk"],
+  ["القارئ إسلام صبحي – وهو الذي يقبل التوبة", "https://www.youtube.com/shorts/9MY6N-Uzorw"],
+  ["القارئ إسلام صبحي – شورتس القناة الرسمية", "https://www.youtube.com/c/islam_sobhi/shorts"],
+  ["الساخر الهادف – د. إبراهيم إمام", "https://www.youtube.com/channel/UC6lo-OOraLw7uX94V2XKNnA"]
 ];
-const cleanLinks = v => (Array.isArray(v) ? v : String(v || "").split(/\s+/))
-  .map(x => String(x).trim()).filter(x => /^https:\/\/\S{4,300}$/.test(x)).slice(0, 20);
+const VIDEOS = [
+  ...SHEIKHS.map(n => [n + " – مقطع قصير", yt(n + " مقطع قصير تحفيزي")]),
+  ["ساخر هادف 😄", yt("ساخر هادف مقطع قصير إسلامي")],
+  ["تلاوة محراب قصيرة 🕌", yt("تلاوة محراب قصيرة محمد عبادة")],
+  ["تلاوة محراب قصيرة 🕌", yt("تلاوة محراب قصيرة إسلام صبحي")],
+  ["تلاوة محراب قصيرة 🕌", yt("تلاوة محراب قصيرة أحمد نصر")],
+  ["تلاوة محراب قصيرة 🕌", yt("تلاوة محراب قصيرة أحمد كاسب")],
+  ["تلاوة محراب قصيرة 🕌", yt("تلاوة محراب قصيرة أحمد النفيس")]
+];
+// كل سطر: رابط لوحده، أو «الاسم | الرابط» (الاسم بيظهر في الرسالة). يوتيوب / انستا / أي رابط https
+const cleanLinks = v => (Array.isArray(v) ? v : String(v || "").split(/\r?\n/))
+  .map(x => String(x).trim()).filter(x => /^(?:[^|\n]{1,60}\|\s*)?https:\/\/\S{4,300}$/.test(x)).slice(0, 60);
 // بيرجع {label,url}: من روابطك لو كتبت، وإلا من القايمة الافتراضية
 function pickVideo(cfg) {
   const mine = cleanLinks(cfg.videoLinks);
-  if (mine.length) return { label: "فيديو تحفيزي", url: pick(mine) };
-  const v = pick(VIDEOS);
+  if (mine.length) {
+    const line = pick(mine), i = line.indexOf("|");
+    return i > 0 && !/^https:/.test(line)
+      ? { label: line.slice(0, i).trim(), url: line.slice(i + 1).trim() }
+      : { label: "فيديو تحفيزي", url: line };
+  }
+  const v = Math.random() < 0.7 ? pick(VERIFIED) : pick(VIDEOS);
   return { label: v[0], url: v[1] };
 }
 const videoText = v => `🎬 ${v.label}\n${v.url}`;
@@ -355,7 +393,7 @@ for (const entry of entries) {
   const k = tgKey(cfg);
   const canTg = !!k && (primary.get(k) === entry || (FORCE && !primary.has(k)));
   if (k && !canTg) console.log(`user ${userRef.id}: telegram skipped (نفس الـ Chat ID مربوط بحساب تاني هو اللي بيبعت)`);
-  // فيديو تحفيزي عشوائي: بعد كل فيديو بنحدد يوم الفيديو الجاي عشوائي بعد 3 لـ 8 أيام (cfg.video === false = مطفي)
+  // فيديو تحفيزي عشوائي: بعد كل فيديو بنحدد يوم الفيديو الجاي عشوائي بعد 4 لـ 10 أيام (cfg.video === false = مطفي)
   const addDays = (d, n) => new Date(Date.parse(d + "T00:00:00Z") + n * 86400000).toISOString().slice(0, 10);
   const videoDue = FORCE || (cfg.video !== false && (!cfg.nextVideoDay || now.date >= cfg.nextVideoDay));
   const video = videoDue ? pickVideo(cfg) : null;
@@ -382,7 +420,7 @@ for (const entry of entries) {
 
   if (ok && !FORCE) {
     for (const t of due) keep[`${now.date}_${t}`] = true;
-    await ref.update(video && !FORCE ? { sent: keep, nextVideoDay: addDays(now.date, 3 + Math.floor(Math.random() * 6)) } : { sent: keep }); // update بيستبدل الحقل كله، فمفاتيح الأيام القديمة بتتمسح
+    await ref.update(video && !FORCE ? { sent: keep, nextVideoDay: addDays(now.date, 4 + Math.floor(Math.random() * 7)) } : { sent: keep }); // update بيستبدل الحقل كله، فمفاتيح الأيام القديمة بتتمسح
   }
   if (ok) sent++;
   console.log(`user ${userRef.id}: mode=${cfg.mode || "fixed"} today=${times.join(",")} due=${due.join(",")} ok=${ok}`);
