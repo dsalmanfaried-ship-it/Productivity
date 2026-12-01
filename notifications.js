@@ -719,19 +719,28 @@ async function openModal() {
     return r.json();
   };
   const needTok = () => {
-    if (!TOK_RE.test(st.botToken)) { tgMsg("اكتب توكن البوت الأول (من @BotFather)."); return true; }
+    if (!TOK_RE.test(st.botToken)) { tgMsg("الزرار ده بيبعت من المتصفح فمحتاج توكن البوت (من @BotFather). لو سبته فاضي، التذكيرات نفسها بتتبعت من بوت غابتي في مواعيدها."); return true; }
     return false;
   };
   const needChat = () => {
     if (!/^-?\d{5,20}$/.test(st.chatId)) { tgMsg("اكتب الـ Chat ID أو دوس «هات الـ Chat ID» بعد ما تكلّم البوت."); return true; }
     return false;
   };
+  // البوت عليه webhook (الـ Worker) فمينفعش getUpdates: بنفتح البوت بكود الربط وبنفحص لوحدنا لحد ما يتربط
+  const linkViaBot = () => {
+    const a = document.getElementById("ntfBot");
+    if (!a || !WORKER_URL) return false;
+    tgMsg("🤖 فتحتلك البوت. دوس Start وارجع هنا، والرقم هيتربط ويتحفظ لوحده.");
+    a.click(); // بيفتح البوت وبيشغّل الفحص التلقائي (startPoll)
+    return true;
+  };
   $("#ntfGetId").onclick = async () => {
-    if (needTok()) return;
+    if (!TOK_RE.test(st.botToken)) { if (!linkViaBot()) needTok(); return; } // من غير توكن: الربط عن طريق بوت غابتي
     tgMsg("⏳ بدوّر على رسالتك للبوت...");
     try {
       const r = await tgApi("getUpdates", { limit: 100, timeout: 0, allowed_updates: ["message"] });
       if (!r.ok) {
+        if (r.error_code === 409 && linkViaBot()) return;
         tgMsg(r.error_code === 409
           ? "البوت ده عليه webhook شغال، فمينفعش أقرأ منه. استخدم زرار «افتح البوت واضغط Start» وهيتربط لوحده."
           : "تيليجرام رفض: " + (r.description || "توكن غلط؟"));

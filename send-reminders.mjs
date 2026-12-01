@@ -376,7 +376,7 @@ let sent = 0;
 for (const entry of entries) {
   const { userRef, ref, cfg } = entry;
   const times = todayTimes(cfg, userRef.id);
-  if (!FORCE && (!cfg.enabled || !times.length)) continue;
+  if (!FORCE && (!cfg.enabled || !times.length)) { console.log(`user ${userRef.id}: skipped (${!cfg.enabled ? "التذكيرات مطفية" : "مفيش مواعيد"})`); continue; }
 
   const now = nowIn(cfg.tz);
   const keep = Object.fromEntries(Object.entries(cfg.sent || {}).filter(([k]) => k.startsWith(now.date)));
@@ -384,7 +384,7 @@ for (const entry of entries) {
     const diff = now.minutes - toMin(t);
     return diff >= 0 && diff <= WINDOW_MIN && !keep[`${now.date}_${t}`];
   });
-  if (!due.length) continue;
+  if (!due.length) { console.log(`user ${userRef.id}: nothing due now (today=${times.join(",")} chatId=${cfg.chatId ? "yes" : "NO"})`); continue; }
 
   const title = "غابتي 🌳";
   const body = pickMessage(cfg);
@@ -405,9 +405,14 @@ for (const entry of entries) {
     canTg ? tg("sendMessage", { chat_id: cfg.chatId, text: fullText }, tokenOf(cfg)).then(async r => {
       if (!r.ok) {
         console.warn(`user ${userRef.id}: telegram send failed -> ${r.description || "no response (TELEGRAM_BOT_TOKEN missing?)"}`);
-        // المستخدم عمل Block للبوت أو الشات اتحذف: نشيل الرقم عشان ما نكرّرش الفشل
-        if (r.error_code === 403 || r.error_code === 400 && /chat not found/i.test(r.description || ""))
+        const d = r.description || "";
+        if (/can't initiate conversation/i.test(d)) {
+          // المستخدم لسه ما داس Start على البوت ده (مثلاً جاب الرقم من بوت تاني): نسيب الرقم ونحاول تاني بعد ما يدوس Start
+          console.warn(`user ${userRef.id}: لازم تدوس Start في بوت غابتي نفسه (مش بوت تاني) عشان التذكيرات توصل`);
+        } else if (r.error_code === 403 || r.error_code === 400 && /chat not found/i.test(d)) {
+          // المستخدم عمل Block للبوت أو الشات اتحذف: نشيل الرقم عشان ما نكرّرش الفشل
           await ref.set({ chatId: admin.firestore.FieldValue.delete() }, { merge: true });
+        }
       }
       return r.ok === true;
     }) : false,
