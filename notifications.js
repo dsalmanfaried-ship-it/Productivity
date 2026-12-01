@@ -24,7 +24,7 @@ let pollFn = null; // بنفحص الربط تاني أول ما المستخد�
 window.addEventListener("focus", () => { pollFn && pollFn(); });
 document.addEventListener("visibilitychange", () => { if (!document.hidden && pollFn) pollFn(); });
 const newLinkCode = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, "0")).join("");
-const GOALS = [[0, "بدون هدف"], [30, "30 دقيقة"], [60, "ساعة"], [90, "ساعة ونص"], [120, "ساعتين"], [180, "3 ساعات"], [240, "4 ساعات"], [300, "5 ساعات"], [360, "6 ساعات"], [480, "8 ساعات"]];
+const GOALS = [[0, "بدون هدف"], [30, "30 دقيقة"], [60, "ساعة"], [90, "ساعة ونص"], [120, "ساعتين"], [180, "3 ساعات"], [240, "4 ساعات"], [300, "5 ساعات"], [360, "6 ساعات"], [480, "8 ساعات"], [540, "9 ساعات"], [600, "10 ساعات"], [660, "11 ساعة"], [720, "12 ساعة"], [780, "13 ساعة"], [840, "14 ساعة"], [900, "15 ساعة"], [960, "16 ساعة"]];
 const PRESETS = ["06:00", "08:00", "10:00", "12:00", "14:00", "16:00", "18:00", "20:00", "22:00"];
 
 const MOTIV = [
@@ -60,9 +60,44 @@ const HADITHS = [
 ];
 const fmtHadith = h => `📖 قال رسول الله ﷺ:\n«${h[0]}»\n— ${h[1]}`;
 const pick = a => a[Math.floor(Math.random() * a.length)];
+// ---- يوم الجمعة: ذاكر وإنت بتصلي على النبي ﷺ ----
+const FRIDAY = [
+  "النهاردة الجمعة 🕌 ذاكر وصلّ على النبي ﷺ: اللهم صلِّ وسلّم على نبينا محمد 🤍",
+  "📖 قال رسول الله ﷺ:\n«إنَّ مِن أفضلِ أيّامِكُم يومَ الجمعة، فأكثِروا عليَّ مِن الصَّلاةِ فيه، فإنَّ صَلاتَكُم مَعروضَةٌ عَلَيّ»\n— رواه أبو داود",
+  "📖 قال رسول الله ﷺ:\n«مَن صَلّى عَلَيَّ صَلاةً صَلّى اللهُ عَلَيهِ بِها عَشرًا»\n— رواه مسلم",
+  "جلسة تركيز وإنت بتصلي على النبي ﷺ ⏳ لسانك بيصلّي وإيدك بتذاكر 🌳",
+  "يوم الجمعة 🤍 اقرا سورة الكهف، وذاكر جلسة، وأكثر من الصلاة على النبي ﷺ.",
+  "اللهم صلِّ وسلّم وبارك على سيدنا محمد 🌿 ابدأ جلسة ذاكر فيها وخلّي لسانك رطب بالصلاة عليه ﷺ."
+];
+const isFriday = tz => {
+  try { return new Intl.DateTimeFormat("en-US", { timeZone: tz || "Africa/Cairo", weekday: "short" }).format(new Date()) === "Fri"; }
+  catch (e) { return false; }
+};
+
+// ---- فيديوهات تحفيزية قصيرة لمشايخ: روابط بحث يوتيوب (بتجيب أحدث المقاطع) أو روابطك إنت ----
+const yt = q => "https://www.youtube.com/results?search_query=" + encodeURIComponent(q);
+const VIDEOS = [
+  ["الشيخ الشعراوي عن طلب العلم", yt("الشعراوي طلب العلم مقطع قصير")],
+  ["د. عمر عبد الكافي عن المذاكرة والنجاح", yt("عمر عبد الكافي المذاكرة والنجاح مقطع قصير")],
+  ["الشيخ محمد حسان عن علو الهمة", yt("محمد حسان علو الهمة وطلب العلم مقطع قصير")],
+  ["د. محمد راتب النابلسي عن فضل العلم", yt("راتب النابلسي فضل طلب العلم مقطع قصير")],
+  ["الشيخ نبيل العوضي عن الرزق والتوكل", yt("نبيل العوضي الرزق والتوكل مقطع قصير")]
+];
+const cleanLinks = v => (Array.isArray(v) ? v : String(v || "").split(/\s+/))
+  .map(x => String(x).trim()).filter(x => /^https:\/\/\S{4,300}$/.test(x)).slice(0, 20);
+// بيرجع {label,url}: من روابطك لو كتبت، وإلا من القايمة الافتراضية
+function pickVideo(cfg) {
+  const mine = cleanLinks(cfg.videoLinks);
+  if (mine.length) return { label: "فيديو تحفيزي", url: pick(mine) };
+  const v = pick(VIDEOS);
+  return { label: v[0], url: v[1] };
+}
+const videoText = v => `🎬 ${v.label}\n${v.url}`;
+
 // cfg.msgKind: mix (افتراضي) | hadith | motivation
 function pickMessage(cfg) {
   if (cfg.randomMsg === false && cfg.message) return cfg.message;
+  if (cfg.friday !== false && isFriday(cfg.tz)) return pick(FRIDAY);
   const k = cfg.msgKind;
   if (k === "hadith") return fmtHadith(pick(HADITHS));
   if (k === "motivation") return pick(MOTIV);
@@ -307,7 +342,7 @@ function localBody(cfg) {
   let extra = "";
   try {
     if (cfg.stats !== false && typeof S !== "undefined" && S && Array.isArray(S.sessions))
-      extra = "\n" + statsShort(statsFrom(S.sessions, cfg.tz, S.tags), Math.max(0, +cfg.goalMin || 0));
+      extra = "\n" + statsShort(statsFrom(S.sessions, cfg.tz, S.tags), Math.min(960, Math.max(0, +cfg.goalMin || 0)));
   } catch (e) { /* بدون إحصائيات */ }
   return pickMessage(cfg) + extra;
 }
@@ -420,12 +455,15 @@ async function openModal() {
     winEnd: cfg.winEnd || "22:00",
     times: new Set(Array.isArray(cfg.times) ? cfg.times : ["08:00", "20:00"]),
     randomMsg: cfg.randomMsg !== false,
-    goalMin: cfg.goalMin === undefined ? 120 : Math.max(0, +cfg.goalMin || 0),
+    goalMin: cfg.goalMin === undefined ? 120 : Math.min(960, Math.max(0, +cfg.goalMin || 0)),
     enabled: cfg.enabled !== false,
     msgKind: ["mix", "hadith", "motivation"].includes(cfg.msgKind) ? cfg.msgKind : "mix",
     stats: cfg.stats !== false,
     hadithEvery: cfg.hadithEvery === undefined ? 3 : Math.max(0, +cfg.hadithEvery || 0),
     botToken: cfg.botToken ? String(cfg.botToken) : "",
+    friday: cfg.friday !== false,
+    video: cfg.video !== false,
+    videoLinks: cleanLinks(cfg.videoLinks).join("\n"),
     chatId: cfg.chatId ? String(cfg.chatId) : ""
   };
   let initialChat = st.chatId;
@@ -500,6 +538,16 @@ async function openModal() {
     <label style="display:flex;gap:8px;align-items:center">
       <input id="statsOn" type="checkbox"> ملخص مذاكرتي النهاردة مع كل تذكير
     </label>
+    <label style="display:flex;gap:8px;align-items:center">
+      <input id="friOn" type="checkbox"> يوم الجمعة: ذاكر وصلّ على النبي ﷺ
+    </label>
+    <label style="display:flex;gap:8px;align-items:center">
+      <input id="vidOn" type="checkbox"> 🎬 فيديو تحفيزي قصير لمشايخ، بيجيلك عشوائي كل كام يوم
+    </label>
+    <label>روابط فيديوهات تحبها (اختياري، رابط في كل سطر، https بس)
+      <textarea id="vidLinks" rows="3" style="${field};direction:ltr;resize:vertical" placeholder="https://youtube.com/shorts/..."></textarea>
+    </label>
+    <small style="opacity:.75;line-height:1.6">لو سيبتها فاضية بيبعتلك روابط بحث يوتيوب لمقاطع قصيرة للشعراوي وعمر عبد الكافي ومحمد حسان وراتب النابلسي ونبيل العوضي.</small>
     <div style="display:flex;gap:8px;align-items:center">
       <span style="flex:1">حديث عن العلم لما أفتح التطبيق كل</span>
       <select id="hdSel" style="${field};width:auto">
@@ -538,6 +586,7 @@ async function openModal() {
       <button id="ntfGetId" style="${btn};flex:1;background:transparent;color:#fff;border:1px solid #3d7a56">🔍 هات الـ Chat ID</button>
       <button id="ntfTgTest" style="${btn};flex:1;background:#e8b84a;color:#2b2000">📨 إرسال تجربة</button>
       <button id="ntfHadithNow" style="${btn};flex:1;background:transparent;color:#fff;border:1px solid #3d7a56">🌿 ابعت حديث دلوقتي</button>
+      <button id="ntfVideoNow" style="${btn};flex:1;background:transparent;color:#fff;border:1px solid #3d7a56">🎬 ابعت فيديو دلوقتي</button>
     </div>
     <small id="ntfTgMsg" style="min-height:18px;opacity:.9"></small>
     <small style="opacity:.75;line-height:1.6">لو أكتر من حساب غابتي مربوطين بنفس الرقم، بيوصلك تذكير تيليجرام واحد بس (من الحساب اللي حفظت إعداداته آخر مرة). التوكن بيتحفظ في حسابك إنت بس، ماتبعتوش لحد.</small>
@@ -583,6 +632,9 @@ async function openModal() {
 
     $("#enOn").checked = st.enabled;
     $("#kindSel").value = st.msgKind;
+    $("#friOn").checked = st.friday;
+    $("#vidOn").checked = st.video;
+    if (document.activeElement !== $("#vidLinks")) $("#vidLinks").value = st.videoLinks;
     $("#statsOn").checked = st.stats;
     $("#hdSel").value = String(st.hadithEvery);
     if ($("#hdSel").value !== String(st.hadithEvery)) $("#hdSel").value = "3";
@@ -612,6 +664,9 @@ async function openModal() {
   $("#randMsg").onchange = e => { st.randomMsg = e.target.checked; render(); };
   $("#enOn").onchange = e => { st.enabled = e.target.checked; };
   $("#kindSel").onchange = e => { st.msgKind = e.target.value; };
+  $("#friOn").onchange = e => { st.friday = e.target.checked; };
+  $("#vidOn").onchange = e => { st.video = e.target.checked; };
+  $("#vidLinks").oninput = e => { st.videoLinks = e.target.value; };
   $("#statsOn").onchange = e => { st.stats = e.target.checked; };
   $("#hdSel").onchange = e => { st.hadithEvery = +e.target.value; };
   $("#ntfTok").oninput = e => { st.botToken = e.target.value.trim(); };
@@ -660,6 +715,7 @@ async function openModal() {
     } catch (e) { tgMsg("مشكلة في الشبكة. جرّب تاني."); }
   };
   $("#ntfTgTest").onclick = () => sendTg("غابتي 🌳\nتجربة ✅ التذكيرات هتوصلك هنا بإذن الله.", "✅ اتبعتت");
+  $("#ntfVideoNow").onclick = () => sendTg("🌿 " + videoText(pickVideo({ videoLinks: cleanLinks(st.videoLinks) })), "✅ اتبعت الفيديو");
   $("#ntfHadithNow").onclick = () => sendTg("🌿 " + hadithOnly(), "✅ اتبعت الحديث");
   $("#opChips").onclick = e => {
     const n = e.target.closest("[data-op]");
@@ -752,6 +808,7 @@ async function openModal() {
         mode: st.mode, count: st.count, winStart: st.winStart, winEnd: st.winEnd,
         times, randomMsg: st.randomMsg, message, goalMin: st.goalMin, tz,
         msgKind: st.msgKind, stats: st.stats, hadithEvery: st.hadithEvery,
+        friday: st.friday, video: st.video, videoLinks: cleanLinks(st.videoLinks),
         enabled: st.enabled, updatedAt: serverTimestamp()
       };
       // ما نمسحش رقم اتربط تلقائي من البوت وإحنا فاتحين النافذة، إلا لو المستخدم مسحه بإيده

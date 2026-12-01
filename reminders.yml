@@ -8,6 +8,8 @@ on:
         description: "اختبار: ابعت تذكير فوري لكل المستخدمين"
         required: false
         default: "false"
+permissions:
+  contents: read
 concurrency:
   group: reminders
   cancel-in-progress: false
@@ -20,7 +22,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - run: npm install firebase-admin --no-save
+      - run: npm install firebase-admin@12 --no-save
       - run: node send-reminders.mjs
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}

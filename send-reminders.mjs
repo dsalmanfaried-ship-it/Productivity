@@ -49,9 +49,44 @@ const HADITHS = [
 ];
 const fmtHadith = h => `📖 قال رسول الله ﷺ:\n«${h[0]}»\n— ${h[1]}`;
 const pick = a => a[Math.floor(Math.random() * a.length)];
+// ---- يوم الجمعة: ذاكر وإنت بتصلي على النبي ﷺ ----
+const FRIDAY = [
+  "النهاردة الجمعة 🕌 ذاكر وصلّ على النبي ﷺ: اللهم صلِّ وسلّم على نبينا محمد 🤍",
+  "📖 قال رسول الله ﷺ:\n«إنَّ مِن أفضلِ أيّامِكُم يومَ الجمعة، فأكثِروا عليَّ مِن الصَّلاةِ فيه، فإنَّ صَلاتَكُم مَعروضَةٌ عَلَيّ»\n— رواه أبو داود",
+  "📖 قال رسول الله ﷺ:\n«مَن صَلّى عَلَيَّ صَلاةً صَلّى اللهُ عَلَيهِ بِها عَشرًا»\n— رواه مسلم",
+  "جلسة تركيز وإنت بتصلي على النبي ﷺ ⏳ لسانك بيصلّي وإيدك بتذاكر 🌳",
+  "يوم الجمعة 🤍 اقرا سورة الكهف، وذاكر جلسة، وأكثر من الصلاة على النبي ﷺ.",
+  "اللهم صلِّ وسلّم وبارك على سيدنا محمد 🌿 ابدأ جلسة ذاكر فيها وخلّي لسانك رطب بالصلاة عليه ﷺ."
+];
+const isFriday = tz => {
+  try { return new Intl.DateTimeFormat("en-US", { timeZone: tz || "Africa/Cairo", weekday: "short" }).format(new Date()) === "Fri"; }
+  catch (e) { return false; }
+};
+
+// ---- فيديوهات تحفيزية قصيرة لمشايخ: روابط بحث يوتيوب (بتجيب أحدث المقاطع) أو روابطك إنت ----
+const yt = q => "https://www.youtube.com/results?search_query=" + encodeURIComponent(q);
+const VIDEOS = [
+  ["الشيخ الشعراوي عن طلب العلم", yt("الشعراوي طلب العلم مقطع قصير")],
+  ["د. عمر عبد الكافي عن المذاكرة والنجاح", yt("عمر عبد الكافي المذاكرة والنجاح مقطع قصير")],
+  ["الشيخ محمد حسان عن علو الهمة", yt("محمد حسان علو الهمة وطلب العلم مقطع قصير")],
+  ["د. محمد راتب النابلسي عن فضل العلم", yt("راتب النابلسي فضل طلب العلم مقطع قصير")],
+  ["الشيخ نبيل العوضي عن الرزق والتوكل", yt("نبيل العوضي الرزق والتوكل مقطع قصير")]
+];
+const cleanLinks = v => (Array.isArray(v) ? v : String(v || "").split(/\s+/))
+  .map(x => String(x).trim()).filter(x => /^https:\/\/\S{4,300}$/.test(x)).slice(0, 20);
+// بيرجع {label,url}: من روابطك لو كتبت، وإلا من القايمة الافتراضية
+function pickVideo(cfg) {
+  const mine = cleanLinks(cfg.videoLinks);
+  if (mine.length) return { label: "فيديو تحفيزي", url: pick(mine) };
+  const v = pick(VIDEOS);
+  return { label: v[0], url: v[1] };
+}
+const videoText = v => `🎬 ${v.label}\n${v.url}`;
+
 // cfg.msgKind: mix (افتراضي) | hadith | motivation
 function pickMessage(cfg) {
   if (cfg.randomMsg === false && cfg.message) return cfg.message;
+  if (cfg.friday !== false && isFriday(cfg.tz)) return pick(FRIDAY);
   const k = cfg.msgKind;
   if (k === "hadith") return fmtHadith(pick(HADITHS));
   if (k === "motivation") return pick(MOTIV);
@@ -185,13 +220,13 @@ async function sendWhatsApp(text) {
   } catch (e) { console.warn("WhatsApp error:", e.message); return false; }
 }
 
-async function sendPush(userRef, title, body) {
+async function sendPush(userRef, title, body, url) {
   const snap = await userRef.collection("fcmTokens").get();
   const tokens = snap.docs.map(d => d.get("token") || d.id);
   if (!tokens.length) return false;
   const r = await admin.messaging().sendEachForMulticast({
     tokens,
-    data: { title, body, url: "./", tag: "ghabaty-reminder" },
+    data: { title, body, url: url || "./", tag: "ghabaty-reminder" },
     webpush: { headers: { Urgency: "high", TTL: "3600" } }
   });
   const dead = new Set();
@@ -315,13 +350,19 @@ for (const entry of entries) {
 
   const title = "غابتي 🌳";
   const body = pickMessage(cfg);
-  const goal = cfg.goalMin === undefined ? 120 : Math.max(0, +cfg.goalMin || 0);
+  const goal = cfg.goalMin === undefined ? 120 : Math.min(960, Math.max(0, +cfg.goalMin || 0));
   const st = cfg.stats === false ? null : await loadStats(userRef, cfg);
   const k = tgKey(cfg);
   const canTg = !!k && (primary.get(k) === entry || (FORCE && !primary.has(k)));
   if (k && !canTg) console.log(`user ${userRef.id}: telegram skipped (نفس الـ Chat ID مربوط بحساب تاني هو اللي بيبعت)`);
-  const pushBody = st ? `${body}\n${statsShort(st, goal)}` : body;
-  const fullText = st ? `${title}\n${body}\n\n${statsText(st, goal)}` : `${title}\n${body}`;
+  // فيديو تحفيزي عشوائي: بعد كل فيديو بنحدد يوم الفيديو الجاي عشوائي بعد 3 لـ 8 أيام (cfg.video === false = مطفي)
+  const addDays = (d, n) => new Date(Date.parse(d + "T00:00:00Z") + n * 86400000).toISOString().slice(0, 10);
+  const videoDue = FORCE || (cfg.video !== false && (!cfg.nextVideoDay || now.date >= cfg.nextVideoDay));
+  const video = videoDue ? pickVideo(cfg) : null;
+  const pushBase = st ? `${body}\n${statsShort(st, goal)}` : body;
+  const pushBody = video ? `${pushBase}\n🎬 ${video.label}` : pushBase;
+  const fullBase = st ? `${title}\n${body}\n\n${statsText(st, goal)}` : `${title}\n${body}`;
+  const fullText = video ? `${fullBase}\n\n${videoText(video)}` : fullBase;
   const results = await Promise.allSettled([
     canTg ? tg("sendMessage", { chat_id: cfg.chatId, text: fullText }, tokenOf(cfg)).then(async r => {
       if (!r.ok) {
@@ -332,7 +373,7 @@ for (const entry of entries) {
       }
       return r.ok === true;
     }) : false,
-    sendPush(userRef, title, pushBody),
+    sendPush(userRef, title, pushBody, video ? video.url : undefined),
     (WA_PHONE && WA_KEY && WA_UID && userRef.id === WA_UID) ? sendWhatsApp(fullText) : false
   ]);
   // لو تيليجرام اتخطّى لأن حساب تاني بيبعت لنفس الرقم، نعتبر الدور متعالج (عشان ما نفضلش نحاول)
@@ -341,7 +382,7 @@ for (const entry of entries) {
 
   if (ok && !FORCE) {
     for (const t of due) keep[`${now.date}_${t}`] = true;
-    await ref.update({ sent: keep }); // update بيستبدل الحقل كله، فمفاتيح الأيام القديمة بتتمسح
+    await ref.update(video && !FORCE ? { sent: keep, nextVideoDay: addDays(now.date, 3 + Math.floor(Math.random() * 6)) } : { sent: keep }); // update بيستبدل الحقل كله، فمفاتيح الأيام القديمة بتتمسح
   }
   if (ok) sent++;
   console.log(`user ${userRef.id}: mode=${cfg.mode || "fixed"} today=${times.join(",")} due=${due.join(",")} ok=${ok}`);
