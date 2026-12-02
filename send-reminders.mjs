@@ -63,60 +63,22 @@ const isFriday = tz => {
   catch (e) { return false; }
 };
 
-// ---- فيديوهات تحفيزية/إيمانية قصيرة: روابطك إنت (الأفضل) أو روابط بحث يوتيوب لمشايخ بتختارهم ----
+// ---- فيديوهات تحفيزية قصيرة لمشايخ: روابط بحث يوتيوب (بتجيب أحدث المقاطع) أو روابطك إنت ----
 const yt = q => "https://www.youtube.com/results?search_query=" + encodeURIComponent(q);
-const SHEIKHS = ["د. أحمد العربي", "أحمد سمير", "سمير مصطفى", "شريف علي", "محمد الغليظ", "ياسر ممدوح", "الحويني", "أحمد السيد", "محمد أبو بكر", "قطب"];
-const VERIFIED = [
-  ["د. أحمد العربي – كذلك لنثبت به فؤادك", "https://www.youtube.com/shorts/ssao8w-8_Pg"],
-  ["د. أحمد العربي – دعاء يذيب قساوة القلب", "https://www.youtube.com/shorts/ZFXEXTRhOTQ"],
-  ["د. أحمد العربي – نفر إليك منا فاعف عنا", "https://www.youtube.com/shorts/dTiPXjPwj-4"],
-  ["د. أحمد العربي – لمثل هذا فأعدوا", "https://www.youtube.com/shorts/ZRFrXCvydog"],
-  ["د. أحمد العربي – ولا تكونوا كالذين نسوا الله", "https://www.youtube.com/shorts/IIQ4nBF1fGc"],
-  ["الشيخ سمير مصطفى – موعظة حرامي", "https://www.youtube.com/shorts/k-zULTmg9iI"],
-  ["الشيخ ياسر ممدوح – وبالوالدين إحسانًا", "https://www.youtube.com/shorts/QgnwA7MjVdk"],
-  ["الشيخ ياسر ممدوح – والسماء ذات الحبك", "https://www.youtube.com/shorts/RIFU3Mlf0C8"],
-  ["الشيخ ياسر ممدوح – الذين يظنون أنهم ملاقو ربهم", "https://www.youtube.com/shorts/xNufizcaMFQ"],
-  ["الشيخ ياسر ممدوح – إلا لنعلم", "https://www.youtube.com/shorts/fbVNlhEfl14"],
-  ["الشيخ محمد الغليظ – التوبة", "https://www.youtube.com/shorts/iweXRQi773o"],
-  ["الشيخ محمد الغليظ – الطريق مش سهل", "https://www.youtube.com/shorts/Eus6Yb-nOGs"],
-  ["د. محمد أبو بكر – قرة عين لا تنقطع", "https://www.youtube.com/shorts/3SUEjc-TBqA"],
-  ["د. محمد أبو بكر – لا تكن صلبًا فتُكسر", "https://www.youtube.com/shorts/FC2eOymBRnk"],
-  ["د. محمد أبو بكر – مقاطع شورتس", "https://www.youtube.com/@mohamedabobakrofficial/shorts"],
-  ["الشيخ الحويني – الفرق بين الحياء والخجل", "https://www.youtube.com/shorts/1TSrBfOgDgg"],
-  ["الشيخ الحويني – أهم آداب طالب العلم", "https://www.youtube.com/shorts/IYbAs0svry4"],
-  ["الشيخ الحويني – خطر يهدد حسناتك", "https://www.youtube.com/shorts/xOwdiX7w8zw"],
-  ["الشيخ الحويني – شورتس القناة الرسمية", "https://www.youtube.com/c/alhewenytube/shorts"],
-  ["الشيخ شريف علي – نعمة الدين", "https://www.youtube.com/shorts/4ktQJVtwKOw"],
-  ["الشيخ أحمد سمير – أشد يوم مرّ على رسول الله ﷺ", "https://www.youtube.com/watch?v=uPWvAIAbf88"],
-  ["د. خالد المصلح – هل يكفي طلب المسامحة", "https://www.youtube.com/shorts/v0bVbL-EqD8"],
-  ["د. خالد المصلح – من آداب الدعاء", "https://www.youtube.com/shorts/bBYlA-2UeT0"],
-  ["القارئ إسلام صبحي – فتوكل على الله", "https://www.youtube.com/shorts/lbv5tsHGwBk"],
-  ["القارئ إسلام صبحي – وهو الذي يقبل التوبة", "https://www.youtube.com/shorts/9MY6N-Uzorw"],
-  ["القارئ إسلام صبحي – شورتس القناة الرسمية", "https://www.youtube.com/c/islam_sobhi/shorts"],
-  ["الساخر الهادف – د. إبراهيم إمام", "https://www.youtube.com/channel/UC6lo-OOraLw7uX94V2XKNnA"]
-];
 const VIDEOS = [
-  ...SHEIKHS.map(n => [n + " – مقطع قصير", yt(n + " مقطع قصير تحفيزي")]),
-  ["ساخر هادف 😄", yt("ساخر هادف مقطع قصير إسلامي")],
-  ["تلاوة محراب قصيرة 🕌", yt("تلاوة محراب قصيرة محمد عبادة")],
-  ["تلاوة محراب قصيرة 🕌", yt("تلاوة محراب قصيرة إسلام صبحي")],
-  ["تلاوة محراب قصيرة 🕌", yt("تلاوة محراب قصيرة أحمد نصر")],
-  ["تلاوة محراب قصيرة 🕌", yt("تلاوة محراب قصيرة أحمد كاسب")],
-  ["تلاوة محراب قصيرة 🕌", yt("تلاوة محراب قصيرة أحمد النفيس")]
+  ["الشيخ الشعراوي عن طلب العلم", yt("الشعراوي طلب العلم مقطع قصير")],
+  ["د. عمر عبد الكافي عن المذاكرة والنجاح", yt("عمر عبد الكافي المذاكرة والنجاح مقطع قصير")],
+  ["الشيخ محمد حسان عن علو الهمة", yt("محمد حسان علو الهمة وطلب العلم مقطع قصير")],
+  ["د. محمد راتب النابلسي عن فضل العلم", yt("راتب النابلسي فضل طلب العلم مقطع قصير")],
+  ["الشيخ نبيل العوضي عن الرزق والتوكل", yt("نبيل العوضي الرزق والتوكل مقطع قصير")]
 ];
-// كل سطر: رابط لوحده، أو «الاسم | الرابط» (الاسم بيظهر في الرسالة). يوتيوب / انستا / أي رابط https
-const cleanLinks = v => (Array.isArray(v) ? v : String(v || "").split(/\r?\n/))
-  .map(x => String(x).trim()).filter(x => /^(?:[^|\n]{1,60}\|\s*)?https:\/\/\S{4,300}$/.test(x)).slice(0, 60);
+const cleanLinks = v => (Array.isArray(v) ? v : String(v || "").split(/\s+/))
+  .map(x => String(x).trim()).filter(x => /^https:\/\/\S{4,300}$/.test(x)).slice(0, 20);
 // بيرجع {label,url}: من روابطك لو كتبت، وإلا من القايمة الافتراضية
 function pickVideo(cfg) {
   const mine = cleanLinks(cfg.videoLinks);
-  if (mine.length) {
-    const line = pick(mine), i = line.indexOf("|");
-    return i > 0 && !/^https:/.test(line)
-      ? { label: line.slice(0, i).trim(), url: line.slice(i + 1).trim() }
-      : { label: "فيديو تحفيزي", url: line };
-  }
-  const v = Math.random() < 0.7 ? pick(VERIFIED) : pick(VIDEOS);
+  if (mine.length) return { label: "فيديو تحفيزي", url: pick(mine) };
+  const v = pick(VIDEOS);
   return { label: v[0], url: v[1] };
 }
 const videoText = v => `🎬 ${v.label}\n${v.url}`;
@@ -212,14 +174,26 @@ function statsFrom(sessions, tz, tagList) {
   const tags = Object.entries(tagMins).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([id, m]) => [names[id] || "بدون تاج", m]);
   return { today: todayMin, trees, dead, week, streak, tags };
 }
+function goalHeadline(st, goalMin) {
+  const p = st.today / goalMin;
+  if (p >= 1) return "🎉 حققت هدفك النهاردة، برافو!";
+  if (p >= 0.75) return "🔥 قربت جداً، شوية كمان وتخلّص هدفك!";
+  if (p >= 0.5) return "💪 عدّيت نص الهدف، كمّل!";
+  if (p > 0) return "🌱 بدايتك حلوة، كمّل على نفس الوتيرة.";
+  return "⏳ لسه ما بدأتش النهاردة، جلسة واحدة تكسر الجمود.";
+}
 function statsText(st, goalMin) {
-  const L = ["📊 إحصائيات النهاردة", `⏱ ذاكرت: ${fmtDur(st.today)}`];
+  const L = ["📊 إحصائيات النهاردة"];
   if (goalMin > 0) {
     const pct = Math.min(100, Math.round(st.today / goalMin * 100));
     const filled = Math.round(pct / 10);
-    L.push(`🎯 الهدف: ${fmtDur(goalMin)}`, `${"🟩".repeat(filled)}${"⬜".repeat(10 - filled)} ${pct}%`);
-    L.push(st.today >= goalMin ? "🎉 حققت هدفك النهاردة، برافو!" : `⏳ فاضل: ${fmtDur(goalMin - st.today)}`);
-  }
+    L.push(`🎯 عملت ${fmtDur(st.today)} من ${fmtDur(goalMin)} (${pct}%)`, `${"🟩".repeat(filled)}${"⬜".repeat(10 - filled)}`);
+    if (st.today < goalMin) {
+      const rem = goalMin - st.today;
+      L.push(`⏳ فاضل: ${fmtDur(rem)} (≈ ${Math.max(1, Math.ceil(rem / 25))} جلسة × 25 د)`);
+    }
+    L.push(goalHeadline(st, goalMin));
+  } else L.push(`⏱ ذاكرت: ${fmtDur(st.today)}`);
   L.push(`🌳 ${st.trees} شجرة` + (st.dead ? `   🥀 ${st.dead} ماتت` : ""));
   for (const [n, m] of st.tags) L.push(`• ${n}: ${fmtDur(m)}`);
   L.push(`🗓 آخر 7 أيام: ${fmtDur(st.week)}`);
@@ -227,9 +201,9 @@ function statsText(st, goalMin) {
   return L.join("\n");
 }
 function statsShort(st, goalMin) {
-  return goalMin > 0
-    ? `ذاكرت ${fmtDur(st.today)} من ${fmtDur(goalMin)} (${Math.min(100, Math.round(st.today / goalMin * 100))}%)`
-    : `ذاكرت النهاردة ${fmtDur(st.today)}`;
+  if (!(goalMin > 0)) return `ذاكرت النهاردة ${fmtDur(st.today)}`;
+  const pct = Math.min(100, Math.round(st.today / goalMin * 100));
+  return `ذاكرت ${fmtDur(st.today)} من ${fmtDur(goalMin)} (${pct}%)` + (st.today >= goalMin ? " ✅" : ` · فاضل ${fmtDur(goalMin - st.today)}`);
 }
 
 // توكن البوت: بتاع المستخدم لو كتبه في الإعدادات، وإلا بوت غابتي (GitHub Secret)
@@ -376,7 +350,7 @@ let sent = 0;
 for (const entry of entries) {
   const { userRef, ref, cfg } = entry;
   const times = todayTimes(cfg, userRef.id);
-  if (!FORCE && (!cfg.enabled || !times.length)) { console.log(`user ${userRef.id}: skipped (${!cfg.enabled ? "التذكيرات مطفية" : "مفيش مواعيد"})`); continue; }
+  if (!FORCE && (!cfg.enabled || !times.length)) continue;
 
   const now = nowIn(cfg.tz);
   const keep = Object.fromEntries(Object.entries(cfg.sent || {}).filter(([k]) => k.startsWith(now.date)));
@@ -384,7 +358,7 @@ for (const entry of entries) {
     const diff = now.minutes - toMin(t);
     return diff >= 0 && diff <= WINDOW_MIN && !keep[`${now.date}_${t}`];
   });
-  if (!due.length) { console.log(`user ${userRef.id}: nothing due now (today=${times.join(",")} chatId=${cfg.chatId ? "yes" : "NO"})`); continue; }
+  if (!due.length) continue;
 
   const title = "غابتي 🌳";
   const body = pickMessage(cfg);
@@ -393,7 +367,7 @@ for (const entry of entries) {
   const k = tgKey(cfg);
   const canTg = !!k && (primary.get(k) === entry || (FORCE && !primary.has(k)));
   if (k && !canTg) console.log(`user ${userRef.id}: telegram skipped (نفس الـ Chat ID مربوط بحساب تاني هو اللي بيبعت)`);
-  // فيديو تحفيزي عشوائي: بعد كل فيديو بنحدد يوم الفيديو الجاي عشوائي بعد 4 لـ 10 أيام (cfg.video === false = مطفي)
+  // فيديو تحفيزي عشوائي: بعد كل فيديو بنحدد يوم الفيديو الجاي عشوائي بعد 3 لـ 8 أيام (cfg.video === false = مطفي)
   const addDays = (d, n) => new Date(Date.parse(d + "T00:00:00Z") + n * 86400000).toISOString().slice(0, 10);
   const videoDue = FORCE || (cfg.video !== false && (!cfg.nextVideoDay || now.date >= cfg.nextVideoDay));
   const video = videoDue ? pickVideo(cfg) : null;
@@ -405,14 +379,9 @@ for (const entry of entries) {
     canTg ? tg("sendMessage", { chat_id: cfg.chatId, text: fullText }, tokenOf(cfg)).then(async r => {
       if (!r.ok) {
         console.warn(`user ${userRef.id}: telegram send failed -> ${r.description || "no response (TELEGRAM_BOT_TOKEN missing?)"}`);
-        const d = r.description || "";
-        if (/can't initiate conversation/i.test(d)) {
-          // المستخدم لسه ما داس Start على البوت ده (مثلاً جاب الرقم من بوت تاني): نسيب الرقم ونحاول تاني بعد ما يدوس Start
-          console.warn(`user ${userRef.id}: لازم تدوس Start في بوت غابتي نفسه (مش بوت تاني) عشان التذكيرات توصل`);
-        } else if (r.error_code === 403 || r.error_code === 400 && /chat not found/i.test(d)) {
-          // المستخدم عمل Block للبوت أو الشات اتحذف: نشيل الرقم عشان ما نكرّرش الفشل
+        // المستخدم عمل Block للبوت أو الشات اتحذف: نشيل الرقم عشان ما نكرّرش الفشل
+        if (r.error_code === 403 || r.error_code === 400 && /chat not found/i.test(r.description || ""))
           await ref.set({ chatId: admin.firestore.FieldValue.delete() }, { merge: true });
-        }
       }
       return r.ok === true;
     }) : false,
@@ -425,9 +394,38 @@ for (const entry of entries) {
 
   if (ok && !FORCE) {
     for (const t of due) keep[`${now.date}_${t}`] = true;
-    await ref.update(video && !FORCE ? { sent: keep, nextVideoDay: addDays(now.date, 4 + Math.floor(Math.random() * 7)) } : { sent: keep }); // update بيستبدل الحقل كله، فمفاتيح الأيام القديمة بتتمسح
+    const upd = { sent: keep };
+    if (video) upd.nextVideoDay = addDays(now.date, 3 + Math.floor(Math.random() * 6));
+    if (st && goal > 0 && st.today >= goal) upd.goalDoneDay = now.date; // التذكير نفسه فيه التهنئة، فما نبعتهاش تاني النهاردة
+    await ref.update(upd); // update بيستبدل الحقل كله، فمفاتيح الأيام القديمة بتتمسح
   }
   if (ok) sent++;
   console.log(`user ${userRef.id}: mode=${cfg.mode || "fixed"} today=${times.join(",")} due=${due.join(",")} ok=${ok}`);
 }
-console.log(`done. users notified: ${sent}`);
+// ---- تهنئة تحقيق الهدف: مرة واحدة في اليوم، أول ما الهدف يتحقق (من غير ما تستنى ميعاد تذكير) ----
+// تقفلها بـ goalCelebrate: false في إعدادات المستخدم (users/{uid}/settings/reminders)
+const goalDoneText = (st, goalMin) =>
+  `غابتي 🌳\n🎉 مبروك! حققت هدف النهاردة\n🎯 عملت ${fmtDur(st.today)} من ${fmtDur(goalMin)}\n🌳 ${st.trees} شجرة` + (st.streak ? `\n🔥 ${st.streak} يوم ورا بعض` : "");
+let celebrated = 0;
+if (!FORCE) for (const entry of entries) {
+  const { userRef, ref, cfg } = entry;
+  if (!cfg.enabled || cfg.stats === false || cfg.goalCelebrate === false) continue;
+  const goal = cfg.goalMin === undefined ? 120 : Math.min(960, Math.max(0, +cfg.goalMin || 0));
+  if (!(goal > 0)) continue;
+  const today = nowIn(cfg.tz).date;
+  if (cfg.goalDoneDay === today) continue;
+  const st = await loadStats(userRef, cfg);
+  if (!st || st.today < goal) continue;
+  const k = tgKey(cfg);
+  const canTg = !!k && primary.get(k) === entry;
+  const text = goalDoneText(st, goal);
+  const res = await Promise.allSettled([
+    canTg ? tg("sendMessage", { chat_id: cfg.chatId, text }, tokenOf(cfg)) : false,
+    sendPush(userRef, "غابتي 🌳", `🎉 حققت هدف النهاردة! ${fmtDur(st.today)} من ${fmtDur(goal)}`)
+  ]);
+  res.forEach(r => r.status === "rejected" && console.warn("goal send error:", r.reason?.message || r.reason));
+  await ref.update({ goalDoneDay: today }); // مرة واحدة بس في اليوم حتى لو الإرسال فشل
+  celebrated++;
+  console.log(`user ${userRef.id}: goal reached -> celebration sent`);
+}
+console.log(`done. users notified: ${sent}, goal celebrations: ${celebrated}`);

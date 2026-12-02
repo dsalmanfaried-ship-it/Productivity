@@ -74,60 +74,22 @@ const isFriday = tz => {
   catch (e) { return false; }
 };
 
-// ---- فيديوهات تحفيزية/إيمانية قصيرة: روابطك إنت (الأفضل) أو روابط بحث يوتيوب لمشايخ بتختارهم ----
+// ---- فيديوهات تحفيزية قصيرة لمشايخ: روابط بحث يوتيوب (بتجيب أحدث المقاطع) أو روابطك إنت ----
 const yt = q => "https://www.youtube.com/results?search_query=" + encodeURIComponent(q);
-const SHEIKHS = ["د. أحمد العربي", "أحمد سمير", "سمير مصطفى", "شريف علي", "محمد الغليظ", "ياسر ممدوح", "الحويني", "أحمد السيد", "محمد أبو بكر", "قطب"];
-const VERIFIED = [
-  ["د. أحمد العربي – كذلك لنثبت به فؤادك", "https://www.youtube.com/shorts/ssao8w-8_Pg"],
-  ["د. أحمد العربي – دعاء يذيب قساوة القلب", "https://www.youtube.com/shorts/ZFXEXTRhOTQ"],
-  ["د. أحمد العربي – نفر إليك منا فاعف عنا", "https://www.youtube.com/shorts/dTiPXjPwj-4"],
-  ["د. أحمد العربي – لمثل هذا فأعدوا", "https://www.youtube.com/shorts/ZRFrXCvydog"],
-  ["د. أحمد العربي – ولا تكونوا كالذين نسوا الله", "https://www.youtube.com/shorts/IIQ4nBF1fGc"],
-  ["الشيخ سمير مصطفى – موعظة حرامي", "https://www.youtube.com/shorts/k-zULTmg9iI"],
-  ["الشيخ ياسر ممدوح – وبالوالدين إحسانًا", "https://www.youtube.com/shorts/QgnwA7MjVdk"],
-  ["الشيخ ياسر ممدوح – والسماء ذات الحبك", "https://www.youtube.com/shorts/RIFU3Mlf0C8"],
-  ["الشيخ ياسر ممدوح – الذين يظنون أنهم ملاقو ربهم", "https://www.youtube.com/shorts/xNufizcaMFQ"],
-  ["الشيخ ياسر ممدوح – إلا لنعلم", "https://www.youtube.com/shorts/fbVNlhEfl14"],
-  ["الشيخ محمد الغليظ – التوبة", "https://www.youtube.com/shorts/iweXRQi773o"],
-  ["الشيخ محمد الغليظ – الطريق مش سهل", "https://www.youtube.com/shorts/Eus6Yb-nOGs"],
-  ["د. محمد أبو بكر – قرة عين لا تنقطع", "https://www.youtube.com/shorts/3SUEjc-TBqA"],
-  ["د. محمد أبو بكر – لا تكن صلبًا فتُكسر", "https://www.youtube.com/shorts/FC2eOymBRnk"],
-  ["د. محمد أبو بكر – مقاطع شورتس", "https://www.youtube.com/@mohamedabobakrofficial/shorts"],
-  ["الشيخ الحويني – الفرق بين الحياء والخجل", "https://www.youtube.com/shorts/1TSrBfOgDgg"],
-  ["الشيخ الحويني – أهم آداب طالب العلم", "https://www.youtube.com/shorts/IYbAs0svry4"],
-  ["الشيخ الحويني – خطر يهدد حسناتك", "https://www.youtube.com/shorts/xOwdiX7w8zw"],
-  ["الشيخ الحويني – شورتس القناة الرسمية", "https://www.youtube.com/c/alhewenytube/shorts"],
-  ["الشيخ شريف علي – نعمة الدين", "https://www.youtube.com/shorts/4ktQJVtwKOw"],
-  ["الشيخ أحمد سمير – أشد يوم مرّ على رسول الله ﷺ", "https://www.youtube.com/watch?v=uPWvAIAbf88"],
-  ["د. خالد المصلح – هل يكفي طلب المسامحة", "https://www.youtube.com/shorts/v0bVbL-EqD8"],
-  ["د. خالد المصلح – من آداب الدعاء", "https://www.youtube.com/shorts/bBYlA-2UeT0"],
-  ["القارئ إسلام صبحي – فتوكل على الله", "https://www.youtube.com/shorts/lbv5tsHGwBk"],
-  ["القارئ إسلام صبحي – وهو الذي يقبل التوبة", "https://www.youtube.com/shorts/9MY6N-Uzorw"],
-  ["القارئ إسلام صبحي – شورتس القناة الرسمية", "https://www.youtube.com/c/islam_sobhi/shorts"],
-  ["الساخر الهادف – د. إبراهيم إمام", "https://www.youtube.com/channel/UC6lo-OOraLw7uX94V2XKNnA"]
-];
 const VIDEOS = [
-  ...SHEIKHS.map(n => [n + " – مقطع قصير", yt(n + " مقطع قصير تحفيزي")]),
-  ["ساخر هادف 😄", yt("ساخر هادف مقطع قصير إسلامي")],
-  ["تلاوة محراب قصيرة 🕌", yt("تلاوة محراب قصيرة محمد عبادة")],
-  ["تلاوة محراب قصيرة 🕌", yt("تلاوة محراب قصيرة إسلام صبحي")],
-  ["تلاوة محراب قصيرة 🕌", yt("تلاوة محراب قصيرة أحمد نصر")],
-  ["تلاوة محراب قصيرة 🕌", yt("تلاوة محراب قصيرة أحمد كاسب")],
-  ["تلاوة محراب قصيرة 🕌", yt("تلاوة محراب قصيرة أحمد النفيس")]
+  ["الشيخ الشعراوي عن طلب العلم", yt("الشعراوي طلب العلم مقطع قصير")],
+  ["د. عمر عبد الكافي عن المذاكرة والنجاح", yt("عمر عبد الكافي المذاكرة والنجاح مقطع قصير")],
+  ["الشيخ محمد حسان عن علو الهمة", yt("محمد حسان علو الهمة وطلب العلم مقطع قصير")],
+  ["د. محمد راتب النابلسي عن فضل العلم", yt("راتب النابلسي فضل طلب العلم مقطع قصير")],
+  ["الشيخ نبيل العوضي عن الرزق والتوكل", yt("نبيل العوضي الرزق والتوكل مقطع قصير")]
 ];
-// كل سطر: رابط لوحده، أو «الاسم | الرابط» (الاسم بيظهر في الرسالة). يوتيوب / انستا / أي رابط https
-const cleanLinks = v => (Array.isArray(v) ? v : String(v || "").split(/\r?\n/))
-  .map(x => String(x).trim()).filter(x => /^(?:[^|\n]{1,60}\|\s*)?https:\/\/\S{4,300}$/.test(x)).slice(0, 60);
+const cleanLinks = v => (Array.isArray(v) ? v : String(v || "").split(/\s+/))
+  .map(x => String(x).trim()).filter(x => /^https:\/\/\S{4,300}$/.test(x)).slice(0, 20);
 // بيرجع {label,url}: من روابطك لو كتبت، وإلا من القايمة الافتراضية
 function pickVideo(cfg) {
   const mine = cleanLinks(cfg.videoLinks);
-  if (mine.length) {
-    const line = pick(mine), i = line.indexOf("|");
-    return i > 0 && !/^https:/.test(line)
-      ? { label: line.slice(0, i).trim(), url: line.slice(i + 1).trim() }
-      : { label: "فيديو تحفيزي", url: line };
-  }
-  const v = Math.random() < 0.7 ? pick(VERIFIED) : pick(VIDEOS);
+  if (mine.length) return { label: "فيديو تحفيزي", url: pick(mine) };
+  const v = pick(VIDEOS);
   return { label: v[0], url: v[1] };
 }
 const videoText = v => `🎬 ${v.label}\n${v.url}`;
@@ -222,14 +184,26 @@ function statsFrom(sessions, tz, tagList) {
   const tags = Object.entries(tagMins).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([id, m]) => [names[id] || "بدون تاج", m]);
   return { today: todayMin, trees, dead, week, streak, tags };
 }
+function goalHeadline(st, goalMin) {
+  const p = st.today / goalMin;
+  if (p >= 1) return "🎉 حققت هدفك النهاردة، برافو!";
+  if (p >= 0.75) return "🔥 قربت جداً، شوية كمان وتخلّص هدفك!";
+  if (p >= 0.5) return "💪 عدّيت نص الهدف، كمّل!";
+  if (p > 0) return "🌱 بدايتك حلوة، كمّل على نفس الوتيرة.";
+  return "⏳ لسه ما بدأتش النهاردة، جلسة واحدة تكسر الجمود.";
+}
 function statsText(st, goalMin) {
-  const L = ["📊 إحصائيات النهاردة", `⏱ ذاكرت: ${fmtDur(st.today)}`];
+  const L = ["📊 إحصائيات النهاردة"];
   if (goalMin > 0) {
     const pct = Math.min(100, Math.round(st.today / goalMin * 100));
     const filled = Math.round(pct / 10);
-    L.push(`🎯 الهدف: ${fmtDur(goalMin)}`, `${"🟩".repeat(filled)}${"⬜".repeat(10 - filled)} ${pct}%`);
-    L.push(st.today >= goalMin ? "🎉 حققت هدفك النهاردة، برافو!" : `⏳ فاضل: ${fmtDur(goalMin - st.today)}`);
-  }
+    L.push(`🎯 عملت ${fmtDur(st.today)} من ${fmtDur(goalMin)} (${pct}%)`, `${"🟩".repeat(filled)}${"⬜".repeat(10 - filled)}`);
+    if (st.today < goalMin) {
+      const rem = goalMin - st.today;
+      L.push(`⏳ فاضل: ${fmtDur(rem)} (≈ ${Math.max(1, Math.ceil(rem / 25))} جلسة × 25 د)`);
+    }
+    L.push(goalHeadline(st, goalMin));
+  } else L.push(`⏱ ذاكرت: ${fmtDur(st.today)}`);
   L.push(`🌳 ${st.trees} شجرة` + (st.dead ? `   🥀 ${st.dead} ماتت` : ""));
   for (const [n, m] of st.tags) L.push(`• ${n}: ${fmtDur(m)}`);
   L.push(`🗓 آخر 7 أيام: ${fmtDur(st.week)}`);
@@ -237,9 +211,9 @@ function statsText(st, goalMin) {
   return L.join("\n");
 }
 function statsShort(st, goalMin) {
-  return goalMin > 0
-    ? `ذاكرت ${fmtDur(st.today)} من ${fmtDur(goalMin)} (${Math.min(100, Math.round(st.today / goalMin * 100))}%)`
-    : `ذاكرت النهاردة ${fmtDur(st.today)}`;
+  if (!(goalMin > 0)) return `ذاكرت النهاردة ${fmtDur(st.today)}`;
+  const pct = Math.min(100, Math.round(st.today / goalMin * 100));
+  return `ذاكرت ${fmtDur(st.today)} من ${fmtDur(goalMin)} (${pct}%)` + (st.today >= goalMin ? " ✅" : ` · فاضل ${fmtDur(goalMin - st.today)}`);
 }
 
 
@@ -580,10 +554,10 @@ async function openModal() {
       <input id="friOn" type="checkbox"> يوم الجمعة: ذاكر وصلّ على النبي ﷺ
     </label>
     <label style="display:flex;gap:8px;align-items:center">
-      <input id="vidOn" type="checkbox"> 🎬 فيديو قصير تحفيزي/إيماني على تيليجرام، بيجيلك عشوائي كل 4–10 أيام
+      <input id="vidOn" type="checkbox"> 🎬 فيديو تحفيزي قصير لمشايخ، بيجيلك عشوائي كل كام يوم
     </label>
     <label>روابط فيديوهات تحبها (اختياري، رابط في كل سطر، https بس)
-      <textarea id="vidLinks" rows="5" style="${field};direction:ltr;resize:vertical" placeholder="كل سطر: لينك، أو  اسم الشيخ | لينك&#10;الحويني | https://youtube.com/shorts/...&#10;ياسر ممدوح | https://instagram.com/reel/..."></textarea>
+      <textarea id="vidLinks" rows="3" style="${field};direction:ltr;resize:vertical" placeholder="https://youtube.com/shorts/..."></textarea>
     </label>
     <small style="opacity:.75;line-height:1.6">لو سيبتها فاضية بيبعتلك روابط بحث يوتيوب لمقاطع قصيرة للشعراوي وعمر عبد الكافي ومحمد حسان وراتب النابلسي ونبيل العوضي.</small>
     <div style="display:flex;gap:8px;align-items:center">
@@ -719,28 +693,19 @@ async function openModal() {
     return r.json();
   };
   const needTok = () => {
-    if (!TOK_RE.test(st.botToken)) { tgMsg("الزرار ده بيبعت من المتصفح فمحتاج توكن البوت (من @BotFather). لو سبته فاضي، التذكيرات نفسها بتتبعت من بوت غابتي في مواعيدها."); return true; }
+    if (!TOK_RE.test(st.botToken)) { tgMsg("اكتب توكن البوت الأول (من @BotFather)."); return true; }
     return false;
   };
   const needChat = () => {
     if (!/^-?\d{5,20}$/.test(st.chatId)) { tgMsg("اكتب الـ Chat ID أو دوس «هات الـ Chat ID» بعد ما تكلّم البوت."); return true; }
     return false;
   };
-  // البوت عليه webhook (الـ Worker) فمينفعش getUpdates: بنفتح البوت بكود الربط وبنفحص لوحدنا لحد ما يتربط
-  const linkViaBot = () => {
-    const a = document.getElementById("ntfBot");
-    if (!a || !WORKER_URL) return false;
-    tgMsg("🤖 فتحتلك البوت. دوس Start وارجع هنا، والرقم هيتربط ويتحفظ لوحده.");
-    a.click(); // بيفتح البوت وبيشغّل الفحص التلقائي (startPoll)
-    return true;
-  };
   $("#ntfGetId").onclick = async () => {
-    if (!TOK_RE.test(st.botToken)) { if (!linkViaBot()) needTok(); return; } // من غير توكن: الربط عن طريق بوت غابتي
+    if (needTok()) return;
     tgMsg("⏳ بدوّر على رسالتك للبوت...");
     try {
       const r = await tgApi("getUpdates", { limit: 100, timeout: 0, allowed_updates: ["message"] });
       if (!r.ok) {
-        if (r.error_code === 409 && linkViaBot()) return;
         tgMsg(r.error_code === 409
           ? "البوت ده عليه webhook شغال، فمينفعش أقرأ منه. استخدم زرار «افتح البوت واضغط Start» وهيتربط لوحده."
           : "تيليجرام رفض: " + (r.description || "توكن غلط؟"));
@@ -761,7 +726,14 @@ async function openModal() {
       tgMsg(r.ok ? okMsg : "تيليجرام رفض: " + (r.description || "تأكد من التوكن والـ Chat ID، وإنك دوست Start في البوت."));
     } catch (e) { tgMsg("مشكلة في الشبكة. جرّب تاني."); }
   };
-  $("#ntfTgTest").onclick = () => sendTg("غابتي 🌳\nتجربة ✅ التذكيرات هتوصلك هنا بإذن الله.", "✅ اتبعتت");
+  $("#ntfTgTest").onclick = () => {
+    let extra = "";
+    try {
+      if (st.stats && typeof S !== "undefined" && S && Array.isArray(S.sessions))
+        extra = "\n\n" + statsText(statsFrom(S.sessions, readLocalCfg().tz, S.tags), Math.min(960, Math.max(0, +st.goalMin || 0)));
+    } catch (e) { /* بدون إحصائيات */ }
+    sendTg("غابتي 🌳\nتجربة ✅ التذكيرات هتوصلك هنا بإذن الله." + extra, "✅ اتبعتت");
+  };
   $("#ntfVideoNow").onclick = () => sendTg("🌿 " + videoText(pickVideo({ videoLinks: cleanLinks(st.videoLinks) })), "✅ اتبعت الفيديو");
   $("#ntfHadithNow").onclick = () => sendTg("🌿 " + hadithOnly(), "✅ اتبعت الحديث");
   $("#opChips").onclick = e => {
