@@ -697,6 +697,9 @@ function vRest(){
 let wl=null;
 async function wakeOn(){try{if('wakeLock' in navigator&&S.active&&!S.active.pausedAt&&!document.hidden&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}catch(e){wl=null}}
 function wakeOff(){try{wl&&wl.release()}catch(e){}wl=null}
+/* هدف اليوم (من إعدادات التذكيرات) وتقدّمك فيه، سطر صغير مش مشتّت */
+function goalInfo(){try{const c=JSON.parse(localStorage.getItem('ghabaty-reminders'))||{};const g=c.goalMin===undefined?(Object.keys(c).length?120:0):Math.min(960,Math.max(0,+c.goalMin||0));if(!(g>0))return null;const td=dayKey(Date.now());const m=okS().filter(x=>dayKey(x.start)===td).reduce((a,b)=>a+b.mins,0);return{g,m}}catch(e){return null}}
+function goalLine(){const i=goalInfo();if(!i)return'';const p=Math.min(100,Math.round(i.m/i.g*100));return `<div class="muted" style="text-align:center;margin:6px 0 0">🎯 النهارده ${i.m>0?fmtMin(i.m):'0 د'} من ${fmtMin(i.g)} (${p}%)${i.m>=i.g?' ✅':''}</div>`}
 function startRun(){
  if(S.active)return;
  if(S.autoDur&&S.mode==='down'){const r=autoMins();if(r.m<5){toast('الصلاة قريبة، مفيش وقت كفاية لجلسة 🕌');return}S.dur=r.m}
@@ -739,9 +742,10 @@ function finish(ok){
  save();chime(ok);render();
  sheet(`<div class="big-t">${treeSVG(a.species,p,!ok)}</div>
   <h2 style="font-size:20px;margin-top:8px">${ok?'🎉 الشجرة كبرت!':'🥀 الشجرة ماتت'}</h2>
-  <p class="muted">${ok?`ركزت ${mins} دقيقة وكسبت <b style="color:var(--gold)">${coins} 🪙 سولي كوين</b>${a.bonus?' ☀️×2':''}<br>🌳 ${(SP[a.species]||SP.oak).name}<br><small>النهارده: ${tdS.length} ${tdS.length>2&&tdS.length<11?'أشجار':'شجرة'} • ${fmtMin(tdM)}</small>`:'سبت التركيز قبل ما تخلص. جرّب تاني!<br><small>ركّز وإلا هدبل! 🥀</small>'}</p>
+  <p class="muted">${ok?`ركزت ${mins} دقيقة وكسبت <b style="color:var(--gold)">${coins} 🪙 سولي كوين</b>${a.bonus?' ☀️×2':''}<br>🌳 ${(SP[a.species]||SP.oak).name}<br><small>${(()=>{const i=goalInfo();return i&&tdM-mins<i.g&&tdM>=i.g?'🎯 حققت هدف النهارده! ما شاء الله<br>':''})()}النهارده: ${tdS.length} ${tdS.length>2&&tdS.length<11?'أشجار':'شجرة'} • ${fmtMin(tdM)}</small>`:'سبت التركيز قبل ما تخلص. جرّب تاني!<br><small>ركّز وإلا هدبل! 🥀</small>'}</p>
   ${ok?'<button class="big" data-act="restSheet">☕ خد بريك</button><button class="big ghost" data-act="close">كمّل بعدين</button>':'<button class="big" data-act="close">حاضر</button>'}`,true);
 }
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!S.active&&/^🕌/.test(document.title))document.title='غابتي – تركيز وإنتاجية'});
 document.addEventListener('visibilitychange',()=>{
  const a=S.active;if(!a||a.pausedAt)return;
  if(document.hidden){a.leftAt=Date.now();clearTimeout(killT);killT=setTimeout(()=>{if(S.active&&document.hidden)finish(false)},S.grace*1000+300)}
@@ -784,7 +788,7 @@ function vFocus(){
  const sndN={none:'بدون صوت',rain:'مطر 🌧️',forest:'غابة 🐦',quran:'سورة البقرة 📖'}[S.sound];
  return `<div class="stage"><svg class="ring" viewBox="0 0 200 200"><circle class="ring-bg" cx="100" cy="100" r="92"/></svg><div class="treebox" id="treeBox">${treeSVG(S.species,1,false)}</div></div>
  <div class="time" id="tm">${S.mode==='down'?fmt(mins*60000):'00:00'}</div>
- <div class="sub">${S.mode==='down'?'اختار مدة التركيز':'العدّاد هيعدّ لحد ما تخلص'}</div>
+ <div class="sub">${S.mode==='down'?'اختار مدة التركيز':'العدّاد هيعدّ لحد ما تخلص'}</div>${goalLine()}
  <div class="muted" id="np" style="text-align:center;margin-top:4px"></div>
  <div id="bn" style="text-align:center;color:var(--gold);font-size:13px;font-weight:700;min-height:18px"></div>
  <div class="seg"><button data-act="mode" data-v="down" class="${S.mode==='down'?'on':''}">⏳ مؤقت</button><button data-act="mode" data-v="up" class="${S.mode==='up'?'on':''}">⏱️ ستوب ووتش</button></div>
@@ -847,7 +851,8 @@ function vStats(){
   <div class="tile"><b>${dead}</b><span>أشجار ماتت</span></div>
   <div class="tile"><b>${fmtMin(total)}</b><span>إجمالي التركيز</span></div>
   <div class="tile"><b>${st} 🔥</b><span>أيام متتالية</span></div></div></div>
- <div class="card"><h2>آخر ٧ أيام (بالدقايق)</h2><div class="bars">${days.map(d=>`<div class="bar"><em>${d.m||''}</em><div style="height:${Math.round(d.m/mx*100)}%"></div>${d.l}</div>`).join('')}</div></div>
+ <button class="big ghost" data-act="statsFull" style="margin:0 auto 14px">📊 تفاصيل أكتر (يوم / أسبوع / شهر / سنة)</button>
+  <div class="card"><h2>آخر ٧ أيام (بالدقايق)</h2><div class="bars">${days.map(d=>`<div class="bar"><em>${d.m||''}</em><div style="height:${Math.round(d.m/mx*100)}%"></div>${d.l}</div>`).join('')}</div></div>
  <div class="card"><h2>التركيز حسب التاج</h2>${tg.length?tg.map(t=>`<div class="hrow"><span class="dot" style="background:${tagOf(t[0]).color}"></span><span class="n">${esc(tagOf(t[0]).name)}</span><div class="b"><div style="width:${t[1]/tg[0][1]*100}%;background:${tagOf(t[0]).color}"></div></div><span class="v">${fmtMin(t[1])}</span></div>`).join(''):'<div class="muted">لسه مفيش بيانات</div>'}</div>
  <div class="card"><h2>إنجازات</h2><div class="ach">${A.map(a=>`<div class="a ${a[2]?'on':''}"><b>${a[0]}</b>${a[1]}</div>`).join('')}</div></div>
  <div class="card"><h2>الإعدادات</h2>
@@ -901,7 +906,7 @@ function sndSheet(){
 }
 
 /* ---------- events ---------- */
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#sheet').classList.contains('on'))closeSheet()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('.st-ov')&&$('#sheet').classList.contains('on'))closeSheet()});
 document.addEventListener('click',e=>{
  if(e.target.id==='sheet'&&!$('#sheet').classList.contains('center')){closeSheet();return}
  const el=e.target.closest('[data-act]');if(!el)return;
@@ -952,9 +957,10 @@ document.addEventListener('click',e=>{
   case 'buy':{const s=SP[v];if(S.coins>=s.price&&!S.unlocked.includes(v)){S.coins-=s.price;S.unlocked.push(v);S.species=v;save();render();toast('مبروك! فتحت '+s.name+' 🎉')}}break;
   case 'per':period=v;off=0;render();break;
   case 'nav':off=Math.min(0,off+ +v);render();break;
-  case 'detail':{const x=S.sessions.find(s=>s.id===v);if(x){const d=new Date(x.start).toLocaleString('ar-EG',{weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});$('#detail').innerHTML=`${x.ok?'🌳':'🥀'} ${(SP[x.species]||SP.oak).name} • ${esc(tagOf(x.tag).name)} • ${fmtMin(x.mins)||'أقل من دقيقة'} • ${d}`}}break;
+  case 'detail':{const x=S.sessions.find(s=>s.id===v);if(x){const d=new Date(x.start).toLocaleString('ar-EG',{weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});$('#detail').innerHTML=`${x.ok?'🌳':'🥀'} ${(SP[x.species]||SP.oak).name} • ${esc(tagOf(x.tag).name)} • ${x.mins>0?fmtMin(x.mins):'أقل من دقيقة'} • ${d}`}}break;
   case 'export':{const t=JSON.stringify(S);try{navigator.clipboard.writeText(t).then(()=>toast('اتنسخت ✔'),()=>toast('مش قادر أنسخ'))}catch(err){toast('مش قادر أنسخ')}}break;
   case 'acct':acctSheet();break;
+   case 'statsFull':try{window.ghabatyStats?window.ghabatyStats.open():toast('الإحصائيات بتتحمّل.. جرّب كمان لحظة')}catch(err){}break;
   case 'fbIn':fbSignIn();break;
   case 'gskip':gateSkip=true;try{sessionStorage.setItem('forest-gate-skip','1')}catch(err){}gateClose($('#gate'));break;
   case 'gretry':location.reload();break;
