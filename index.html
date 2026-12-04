@@ -698,7 +698,7 @@ let wl=null;
 async function wakeOn(){try{if('wakeLock' in navigator&&S.active&&!S.active.pausedAt&&!document.hidden&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}catch(e){wl=null}}
 function wakeOff(){try{wl&&wl.release()}catch(e){}wl=null}
 /* هدف اليوم (من إعدادات التذكيرات) وتقدّمك فيه، سطر صغير مش مشتّت */
-function goalInfo(){try{const c=JSON.parse(localStorage.getItem('ghabaty-reminders'))||{};const g=c.goalMin===undefined?(Object.keys(c).length?120:0):Math.min(960,Math.max(0,+c.goalMin||0));if(!(g>0))return null;const td=dayKey(Date.now());const m=okS().filter(x=>dayKey(x.start)===td).reduce((a,b)=>a+b.mins,0);return{g,m}}catch(e){return null}}
+function goalInfo(){try{const c=JSON.parse(localStorage.getItem('ghabaty-reminders'))||{};const g=c.goalMin===undefined?(Object.keys(c).length?240:0):Math.min(960,Math.max(0,+c.goalMin||0));if(!(g>0))return null;const td=dayKey(Date.now());const m=okS().filter(x=>dayKey(x.start)===td).reduce((a,b)=>a+b.mins,0);return{g,m}}catch(e){return null}}
 function goalLine(){const i=goalInfo();if(!i)return'';const p=Math.min(100,Math.round(i.m/i.g*100));return `<div class="muted" style="text-align:center;margin:6px 0 0">🎯 النهارده ${i.m>0?fmtMin(i.m):'0 د'} من ${fmtMin(i.g)} (${p}%)${i.m>=i.g?' ✅':''}</div>`}
 function startRun(){
  if(S.active)return;
