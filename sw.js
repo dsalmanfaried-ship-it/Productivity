@@ -50,8 +50,8 @@ self.addEventListener("notificationclick", event => {
 
 /* غابتي – service worker: يخزّن هيكل التطبيق للعمل بدون إنترنت.
    ملفات الصوت بتتنزّل من جوه التطبيق (زرار "تنزيل للاستخدام بدون نت") وبتتخزن في IndexedDB. */
-const CACHE = 'ghabaty-shell-v15';
-const SHELL = ['./', 'index.html', '404.html', 'manifest.json', 'icon.svg', 'icon-192.png', 'icon-512.png', 'notifications.js'];
+const CACHE = 'ghabaty-shell-v16';
+const SHELL = ['./', 'index.html', '404.html', 'manifest.json', 'icon.svg', 'icon-192.png', 'icon-512.png', 'notifications.js', 'miniplayer.js', 'stats.js'];
 
 self.addEventListener('install', e => {
   // كل ملف لوحده: لو ملف ناقص من الموقع، التثبيت ميفشلش كله
@@ -71,7 +71,7 @@ self.addEventListener('fetch', e => {
   // شبكة أولًا (عشان التحديثات توصل)، ولو مفيش نت يرجع للنسخة المخزنة
   e.respondWith(
     fetch(req)
-      .then(res => { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); return res; })
-      .catch(() => caches.match(req).then(r => r || caches.match('index.html')))
+      .then(res => { if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {}); } return res; })
+      .catch(() => caches.match(req).then(r => r || (req.mode === 'navigate' ? caches.match('index.html') : Response.error())))
   );
 });

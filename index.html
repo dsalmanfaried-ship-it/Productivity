@@ -562,14 +562,14 @@ function vPray(){
 }
 function pauseRun(){
  const a=S.active;if(!a||a.pausedAt)return;
- a.pausedAt=Date.now();delete a.leftAt;clearTimeout(killT);stopSound();
+ a.pausedAt=Date.now();delete a.leftAt;clearTimeout(killT);stopSound();wakeOff();document.title='⏸ غابتي';
  clearTimeout(pauseT);pauseT=setTimeout(()=>{if(S.active&&S.active.pausedAt)finish(false)},30*60000);
  save();render();
 }
 function resumeRun(){
  const a=S.active;if(!a||!a.pausedAt)return;
  a.start+=Date.now()-a.pausedAt;delete a.pausedAt;clearTimeout(pauseT);lastSec=-1;
- save();startSound(S.sound);render();tick();
+ save();startSound(S.sound);render();tick();wakeOn();
 }
 
 
@@ -693,10 +693,15 @@ function vRest(){
 }
 
 /* ---------- session engine ---------- */
+/* إبقاء الشاشة شغالة أثناء الجلسة (لو المتصفح بيدعم، وإلا بيتجاهل) */
+let wl=null;
+async function wakeOn(){try{if('wakeLock' in navigator&&S.active&&!S.active.pausedAt&&!document.hidden&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}catch(e){wl=null}}
+function wakeOff(){try{wl&&wl.release()}catch(e){}wl=null}
 function startRun(){
+ if(S.active)return;
  if(S.autoDur&&S.mode==='down'){const r=autoMins();if(r.m<5){toast('الصلاة قريبة، مفيش وقت كفاية لجلسة 🕌');return}S.dur=r.m}
  S.active={start:Date.now(),dur:S.dur*60000,mode:S.mode,tag:S.tag,species:S.species,lastSeen:Date.now(),bonus:inMorning(Date.now())};
- save();startSound(S.sound);beginTick();render();
+ save();startSound(S.sound);beginTick();render();wakeOn();
 }
 function beginTick(){clearInterval(tickT);lastSec=-1;tickT=setInterval(tick,250);tick()}
 function progress(a,el){return a.mode==='down'?Math.min(1,el/a.dur):Math.min(1,el/(120*60000))}
@@ -719,7 +724,7 @@ function tick(){
 }
 function finish(ok){
  const a=S.active;if(!a)return;
- clearInterval(tickT);clearTimeout(killT);clearTimeout(pauseT);stopSound();document.title='غابتي – تركيز وإنتاجية';
+ clearInterval(tickT);clearTimeout(killT);clearTimeout(pauseT);stopSound();wakeOff();document.title='غابتي – تركيز وإنتاجية';
  const el=(a.pausedAt||Date.now())-a.start;
  const mins=ok?(a.mode==='down'?Math.round(a.dur/60000):Math.floor(el/60000)):Math.floor(el/60000);
  S.active=null;
@@ -729,10 +734,12 @@ function finish(ok){
  const s={id:'s'+a.start,start:a.start,end:Date.now(),mins,tag:a.tag,species:a.species,ok,p,bonus:!!(ok&&a.bonus),coins};
  S.sessions.push(s);
  S.coins+=coins;
+ const tk=dayKey(Date.now()),tdS=S.sessions.filter(x=>x.ok&&dayKey(x.start)===tk),tdM=tdS.reduce((q,x)=>q+x.mins,0);
+ try{navigator.vibrate&&navigator.vibrate(ok?[60,40,60]:200)}catch(e){}
  save();chime(ok);render();
  sheet(`<div class="big-t">${treeSVG(a.species,p,!ok)}</div>
   <h2 style="font-size:20px;margin-top:8px">${ok?'🎉 الشجرة كبرت!':'🥀 الشجرة ماتت'}</h2>
-  <p class="muted">${ok?`ركزت ${mins} دقيقة وكسبت <b style="color:var(--gold)">${coins} 🪙 سولي كوين</b>${a.bonus?' ☀️×2':''}<br>🌳 ${(SP[a.species]||SP.oak).name}`:'سبت التركيز قبل ما تخلص. جرّب تاني!'}</p>
+  <p class="muted">${ok?`ركزت ${mins} دقيقة وكسبت <b style="color:var(--gold)">${coins} 🪙 سولي كوين</b>${a.bonus?' ☀️×2':''}<br>🌳 ${(SP[a.species]||SP.oak).name}<br><small>النهارده: ${tdS.length} ${tdS.length>2&&tdS.length<11?'أشجار':'شجرة'} • ${fmtMin(tdM)}</small>`:'سبت التركيز قبل ما تخلص. جرّب تاني!<br><small>ركّز وإلا هدبل! 🥀</small>'}</p>
   ${ok?'<button class="big" data-act="restSheet">☕ خد بريك</button><button class="big ghost" data-act="close">كمّل بعدين</button>':'<button class="big" data-act="close">حاضر</button>'}`,true);
 }
 document.addEventListener('visibilitychange',()=>{
@@ -740,13 +747,14 @@ document.addEventListener('visibilitychange',()=>{
  if(document.hidden){a.leftAt=Date.now();clearTimeout(killT);killT=setTimeout(()=>{if(S.active&&document.hidden)finish(false)},S.grace*1000+300)}
  else if(a.leftAt){const away=Date.now()-a.leftAt;delete a.leftAt;clearTimeout(killT);
   if(away>S.grace*1000)finish(false);else{toast('رجعت في الوقت – الشجرة نجت 🌱');tick()}}
+ if(!document.hidden)wakeOn();
 });
 window.addEventListener('beforeunload',()=>{if(S.active){S.active.lastSeen=Date.now();delete S.active.leftAt;save()}});
 /* resume after refresh if within grace, otherwise the tree dies */
 if(S.active){
  const A0=S.active;
  const alive=A0.pausedAt?(Date.now()-A0.pausedAt<=30*60000):(Date.now()-A0.lastSeen<=S.grace*1000+1500);
- if(alive){beginTick();if(A0.pausedAt)pauseT=setTimeout(()=>{if(S.active&&S.active.pausedAt)finish(false)},Math.max(1000,30*60000-(Date.now()-A0.pausedAt)));else qReady.then(()=>startSound(S.sound))}
+ if(alive){beginTick();wakeOn();if(A0.pausedAt)pauseT=setTimeout(()=>{if(S.active&&S.active.pausedAt)finish(false)},Math.max(1000,30*60000-(Date.now()-A0.pausedAt)));else qReady.then(()=>startSound(S.sound))}
  else{const a=S.active;const el=(a.lastSeen||a.start)-a.start;S.sessions.push({id:'s'+a.start,start:a.start,end:Date.now(),mins:Math.floor(el/60000),tag:a.tag,species:a.species,ok:false,p:progress(a,el)});S.active=null;save()}
 }
 
@@ -893,6 +901,7 @@ function sndSheet(){
 }
 
 /* ---------- events ---------- */
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#sheet').classList.contains('on'))closeSheet()});
 document.addEventListener('click',e=>{
  if(e.target.id==='sheet'&&!$('#sheet').classList.contains('center')){closeSheet();return}
  const el=e.target.closest('[data-act]');if(!el)return;
