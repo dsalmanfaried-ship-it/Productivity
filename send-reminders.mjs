@@ -6,18 +6,30 @@ import admin from "firebase-admin";
 const SA = process.env.FIREBASE_SERVICE_ACCOUNT;
 const BOT = process.env.TELEGRAM_BOT_TOKEN;
 const FORCE = process.env.FORCE === "true";
-// اختبار الملخص الأسبوعي: بيبعته دلوقتي لكل المستخدمين المفعّلين من غير ما يستنى الجمعة (ومن غير ما يسجّل إنه اتبعت)
-const WEEKLY_TEST = process.env.WEEKLY_TEST === "true";
 // واتساب مجاني عن طريق CallMeBot: لحسابك انت بس (WA_UID = رقم المستخدم بتاعك في Firebase)
 const WA_PHONE = (process.env.CALLMEBOT_PHONE || "").replace(/[^\d]/g, "");
 const WA_KEY = process.env.CALLMEBOT_APIKEY || "";
 const WA_UID = process.env.WA_UID || "";
 const WINDOW_MIN = Number(process.env.WINDOW_MIN || 40);
-const APP_URL = process.env.APP_URL || "https://dsalmanfaried-ship-it.github.io/Productivity/";
-// أزرار تحت رسالة تيليجرام: فتح التطبيق + الفيديو لو موجود
-const kb = v => ({ inline_keyboard: [[{ text: "🌳 افتح غابتي وابدأ جلسة", url: APP_URL }], ...(v ? [[{ text: "🎬 " + v.label, url: v.url }]] : [])] });
-// تشغيل بالتوازي (6 مستخدمين مرة واحدة) بدل واحد ورا التاني
-const pool = async (items, fn, n = 6) => { let i = 0; await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => { while (i < items.length) { const it = items[i++]; try { await fn(it); } catch (e) { console.warn("user error:", e.message); } } })); };
+// رابط الموقع (اختياري، GitHub Variable اسمه APP_URL): بيضيف زرار «ابدأ جلسة» تحت رسالة تيليجرام
+const APP_URL = /^https:\/\/\S+$/.test(process.env.APP_URL || "") ? process.env.APP_URL : "";
+const startButton = () => {
+  if (!APP_URL) return {};
+  const u = new URL(APP_URL);
+  u.searchParams.set("go", "focus");
+  return { reply_markup: { inline_keyboard: [[{ text: "🌱 ابدأ جلسة دلوقتي", url: u.href }]] } };
+};
+const PARALLEL = 10; // كام مستخدم بنعالجهم في نفس الوقت
+async function pool(items, fn) {
+  let i = 0;
+  await Promise.all(Array.from({ length: Math.min(PARALLEL, items.length) }, async () => {
+    while (i < items.length) {
+      const item = items[i++];
+      try { await fn(item); } // خطأ عند مستخدم ما يوقفش الباقيين
+      catch (e) { console.warn(`user ${item.userRef.id}: failed (${e.message})`); process.exitCode = 1; }
+    }
+  }));
+}
 
 if (!SA) { console.error("FIREBASE_SERVICE_ACCOUNT secret is missing"); process.exit(1); }
 admin.initializeApp({ credential: admin.credential.cert(JSON.parse(SA)) });
@@ -25,85 +37,25 @@ const db = admin.firestore();
 
 const MOTIV = [
   "حان وقت التركيز 🌳 افتح غابتي وابدأ جلسة جديدة.",
-  "الثانوية العامة ماراثون مش سبرنت 🏃 جلسة النهاردة بتفرق في المجموع.",
+  "شجرتك مستنياك 🌱 جلسة تركيز قصيرة بتفرق.",
   "ابدأ بـ 25 دقيقة بس، والباقي هيسهل 💪",
-  "اقفل الموبايل وركّز في مادة واحدة 🎯",
-  "كل جلسة بتكبّر غابتك وبتقرّبك من كليتك 🌳",
-  "التأجيل بيكبّر المنهج. ابدأ بجلسة صغيرة دلوقتي ⏳",
-  "اللي بيتعب النهاردة هيفرح يوم النتيجة بإذن الله 🤍",
-  "مش لازم تبقى مثالي، لازم تبقى مستمر 🌟",
+  "اقفل الموبايل وركّز على مهمة واحدة 🎯",
+  "كل جلسة تركيز بتكبّر غابتك 🌳",
+  "مذاكرتك النهاردة بتبني نجاحك بكرة 📚",
+  "لو أجّلت دلوقتي هتتعب بعدين. ابدأ دلوقتي ⏳",
+  "خطوة صغيرة كل يوم، كمّل يا بطل 🌟",
   "شجرة جديدة في انتظارك 🌲 ابدأ جلسة",
-  "تعبك مش هيضيع، وأهلك مستنيين يفرحوا بيك 🤍",
-  "قارن نفسك بنفسك إمبارح، مش بحد تاني 📈"
-];
-// رسائل مرتبطة بوقت اليوم (بتوقيت المستخدم)
-const MOTIV_AM = [
-  "صباح الخير ☀️ ابدأ بأصعب مادة عندك وإنت صافي الذهن.",
-  "الصبح بركة 🌿 جلسة تركيز دلوقتي تفتح لك يومك.",
-  "يوم جديد وغابة جديدة 🌱 ابدأ بـ «رَبِّ اشْرَحْ لِي صَدْرِي وَيَسِّرْ لِي أَمْرِي» وازرع أول شجرة."
-];
-const MOTIV_PM = [
-  "جلسة كمان وتقفل يومك بإنجاز ✨",
-  "راجع الأسئلة اللي غلطت فيها النهاردة قبل ما تنام 📝",
-  "ذاكرت كفاية؟ النوم 7 ساعات بيثبّت المعلومة في دماغك 😴🌙",
   "جلسة تركيز واحدة قبل ما يخلص يومك تكفي 🌙"
 ];
-const motivFor = cfg => {
-  let h = 12;
-  try { h = Math.floor(nowIn(cfg && cfg.tz).minutes / 60); } catch (e) {}
-  const pool = h >= 5 && h < 12 ? MOTIV.concat(MOTIV_AM) : h >= 18 || h < 3 ? MOTIV.concat(MOTIV_PM) : MOTIV;
-  return pick(pool);
-};
-// آيات [النص، السورة والآية]
-const AYAT = [
-  ["وَقُل رَّبِّ زِدْنِي عِلْمًا", "سورة طه: 114"],
-  ["يَرْفَعِ اللَّهُ الَّذِينَ آمَنُوا مِنكُمْ وَالَّذِينَ أُوتُوا الْعِلْمَ دَرَجَاتٍ", "سورة المجادلة: 11"],
-  ["فَإِنَّ مَعَ الْعُسْرِ يُسْرًا ۝ إِنَّ مَعَ الْعُسْرِ يُسْرًا", "سورة الشرح: 5-6"],
-  ["وَأَن لَّيْسَ لِلْإِنسَانِ إِلَّا مَا سَعَىٰ", "سورة النجم: 39"],
-  ["إِنَّا لَا نُضِيعُ أَجْرَ مَنْ أَحْسَنَ عَمَلًا", "سورة الكهف: 30"],
-  ["وَمَن يَتَوَكَّلْ عَلَى اللَّهِ فَهُوَ حَسْبُهُ", "سورة الطلاق: 3"],
-  ["فَإِذَا عَزَمْتَ فَتَوَكَّلْ عَلَى اللَّهِ", "سورة آل عمران: 159"],
-  ["إِنَّمَا يَخْشَى اللَّهَ مِنْ عِبَادِهِ الْعُلَمَاءُ", "سورة فاطر: 28"],
-  ["وَجَعَلْنَا مِنَ الْمَاءِ كُلَّ شَيْءٍ حَيٍّ", "سورة الأنبياء: 30"],
-  ["وَفِي أَنفُسِكُمْ ۚ أَفَلَا تُبْصِرُونَ", "سورة الذاريات: 21"],
-  ["وَاصْبِرْ فَإِنَّ اللَّهَ لَا يُضِيعُ أَجْرَ الْمُحْسِنِينَ", "سورة هود: 115"],
-  ["لَا يُكَلِّفُ اللَّهُ نَفْسًا إِلَّا وُسْعَهَا", "سورة البقرة: 286"],
-  ["وَلَا تَهِنُوا وَلَا تَحْزَنُوا وَأَنتُمُ الْأَعْلَوْنَ إِن كُنتُم مُّؤْمِنِينَ", "سورة آل عمران: 139"],
-  ["وَمَن يَتَّقِ اللَّهَ يَجْعَل لَّهُ مَخْرَجًا ۝ وَيَرْزُقْهُ مِنْ حَيْثُ لَا يَحْتَسِبُ", "سورة الطلاق: 2-3"]
-];
-// أدعية للمذاكرة والامتحان [النص، المصدر، المقدمة]
-const DUAS = [
-  ["رَبِّ اشْرَحْ لِي صَدْرِي، وَيَسِّرْ لِي أَمْرِي، وَاحْلُلْ عُقْدَةً مِّن لِّسَانِي يَفْقَهُوا قَوْلِي", "سورة طه: 25-28", "دعاء سيدنا موسى عليه السلام، ردّده قبل المذاكرة والامتحان:"],
-  ["اللَّهُمَّ لا سَهلَ إلّا ما جَعَلتَهُ سَهلًا، وأنتَ تَجعَلُ الحَزَنَ إذا شِئتَ سَهلًا", "رواه ابن حبان", "دعاء مأثور تقوله وإنت بتذاكر:"],
-  ["اللَّهُمَّ انفَعني بما عَلَّمتَني، وعَلِّمني ما يَنفَعُني، وزِدني عِلمًا", "رواه الترمذي وابن ماجه", "من دعاء النبي ﷺ:"]
-];
-// نصايح مذاكرة لطالب ثالثة ثانوي علمي علوم
-const TIPS = [
-  "🧬 أحياء: ارسم الرسم التوضيحي بإيدك من غير ما تبص عليه وسمّي الأجزاء. اللي بتعرف ترسمه مش بتنساه.",
-  "⚗️ كيمياء: وازن المعادلات وحل المسائل بالقلم. الفهم بييجي من الحل مش من القراءة بس.",
-  "⚡ فيزياء: اكتب القانون وحدّد الوحدات قبل ما تعوّض، وراجع الوحدة في الآخر.",
-  "🌍 جيولوجيا: اعمل جدول صغير يربط كل صخر أو معدن بخواصه وتكوينه، وراجع الخرائط والأشكال.",
-  "📝 حل أسئلة السنين اللي فاتت ونماذج الوزارة بالوقت، ده أقرب حاجة لشكل الامتحان.",
-  "🔁 راجع اللي ذاكرته إمبارح في 10 دقايق قبل ما تبدأ الجديد. التكرار هو سر الحفظ.",
-  "🧠 بعد ما تخلص الدرس اقفل الكتاب وقول اللي فهمته بصوت عالي. لو وقفت يبقى فيه جزء ناقص.",
-  "📚 الكتاب المدرسي الأول. أغلب الامتحان بييجي منه، والملخصات بعده.",
-  "💧 اشرب مية وخد بريك 5 دقايق بعد كل جلسة، الدماغ بتشتغل أحسن كده.",
-  "🧪 ما تحفظش التفاعلات والقوانين بس. افهم ليه بتحصل وهتفتكرها.",
-  "🛑 غلطت في سؤال؟ سجّله في كشكول الأخطاء وارجعله قبل الامتحان.",
-  "🔤 لغة عربية وإنجليزي: 15 دقيقة يوميًا بتفرق في المجموع، متسيبهمش للآخر."
-];
-const fmtAya = a => `🌙 قال الله تعالى:\n﴿${a[0]}﴾\n— ${a[1]}`;
-const shortOf = a => { const f = a.filter(x => x[0].length <= 140); return f.length ? f : a; };
-const faithMsg = short => { const r = Math.random(), H = short ? shortOf(HADITHS) : HADITHS; return r < 0.5 ? fmtHadith(pick(H)) : r < 0.85 ? fmtAya(pick(short ? shortOf(AYAT) : AYAT)) : fmtHadith(pick(DUAS)); };
 // أحاديث صحيحة عن العلم والمذاكرة والرزق الطيب [النص، المصدر]
 const HADITHS = [
   ["مَن سَلَكَ طَريقًا يَلتَمِسُ فيهِ عِلمًا سَهَّلَ اللهُ لَهُ بِهِ طَريقًا إلى الجَنَّة", "رواه مسلم"],
   ["مَن يُرِدِ اللهُ بِهِ خَيرًا يُفَقِّهْهُ في الدِّين", "متفق عليه"],
   ["طَلَبُ العِلمِ فَريضَةٌ على كُلِّ مُسلِم", "رواه ابن ماجه"],
-  ["إذا ماتَ الإنسانُ انقَطَعَ عنهُ عَمَلُهُ إلّا مِن ثَلاثَة: إلّا مِن صَدَقَةٍ جارِيَة، أو عِلمٍ يُنتَفَعُ بِه، أو وَلَدٍ صالِحٍ يَدعو لَه", "رواه مسلم"],
-  ["إنَّ اللهَ وَمَلائِكَتَهُ وأهلَ السَّماواتِ والأرَضين، حتّى النَّملَةَ في جُحرِها وحتّى الحوتَ، لَيُصَلّونَ على مُعَلِّمِ الناسِ الخَير", "رواه الترمذي"],
+  ["إذا ماتَ ابنُ آدَمَ انقَطَعَ عَمَلُهُ إلّا مِن ثَلاث: صَدَقَةٍ جارِيَة، أو عِلمٍ يُنتَفَعُ بِه، أو وَلَدٍ صالِحٍ يَدعو لَه", "رواه مسلم"],
+  ["إنَّ اللهَ وَمَلائِكَتَهُ وأهلَ السَّماواتِ والأرضِ، حتّى النَّملَةَ في جُحرِها وحتّى الحوتَ، لَيُصَلّونَ على مُعَلِّمِ الناسِ الخَير", "رواه الترمذي"],
   ["فَضلُ العالِمِ على العابِدِ كَفَضلِ القَمَرِ لَيلَةَ البَدرِ على سائِرِ الكَواكِب", "رواه أبو داود والترمذي"],
-  ["لا تَزولُ قَدَما عَبدٍ يَومَ القِيامَةِ حتّى يُسألَ عن عُمُرِهِ فيمَ أفناه، وعن عِلمِهِ فيمَ فَعَل، وعن مالِهِ مِن أينَ اكتَسَبَهُ وفيمَ أنفَقَه، وعن جِسمِهِ فيمَ أبلاه", "رواه الترمذي"],
+  ["لا تَزولُ قَدَما عَبدٍ يَومَ القِيامَةِ حتّى يُسألَ عن عُمُرِهِ فيمَ أفناه، وعن عِلمِهِ ماذا عَمِلَ فيه، وعن مالِهِ مِن أينَ اكتَسَبَهُ وفيمَ أنفَقَه", "رواه الترمذي"],
   ["المُؤمِنُ القَوِيُّ خَيرٌ وأحَبُّ إلى اللهِ مِن المُؤمِنِ الضَّعيف، وفي كُلٍّ خَيرٌ. احرِصْ على ما يَنفَعُكَ واستَعِنْ باللهِ ولا تَعجَزْ", "رواه مسلم"],
   ["نِعمَتانِ مَغبونٌ فيهما كَثيرٌ مِن الناس: الصِّحَّةُ والفَراغ", "رواه البخاري"],
   ["أحَبُّ الأعمالِ إلى اللهِ أدوَمُها وإنْ قَلَّ", "متفق عليه"],
@@ -112,13 +64,9 @@ const HADITHS = [
   ["ما أكَلَ أحَدٌ طَعامًا قَطُّ خَيرًا مِن أن يَأكُلَ مِن عَمَلِ يَدِه", "رواه البخاري"],
   ["اتَّقوا اللهَ وأجمِلوا في الطَّلَب، فإنَّ نَفسًا لَن تَموتَ حتّى تَستَوفِيَ رِزقَها، فخُذوا ما حَلَّ ودَعوا ما حَرُم", "رواه ابن ماجه"],
   ["لو أنَّكُم تَتَوَكَّلونَ على اللهِ حَقَّ تَوَكُّلِهِ لَرَزَقَكُم كما يَرزُقُ الطَّيرَ، تَغدو خِماصًا وتَروحُ بِطانًا", "رواه الترمذي"],
-  ["اللَّهُمَّ إنّي أسأَلُكَ عِلمًا نافِعًا، ورِزقًا طَيِّبًا، وعَمَلًا مُتَقَبَّلًا", "رواه ابن ماجه", "كانَ النبيُّ ﷺ يقولُ إذا صَلّى الصُّبح:"],
-  ["مَن يَتَصَبَّرْ يُصَبِّرْهُ اللهُ، وما أُعطِيَ أحَدٌ عَطاءً خَيرًا وأوسَعَ مِن الصَّبر", "متفق عليه"],
-  ["عَجَبًا لأمرِ المُؤمِنِ إنَّ أمرَهُ كُلَّهُ خَيرٌ، وليسَ ذاكَ لأحَدٍ إلّا للمُؤمِن: إن أصابَتهُ سَرّاءُ شَكَرَ فكانَ خَيرًا لَه، وإن أصابَتهُ ضَرّاءُ صَبَرَ فكانَ خَيرًا لَه", "رواه مسلم"],
-  ["لا حَسَدَ إلّا في اثنَتَين: رَجُلٌ آتاهُ اللهُ مالًا فسَلَّطَهُ على هَلَكَتِهِ في الحَقّ، ورَجُلٌ آتاهُ اللهُ الحِكمَةَ فهوَ يَقضي بِها ويُعَلِّمُها", "متفق عليه"],
-  ["اغتَنِم خَمسًا قَبلَ خَمس: شَبابَكَ قَبلَ هَرَمِك، وصِحَّتَكَ قَبلَ سَقَمِك، وغِناكَ قَبلَ فَقرِك، وفَراغَكَ قَبلَ شُغلِك، وحَياتَكَ قَبلَ مَوتِك", "رواه الحاكم والبيهقي"]
+  ["اللَّهُمَّ إنّي أسأَلُكَ عِلمًا نافِعًا، ورِزقًا طَيِّبًا، وعَمَلًا مُتَقَبَّلًا", "رواه ابن ماجه"]
 ];
-const fmtHadith = h => `📖 ${h[2] || "قال رسول الله ﷺ:"}\n«${h[0]}»\n— ${h[1]}`;
+const fmtHadith = h => `📖 قال رسول الله ﷺ:\n«${h[0]}»\n— ${h[1]}`;
 const pick = a => a[Math.floor(Math.random() * a.length)];
 // ---- يوم الجمعة: ذاكر وإنت بتصلي على النبي ﷺ ----
 const FRIDAY = [
@@ -127,9 +75,7 @@ const FRIDAY = [
   "📖 قال رسول الله ﷺ:\n«مَن صَلّى عَلَيَّ صَلاةً صَلّى اللهُ عَلَيهِ بِها عَشرًا»\n— رواه مسلم",
   "جلسة تركيز وإنت بتصلي على النبي ﷺ ⏳ لسانك بيصلّي وإيدك بتذاكر 🌳",
   "يوم الجمعة 🤍 اقرا سورة الكهف، وذاكر جلسة، وأكثر من الصلاة على النبي ﷺ.",
-  "اللهم صلِّ وسلّم وبارك على سيدنا محمد 🌿 ابدأ جلسة ذاكر فيها وخلّي لسانك رطب بالصلاة عليه ﷺ.",
-  "الجمعة 🕌 خد ساعة راحة بعد الصلاة وارجع كمّل بنفس جديد، وأكثر من الصلاة على النبي ﷺ.",
-  "قبل ما تذاكر النهاردة: اقرا سورة الكهف، وادعي «رَبِّ زِدْنِي عِلْمًا» 🤍"
+  "اللهم صلِّ وسلّم وبارك على سيدنا محمد 🌿 ابدأ جلسة ذاكر فيها وخلّي لسانك رطب بالصلاة عليه ﷺ."
 ];
 const isFriday = tz => {
   try { return new Intl.DateTimeFormat("en-US", { timeZone: tz || "Africa/Cairo", weekday: "short" }).format(new Date()) === "Fri"; }
@@ -143,9 +89,7 @@ const VIDEOS = [
   ["د. عمر عبد الكافي عن المذاكرة والنجاح", yt("عمر عبد الكافي المذاكرة والنجاح مقطع قصير")],
   ["الشيخ محمد حسان عن علو الهمة", yt("محمد حسان علو الهمة وطلب العلم مقطع قصير")],
   ["د. محمد راتب النابلسي عن فضل العلم", yt("راتب النابلسي فضل طلب العلم مقطع قصير")],
-  ["الشيخ نبيل العوضي عن الرزق والتوكل", yt("نبيل العوضي الرزق والتوكل مقطع قصير")],
-  ["نصائح لمذاكرة الثانوية العامة وتنظيم الوقت", yt("نصائح مذاكرة الثانوية العامة تنظيم الوقت مقطع قصير")],
-  ["دعاء قبل المذاكرة والامتحان", yt("دعاء قبل المذاكرة والامتحان")]
+  ["الشيخ نبيل العوضي عن الرزق والتوكل", yt("نبيل العوضي الرزق والتوكل مقطع قصير")]
 ];
 const cleanLinks = v => (Array.isArray(v) ? v : String(v || "").split(/\s+/))
   .map(x => String(x).trim()).filter(x => /^https:\/\/\S{4,300}$/.test(x)).slice(0, 20);
@@ -158,21 +102,20 @@ function pickVideo(cfg) {
 }
 const videoText = v => `🎬 ${v.label}\n${v.url}`;
 
-// cfg.msgKind: mix (افتراضي) | hadith (إيمانيات: أحاديث وآيات وأدعية) | motivation | study (نصايح مذاكرة)
+// cfg.msgKind: mix (افتراضي) | hadith | motivation
 function pickMessage(cfg) {
   if (cfg.randomMsg === false && cfg.message) return cfg.message;
   if (cfg.friday !== false && isFriday(cfg.tz)) return pick(FRIDAY);
   const k = cfg.msgKind;
-  if (k === "hadith") return faithMsg(false);
-  if (k === "motivation") return motivFor(cfg);
-  if (k === "study") return pick(TIPS);
-  // التذكير العادي: نصيحة عملية أكتر، وإيمانيات قصيرة بس (الطويلة في اختيار «إيمانيات»)
-  const r = Math.random();
-  return r < 0.4 ? pick(TIPS) : r < 0.7 ? faithMsg(true) : motivFor(cfg);
+  if (k === "hadith") return fmtHadith(pick(HADITHS));
+  if (k === "motivation") return pick(MOTIV);
+  return Math.random() < 0.5 ? fmtHadith(pick(HADITHS)) : pick(MOTIV);
 }
 const hadithOnly = () => fmtHadith(pick(HADITHS));
 const toMin = t => { const [h, m] = String(t).split(":").map(Number); return h * 60 + (m || 0); };
 const fmtMin = m => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+// مواعيد بصيغة HH:MM بس (أي قيمة غلط بتتشال)
+const cleanTimes = a => (Array.isArray(a) ? a : []).map(String).filter(t => /^([01]\d|2[0-3]):[0-5]\d$/.test(t));
 function nowIn(tz) {
   let zone = tz || "Africa/Cairo";
   try { new Intl.DateTimeFormat("en", { timeZone: zone }); } catch (e) { zone = "Africa/Cairo"; }
@@ -214,7 +157,7 @@ function todayTimes(cfg, uid) {
     const count = Math.min(Math.max(+cfg.count || 3, 1), 8);
     return randomTimes(n.date + "|" + uid, count, toMin(cfg.winStart || "09:00"), toMin(cfg.winEnd || "22:00"));
   }
-  return Array.isArray(cfg.times) ? cfg.times : [];
+  return cleanTimes(cfg.times);
 }
 
 
@@ -234,27 +177,23 @@ function dayOf(ms, tz) {
 function statsFrom(sessions, tz, tagList) {
   const today = dayOf(Date.now(), tz);
   const okDays = new Set(), tagMins = {};
-  let todayMin = 0, trees = 0, dead = 0, week = 0, prevWeek = 0, weekTrees = 0, weekDead = 0;
-  const perDay = {}, weekTagMins = {};
+  let todayMin = 0, trees = 0, dead = 0, week = 0;
   const back = i => { const x = new Date(today + "T00:00:00Z"); x.setUTCDate(x.getUTCDate() - i); return x.toISOString().slice(0, 10); };
   const last7 = new Set(Array.from({ length: 7 }, (_, i) => back(i)));
-  const prev7 = new Set(Array.from({ length: 7 }, (_, i) => back(7 + i)));
   for (const s of Array.isArray(sessions) ? sessions : []) {
     if (!s || !s.start) continue;
     const d = dayOf(s.start, tz);
     if (s.ok) {
       okDays.add(d);
-      if (last7.has(d)) { week += +s.mins || 0; weekTrees++; perDay[d] = (perDay[d] || 0) + (+s.mins || 0); weekTagMins[s.tag] = (weekTagMins[s.tag] || 0) + (+s.mins || 0); }
-      else if (prev7.has(d)) prevWeek += +s.mins || 0;
+      if (last7.has(d)) week += +s.mins || 0;
       if (d === today) { todayMin += +s.mins || 0; trees++; tagMins[s.tag] = (tagMins[s.tag] || 0) + (+s.mins || 0); }
-    } else { if (d === today) dead++; if (last7.has(d)) weekDead++; }
+    } else if (d === today) dead++;
   }
   let streak = 0, i = okDays.has(today) ? 0 : 1;
   while (okDays.has(back(i))) { streak++; i++; }
   const names = Object.fromEntries((Array.isArray(tagList) ? tagList : []).map(t => [t.id, t.name]));
   const tags = Object.entries(tagMins).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([id, m]) => [names[id] || "بدون تاج", m]);
-  const weekTags = Object.entries(weekTagMins).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([id, m]) => [names[id] || "بدون تاج", m]);
-  return { today: todayMin, trees, dead, week, prevWeek, weekTrees, weekDead, weekTags, streak, tags, days: Array.from({ length: 7 }, (_, i) => { const d = back(6 - i); return { d, m: perDay[d] || 0 }; }) };
+  return { today: todayMin, trees, dead, week, streak, tags };
 }
 function goalHeadline(st, goalMin) {
   const p = st.today / goalMin;
@@ -262,20 +201,7 @@ function goalHeadline(st, goalMin) {
   if (p >= 0.75) return "🔥 قربت جداً، شوية كمان وتخلّص هدفك!";
   if (p >= 0.5) return "💪 عدّيت نص الهدف، كمّل!";
   if (p > 0) return "🌱 بدايتك حلوة، كمّل على نفس الوتيرة.";
-  return "🌱 شجرتك بتقولك: «ركّز وإلا هدبل!»";
-}
-const dayCount = n => (n === 1 ? "يوم واحد" : n === 2 ? "يومين" : n >= 3 && n <= 10 ? `${n} أيام` : `${n} يوم`);
-const sessCount = n => (n === 1 ? "جلسة" : n === 2 ? "جلستين" : n >= 3 && n <= 10 ? `${n} جلسات` : `${n} جلسة`);
-const treeCount = n => (n === 0 ? "لسه ولا شجرة" : n === 1 ? "شجرة واحدة" : n === 2 ? "شجرتين" : n >= 3 && n <= 10 ? `${n} أشجار` : `${n} شجرة`);
-const WD = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
-const BARS = "▁▂▃▄▅▆▇█";
-// أعمدة آخر 7 أيام (من الأقدم للأحدث) + أعلى يوم: سطرين بس، زي شاشة إحصائيات Forest
-function weekLine(st) {
-  const mx = Math.max(0, ...st.days.map(x => x.m));
-  if (!mx) return "";
-  const bars = st.days.map(x => (x.m > 0 ? BARS[Math.max(1, Math.ceil(x.m / mx * 7))] : BARS[0])).join("");
-  const top = st.days.find(x => x.m === mx);
-  return `📈 ${bars}\n⭐ أعلى يوم: ${WD[new Date(top.d + "T00:00:00Z").getUTCDay()]} (${fmtDur(mx)})`;
+  return "⏳ لسه ما بدأتش النهاردة، جلسة واحدة تكسر الجمود.";
 }
 function statsText(st, goalMin) {
   const L = ["📊 إحصائيات النهاردة"];
@@ -285,32 +211,14 @@ function statsText(st, goalMin) {
     L.push(`🎯 عملت ${fmtDur(st.today)} من ${fmtDur(goalMin)} (${pct}%)`, `${"🟩".repeat(filled)}${"⬜".repeat(10 - filled)}`);
     if (st.today < goalMin) {
       const rem = goalMin - st.today;
-      L.push(`⏳ فاضل: ${fmtDur(rem)} (≈ ${sessCount(Math.max(1, Math.ceil(rem / 25)))} × 25 د)`);
+      L.push(`⏳ فاضل: ${fmtDur(rem)} (≈ ${Math.max(1, Math.ceil(rem / 25))} جلسة × 25 د)`);
     }
     L.push(goalHeadline(st, goalMin));
   } else L.push(`⏱ ذاكرت: ${fmtDur(st.today)}`);
-  const garden = "🌳".repeat(Math.min(st.trees, 12)) + "🥀".repeat(Math.min(st.dead, 6)); // غابة النهاردة
-  L.push((garden ? garden + "  " : "🌳 ") + treeCount(st.trees) + (st.dead ? ` · 🥀 ${st.dead} ماتت` : ""));
-  if (st.dead && st.today > 0) L.push("🥀 فيه شجرة ماتت.. ازرع غيرها وكمّل!"); // لو لسه ما ذاكرتش، السطر اللي فوق بيقولها
+  L.push(`🌳 ${st.trees} شجرة` + (st.dead ? `   🥀 ${st.dead} ماتت` : ""));
   for (const [n, m] of st.tags) L.push(`• ${n}: ${fmtDur(m)}`);
   L.push(`🗓 آخر 7 أيام: ${fmtDur(st.week)}`);
-  const wl = weekLine(st); if (wl) L.push(wl);
-  if (st.streak) L.push(st.today > 0 ? `🔥 ${dayCount(st.streak)} ورا بعض` : `🔥 ${dayCount(st.streak)} ورا بعض، جلسة النهاردة بتحافظ عليهم`);
-  return L.join("\n");
-}
-function statsCompact(st, goalMin) {
-  const L = [];
-  if (goalMin > 0) {
-    const pct = Math.min(100, Math.round(st.today / goalMin * 100));
-    const filled = Math.round(pct / 10);
-    L.push(`🎯 ${fmtDur(st.today)} من ${fmtDur(goalMin)} (${pct}%) ${"🟩".repeat(filled)}${"⬜".repeat(10 - filled)}`);
-    if (st.today < goalMin) L.push(`⏳ فاضل ${fmtDur(goalMin - st.today)} (≈ ${sessCount(Math.max(1, Math.ceil((goalMin - st.today) / 25)))})`);
-  } else L.push(`⏱ ذاكرت ${fmtDur(st.today)}`);
-  const bits = [];
-  if (st.trees) bits.push(`🌳 ${st.trees}`);
-  if (st.dead) bits.push(`🥀 ${st.dead}`);
-  if (st.streak) bits.push(`🔥 ${dayCount(st.streak)}`);
-  if (bits.length) L.push(bits.join("  ·  "));
+  if (st.streak) L.push(`🔥 ${st.streak} يوم ورا بعض`);
   return L.join("\n");
 }
 function statsShort(st, goalMin) {
@@ -322,14 +230,21 @@ function statsShort(st, goalMin) {
 // توكن البوت: بتاع المستخدم لو كتبه في الإعدادات، وإلا بوت غابتي (GitHub Secret)
 const TOKEN_OK = /^\d{6,12}:[A-Za-z0-9_-]{30,60}$/;
 const tokenOf = cfg => (TOKEN_OK.test(String(cfg.botToken || "")) ? cfg.botToken : BOT);
-async function tg(method, body, token = BOT) {
+const TG_MAX = 4000; // حد تيليجرام 4096 حرف للرسالة
+async function tg(method, body, token = BOT, retry = true) {
   if (!token) return { ok: false };
+  if (method === "sendMessage" && typeof body?.text === "string" && body.text.length > TG_MAX) body = { ...body, text: body.text.slice(0, TG_MAX - 1) + "…" };
   try {
     const res = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}),
       signal: AbortSignal.timeout(15000)
     });
     const json = await res.json();
+    const wait = json.parameters?.retry_after;
+    if (!json.ok && json.error_code === 429 && retry && wait <= 10) {
+      await new Promise(ok => setTimeout(ok, wait * 1000));
+      return tg(method, body, token, false);
+    }
     if (!json.ok) console.warn(`Telegram ${method} failed:`, json.description);
     return json;
   } catch (e) { console.warn(`Telegram ${method} error:`, e.message); return { ok: false }; }
@@ -349,31 +264,43 @@ async function sendPush(userRef, title, body, url) {
   const snap = await userRef.collection("fcmTokens").get();
   const tokens = snap.docs.map(d => d.get("token") || d.id);
   if (!tokens.length) return false;
-  const r = await admin.messaging().sendEachForMulticast({
-    tokens,
-    data: { title, body, url: url || "./", tag: "ghabaty-reminder" },
-    webpush: { headers: { Urgency: "high", TTL: "3600" } }
-  });
   const dead = new Set();
-  r.responses.forEach((x, i) => {
-    const c = x.error?.code;
-    if (c === "messaging/registration-token-not-registered" || c === "messaging/invalid-registration-token") dead.add(tokens[i]);
-  });
+  let success = 0;
+  // FCM بيقبل 500 توكن في الطلب الواحد
+  for (let i = 0; i < tokens.length; i += 500) {
+    const part = tokens.slice(i, i + 500);
+    const r = await admin.messaging().sendEachForMulticast({
+      tokens: part,
+      data: { title, body, url: url || "./", tag: "ghabaty-reminder" },
+      webpush: { headers: { Urgency: "high", TTL: "3600" } }
+    });
+    success += r.successCount;
+    r.responses.forEach((x, j) => {
+      const c = x.error?.code;
+      if (c === "messaging/registration-token-not-registered" || c === "messaging/invalid-registration-token") dead.add(part[j]);
+    });
+  }
   await Promise.all(snap.docs.filter(d => dead.has(d.get("token") || d.id)).map(d => d.ref.delete()));
-  return r.successCount > 0;
+  return success > 0;
 }
 
 // الجلسات متخزنة في users/{uid}.data كنص JSON (بتتزامن من الموقع)
-const statsCache = new Map(); // نفس المستخدم بيتقرا مرة واحدة بس في التشغيلة (التذكير + التهنئة)
-const loadStats = (userRef, cfg) => { if (!statsCache.has(userRef.id)) statsCache.set(userRef.id, loadStatsRaw(userRef, cfg)); return statsCache.get(userRef.id); };
-async function loadStatsRaw(userRef, cfg) {
-  try {
-    const snap = await userRef.get();
-    const raw = snap.exists ? snap.get("data") : null;
-    if (!raw) return null;
-    const d = JSON.parse(raw);
-    return statsFrom(d.sessions, cfg.tz, d.tags);
-  } catch (e) { console.warn(`user ${userRef.id}: stats unavailable (${e.message})`); return null; }
+// بنقرا مستند المستخدم مرة واحدة بس في التشغيلة (التذكير والتهنئة بيستخدموا نفس القراءة)
+const statsCache = new Map();
+async function loadStats(userRef, cfg) {
+  const key = userRef.id + "|" + (cfg.tz || "");
+  if (!statsCache.has(key)) {
+    statsCache.set(key, (async () => {
+      try {
+        const snap = await userRef.get();
+        const raw = snap.exists ? snap.get("data") : null;
+        if (!raw) return null;
+        const d = JSON.parse(raw);
+        return statsFrom(d.sessions, cfg.tz, d.tags);
+      } catch (e) { console.warn(`user ${userRef.id}: stats unavailable (${e.message})`); return null; }
+    })());
+  }
+  return statsCache.get(key);
 }
 
 // ---- ردود البوت: أي حد يكلّم البوت يستلم رقمه (Chat ID)، و/start CODE بيربط حسابه تلقائي، و/stop بيوقف التذكيرات ----
@@ -397,16 +324,6 @@ async function handleUpdates(updates, entries, send, del) {
       text = mine.length
         ? "تمام ✅ وقّفت التذكيرات على التليجرام. تقدر ترجّعها في أي وقت من غابتي ← حسابي ← إعدادات الإشعارات."
         : "مفيش تذكيرات شغالة على الحساب ده.";
-    } else if (cmd === "/hadith") {
-      text = esc(hadithOnly());
-    } else if (cmd === "/aya") {
-      text = esc(fmtAya(pick(AYAT)));
-    } else if (cmd === "/dua") {
-      text = esc(fmtHadith(pick(DUAS)));
-    } else if (cmd === "/tip") {
-      text = esc(pick(TIPS));
-    } else if (cmd === "/help") {
-      text = "أوامر بوت غابتي 🌳\n/hadith ← حديث عن العلم والمذاكرة\n/aya ← آية\n/dua ← دعاء للمذاكرة والامتحان\n/tip ← نصيحة مذاكرة\n/stop ← إيقاف التذكيرات\n\nلربط حسابك: غابتي ← حسابي ← إعدادات الإشعارات ← ربط تيليجرام.";
     } else if (cmd === "/start" && LINK_RE.test(arg) && entries.some(e => e.cfg.linkCode === arg)) {
       const e = entries.find(x => x.cfg.linkCode === arg);
       await e.ref.set({ chatId: id, linkCode: del() }, { merge: true });
@@ -449,10 +366,13 @@ async function pollTelegram(entries) {
 
 // ---- تحميل إعدادات كل المستخدمين ----
 const entries = [];
-// طلب واحد لكل الإعدادات بدل طلب لكل مستخدم
-for (const d of (await db.collectionGroup("settings").get()).docs) {
-  if (d.id !== "reminders" || d.ref.parent.parent?.parent?.id !== "users") continue;
-  entries.push({ userRef: d.ref.parent.parent, ref: d.ref, cfg: d.data() });
+const userRefs = await db.collection("users").listDocuments();
+// قراءة كل الإعدادات في طلبات مجمّعة بدل طلب لكل مستخدم
+for (let i = 0; i < userRefs.length; i += 300) {
+  const part = userRefs.slice(i, i + 300);
+  const refs = part.map(u => u.collection("settings").doc("reminders"));
+  const snaps = await db.getAll(...refs);
+  snaps.forEach((snap, j) => { if (snap.exists) entries.push({ userRef: part[j], ref: refs[j], cfg: snap.data() }); });
 }
 
 await pollTelegram(entries);
@@ -487,15 +407,8 @@ await pool(entries, async entry => {
 
   const title = "غابتي 🌳";
   const body = pickMessage(cfg);
-  const goal = cfg.goalMin === undefined ? 240 : Math.min(960, Math.max(0, +cfg.goalMin || 0));
+  const goal = cfg.goalMin === undefined ? 120 : Math.min(960, Math.max(0, +cfg.goalMin || 0));
   const st = cfg.stats === false ? null : await loadStats(userRef, cfg);
-  // الهدف اتحقق؟ مفيش داعي نزعجك بتذكير (التهنئة اتبعتت لوحدها). تقفلها بـ skipWhenDone: false
-  if (!FORCE && st && goal > 0 && st.today >= goal && cfg.skipWhenDone !== false) {
-    for (const t of due) keep[`${now.date}_${t}`] = true;
-    await ref.update({ sent: keep });
-    console.log(`user ${userRef.id}: goal already reached -> reminder skipped`);
-    return;
-  }
   const k = tgKey(cfg);
   const canTg = !!k && (primary.get(k) === entry || (FORCE && !primary.has(k)));
   if (k && !canTg) console.log(`user ${userRef.id}: telegram skipped (نفس الـ Chat ID مربوط بحساب تاني هو اللي بيبعت)`);
@@ -504,11 +417,11 @@ await pool(entries, async entry => {
   const videoDue = FORCE || (cfg.video !== false && (!cfg.nextVideoDay || now.date >= cfg.nextVideoDay));
   const video = videoDue ? pickVideo(cfg) : null;
   const pushBase = st ? `${body}\n${statsShort(st, goal)}` : body;
-  const pushBody = pushBase;
-  const fullBase = st ? `${title}\n${body}\n\n${statsCompact(st, goal)}` : `${title}\n${body}`;
-  const fullText = fullBase; // الفيديو في الزرار تحت الرسالة بس، من غير ما نزحم النص
+  const pushBody = video ? `${pushBase}\n🎬 ${video.label}` : pushBase;
+  const fullBase = st ? `${title}\n${body}\n\n${statsText(st, goal)}` : `${title}\n${body}`;
+  const fullText = video ? `${fullBase}\n\n${videoText(video)}` : fullBase;
   const results = await Promise.allSettled([
-    canTg ? tg("sendMessage", { chat_id: cfg.chatId, text: fullText, reply_markup: kb(video) }, tokenOf(cfg)).then(async r => {
+    canTg ? tg("sendMessage", { chat_id: cfg.chatId, text: fullText, ...startButton() }, tokenOf(cfg)).then(async r => {
       if (!r.ok) {
         console.warn(`user ${userRef.id}: telegram send failed -> ${r.description || "no response (TELEGRAM_BOT_TOKEN missing?)"}`);
         // المستخدم عمل Block للبوت أو الشات اتحذف: نشيل الرقم عشان ما نكرّرش الفشل
@@ -517,7 +430,7 @@ await pool(entries, async entry => {
       }
       return r.ok === true;
     }) : false,
-    sendPush(userRef, title, pushBody, video ? video.url : undefined),
+    sendPush(userRef, title, pushBody, video ? video.url : "./?go=focus"),
     (WA_PHONE && WA_KEY && WA_UID && userRef.id === WA_UID) ? sendWhatsApp(fullText) : false
   ]);
   // لو تيليجرام اتخطّى لأن حساب تاني بيبعت لنفس الرقم، نعتبر الدور متعالج (عشان ما نفضلش نحاول)
@@ -529,6 +442,7 @@ await pool(entries, async entry => {
     const upd = { sent: keep };
     if (video) upd.nextVideoDay = addDays(now.date, 3 + Math.floor(Math.random() * 6));
     if (st && goal > 0 && st.today >= goal) upd.goalDoneDay = now.date; // التذكير نفسه فيه التهنئة، فما نبعتهاش تاني النهاردة
+    Object.assign(cfg, upd); // عشان فحص الهدف تحت ما يبعتش تهنئة تانية في نفس التشغيلة
     await ref.update(upd); // update بيستبدل الحقل كله، فمفاتيح الأيام القديمة بتتمسح
   }
   if (ok) sent++;
@@ -537,12 +451,12 @@ await pool(entries, async entry => {
 // ---- تهنئة تحقيق الهدف: مرة واحدة في اليوم، أول ما الهدف يتحقق (من غير ما تستنى ميعاد تذكير) ----
 // تقفلها بـ goalCelebrate: false في إعدادات المستخدم (users/{uid}/settings/reminders)
 const goalDoneText = (st, goalMin) =>
-  `غابتي 🌳\n🎉 ما شاء الله، حققت هدف النهاردة (${fmtDur(st.today)} من ${fmtDur(goalMin)})` + (st.streak ? `\n🔥 ${dayCount(st.streak)} ورا بعض` : "") + "\n☕ خد بريكك 🤍";
+  `غابتي 🌳\n🎉 مبروك! حققت هدف النهاردة\n🎯 عملت ${fmtDur(st.today)} من ${fmtDur(goalMin)}\n🌳 ${st.trees} شجرة` + (st.streak ? `\n🔥 ${st.streak} يوم ورا بعض` : "");
 let celebrated = 0;
 if (!FORCE) await pool(entries, async entry => {
   const { userRef, ref, cfg } = entry;
   if (!cfg.enabled || cfg.stats === false || cfg.goalCelebrate === false) return;
-  const goal = cfg.goalMin === undefined ? 240 : Math.min(960, Math.max(0, +cfg.goalMin || 0));
+  const goal = cfg.goalMin === undefined ? 120 : Math.min(960, Math.max(0, +cfg.goalMin || 0));
   if (!(goal > 0)) return;
   const today = nowIn(cfg.tz).date;
   if (cfg.goalDoneDay === today) return;
@@ -552,7 +466,7 @@ if (!FORCE) await pool(entries, async entry => {
   const canTg = !!k && primary.get(k) === entry;
   const text = goalDoneText(st, goal);
   const res = await Promise.allSettled([
-    canTg ? tg("sendMessage", { chat_id: cfg.chatId, text, reply_markup: kb() }, tokenOf(cfg)) : false,
+    canTg ? tg("sendMessage", { chat_id: cfg.chatId, text }, tokenOf(cfg)) : false,
     sendPush(userRef, "غابتي 🌳", `🎉 حققت هدف النهاردة! ${fmtDur(st.today)} من ${fmtDur(goal)}`)
   ]);
   res.forEach(r => r.status === "rejected" && console.warn("goal send error:", r.reason?.message || r.reason));
@@ -560,48 +474,4 @@ if (!FORCE) await pool(entries, async entry => {
   celebrated++;
   console.log(`user ${userRef.id}: goal reached -> celebration sent`);
 });
-// ---- ملخص الأسبوع: مرة كل جمعة بعد 8 م (بتوقيت المستخدم) بيقارن بالأسبوع اللي فات ----
-// الأسبوع = آخر 7 أيام (من السبت للجمعة). تقفله بـ weekly: false في إعدادات المستخدم (users/{uid}/settings/reminders)
-const daysWord = n => (n === 0 ? "ولا يوم" : n === 1 ? "يوم واحد" : n === 2 ? "يومين" : `${n} أيام`);
-function weeklyText(st, goal) {
-  const L = ["غابتي 🌳", "🗓 ملخص أسبوعك", `⏱ ذاكرت ${fmtDur(st.week)} (متوسط ${fmtDur(st.week / 7)} في اليوم)`];
-  const wl = weekLine(st); if (wl) L.push(wl);
-  let pct = null;
-  if (st.prevWeek > 0) {
-    pct = Math.round((st.week - st.prevWeek) / st.prevWeek * 100);
-    L.push(pct > 0 ? `↗️ أحسن من الأسبوع اللي فات بـ ${pct}%` : pct < 0 ? `↘️ أقل من الأسبوع اللي فات بـ ${-pct}%` : "⚖️ زي الأسبوع اللي فات بالظبط");
-  }
-  if (goal > 0) L.push(`🎯 حققت هدفك في ${daysWord(st.days.filter(x => x.m >= goal).length)} من 7`);
-  L.push(`🌳 ${treeCount(st.weekTrees)}` + (st.weekDead ? ` · 🥀 ${st.weekDead} ماتت` : ""));
-  for (const [n, m] of st.weekTags) L.push(`• ${n}: ${fmtDur(m)}`);
-  if (st.streak) L.push(`🔥 ${dayCount(st.streak)} ورا بعض`);
-  if (st.week > 0) L.push("📝 هدف الأسبوع الجاي: حل نموذج امتحان كامل بالوقت في مادة واحدة على الأقل.");
-  L.push(st.week === 0 ? "🌱 الأسبوع الجاي فرصة جديدة، ابدأ بجلسة واحدة." : pct !== null && pct < 0 ? "💪 أسبوع جديد، خطوة صغيرة كل يوم بتفرق." : "🚀 كمّل على نفس الإيقاع!");
-  return L.join("\n");
-}
-let weeklySent = 0;
-if (!FORCE || WEEKLY_TEST) await pool(entries, async entry => {
-  const { userRef, ref, cfg } = entry;
-  if (!cfg.enabled || cfg.stats === false || cfg.weekly === false) return;
-  const n = nowIn(cfg.tz);
-  if (!WEEKLY_TEST) {
-    if (new Date(n.date + "T00:00:00Z").getUTCDay() !== 5 || n.minutes < 20 * 60) return; // الجمعة بعد 8 م
-    if (cfg.weeklyDoneDay === n.date) return;
-  }
-  const st = await loadStats(userRef, cfg);
-  if (!st || (!st.week && !st.prevWeek)) return; // مفيش نشاط في آخر أسبوعين: ما نزعجوش
-  const goal = cfg.goalMin === undefined ? 240 : Math.min(960, Math.max(0, +cfg.goalMin || 0));
-  const k = tgKey(cfg);
-  const canTg = !!k && (primary.get(k) === entry || (WEEKLY_TEST && !primary.has(k)));
-  const text = weeklyText(st, goal);
-  const delta = st.prevWeek > 0 ? ` (${st.week >= st.prevWeek ? "+" : "-"}${Math.abs(Math.round((st.week - st.prevWeek) / st.prevWeek * 100))}%)` : "";
-  const res = await Promise.allSettled([
-    canTg ? tg("sendMessage", { chat_id: cfg.chatId, text, reply_markup: kb() }, tokenOf(cfg)) : false,
-    sendPush(userRef, "غابتي 🌳", `🗓 ملخص أسبوعك: ${fmtDur(st.week)}${delta}`)
-  ]);
-  res.forEach(r => r.status === "rejected" && console.warn("weekly send error:", r.reason?.message || r.reason));
-  if (!WEEKLY_TEST) await ref.update({ weeklyDoneDay: n.date }); // مرة واحدة بس في الجمعة حتى لو الإرسال فشل
-  weeklySent++;
-  console.log(`user ${userRef.id}: weekly summary sent`);
-});
-console.log(`done. users notified: ${sent}, goal celebrations: ${celebrated}, weekly summaries: ${weeklySent}`);
+console.log(`done. users notified: ${sent}, goal celebrations: ${celebrated}`);

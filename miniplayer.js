@@ -163,7 +163,7 @@ body.site{background:radial-gradient(500px 300px at 50% -10%,#1f7a5a 0%,#0f3a2d 
 [hidden]{display:none!important}
 button,select{font:inherit;color:inherit;border:0;cursor:pointer;background:rgba(128,128,128,.25);border-radius:999px}
 button:disabled{opacity:.35;cursor:default}
-.stage{position:relative;width:min(56vw,calc(100vh - 310px),190px);aspect-ratio:1;flex:none}
+.stage{position:relative;width:min(56vw,calc(100vh - 332px),190px);aspect-ratio:1;flex:none}
 .stage svg{width:100%;height:100%}
 .ring{position:absolute;inset:0;transform:rotate(-90deg)}
 .ring circle{fill:none;stroke-width:6;stroke:rgba(128,128,128,.25)}
@@ -214,6 +214,7 @@ const HTML = `<div class="wrap">
   <div class="stage"><svg class="ring" viewBox="0 0 200 200"><circle cx="100" cy="100" r="92"/><circle class="p" id="ring" cx="100" cy="100" r="92"/></svg><div class="tree" id="tree"></div></div>
   <div class="timerow"><button class="adj" id="less" title="نقّص ٥ دقايق">−5</button><div class="time" id="time"></div><button class="adj" id="more" title="زوّد ٥ دقايق">+5</button></div>
   <div class="sub" id="sub" dir="rtl"></div>
+  <div class="sub" id="goal" dir="rtl"></div>
   <div class="row seg" id="seg" dir="rtl"><button id="down">⏳ مؤقت</button><button id="up">⏱️ ستوب ووتش</button></div>
   <div class="row" id="acts" dir="rtl"><button class="main" id="play"></button><button id="done">خلصت ✔</button><button id="give">استسلم 🥀</button><button id="brk">☕ بريك</button><button id="endr">إنهاء البريك</button></div>
   <div class="row breaks" id="breaks" dir="rtl"></div>
@@ -227,6 +228,23 @@ let ui = null, treeKey = "", giveArmed = 0, showBreaks = false;
 const set = (el, prop, v) => { if (el[prop] !== v) el[prop] = v; };
 const treeKeyOf = st => st.state === "rest" ? "rest" : st.species + "|" + (st.p < 0.1 ? 0 : Math.round(st.p * 50));
 
+// تقدّم هدف اليوم (الهدف من إعدادات الإشعارات)
+// بيتحسب من جديد بس لما عدد الجلسات يتغيّر أو بعد 10 ثواني (قبل كده كان بيعدّي على كل الجلسات كل نص ثانية)
+let goalMemo = { at: 0, n: -1, text: "" };
+function goalText() {
+  const n = Array.isArray(S.sessions) ? S.sessions.length : 0;
+  if (n === goalMemo.n && Date.now() - goalMemo.at < 10000) return goalMemo.text;
+  goalMemo = { at: Date.now(), n, text: computeGoalText() };
+  return goalMemo.text;
+}
+function computeGoalText() {
+  let goal = 120;
+  try { const g = JSON.parse(localStorage.getItem("ghabaty-reminders"))?.goalMin; if (g !== undefined) goal = +g || 0; } catch (e) {}
+  if (!(goal > 0) || !Array.isArray(S.sessions)) return "";
+  const today = new Date().toDateString();
+  const done = S.sessions.reduce((n, x) => n + (x.ok && new Date(x.start).toDateString() === today ? +x.mins || 0 : 0), 0);
+  return done >= goal ? "🎉 حققت هدف النهاردة (" + done + " د)" : "🎯 " + done + " من " + goal + " د · " + Math.round(done / goal * 100) + "%";
+}
 function refreshDom() {
   if (!ui || !appReady()) return;
   const st = core(), a = S.active, run = st.state === "run", rest = st.state === "rest", idle = st.state === "idle";
@@ -242,6 +260,7 @@ function refreshDom() {
   for (const b of [ui.less, ui.more]) { b.style.visibility = canAdj ? "visible" : "hidden"; }
   const sub = note || (rest ? "بريك المذاكرة" : run ? (st.paused ? "الجلسة واقفة (أقصى حد ٣٠ دقيقة)" : tagOf(a.tag).name) : (timer && S.autoDur ? "المدة لحد الصلاة −٥ دقايق" : tagOf(S.tag).name));
   set(ui.sub, "textContent", sub);
+  set(ui.goal, "textContent", goalText());
 
   ui.seg.hidden = !idle;
   ui.down.classList.toggle("on", S.mode === "down");
@@ -373,6 +392,16 @@ function buildDomWindow(w) {
   });
   ui.vol.oninput = () => setVolume(ui.vol.value / 100);
   ui.vol.onchange = () => ui.vol.blur();
+  // اختصارات الكيبورد: مسافة = إيقاف/تشغيل، M = كتم، الأسهم = ±5 دقايق
+  d.onkeydown = e => {
+    if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|SELECT|BUTTON)$/.test(e.target.tagName)) return;
+    if (e.code === "Space") { if (!e.repeat && !S.rest) togglePlay(); }
+    else if (e.code === "KeyM") toggleMute();
+    else if (e.code === "ArrowUp" || e.code === "ArrowRight") changeTime(5);
+    else if (e.code === "ArrowDown" || e.code === "ArrowLeft") changeTime(-5);
+    else return;
+    e.preventDefault();
+  };
   paint();
   startTicker(refreshDom);
   refreshDom();

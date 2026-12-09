@@ -1,5 +1,9 @@
 // Worker غابتي: ربط تيليجرام تلقائي فقط.
-// إرسال التذكيرات بيتم من GitHub Actions (send-reminders.mjs)، فمفيش Cron هنا.
+// إرسال التذكيرات بيتم من GitHub Actions (send-reminders.mjs).
+// اختياري:
+//   - D1 binding باسم DB: الربط بيظهر فورًا (KV لوحده ممكن يتأخر لحوالي دقيقة).
+//   - Cron Trigger + Secret اسمه GH_TOKEN + متغير GH_REPO (owner/repo): الـ Worker بيشغّل التذكيرات في معادها.
+//   - متغير APP_URL (رابط الموقع): زرار «افتح غابتي» في البوت.
 // اختياري: لو ضفت Secret اسمه WEBHOOK_SECRET في Cloudflare، الـ Worker بيرفض أي طلب مش جاي من تيليجرام.
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -15,15 +19,27 @@ const tg = (env, m, b) =>
     body: JSON.stringify(b || {})
   });
 const TOKEN_RE = /^[A-Za-z0-9_-]{8,64}$/;
-const APP_DEFAULT = "https://dsalmanfaried-ship-it.github.io/Productivity/";
+
+const MOTIV = [
+  "حان وقت التركيز 🌳 افتح غابتي وابدأ جلسة جديدة.",
+  "شجرتك مستنياك 🌱 جلسة تركيز قصيرة بتفرق.",
+  "ابدأ بـ 25 دقيقة بس، والباقي هيسهل 💪",
+  "اقفل الموبايل وركّز على مهمة واحدة 🎯",
+  "كل جلسة تركيز بتكبّر غابتك 🌳",
+  "مذاكرتك النهاردة بتبني نجاحك بكرة 📚",
+  "لو أجّلت دلوقتي هتتعب بعدين. ابدأ دلوقتي ⏳",
+  "خطوة صغيرة كل يوم، كمّل يا بطل 🌟",
+  "شجرة جديدة في انتظارك 🌲 ابدأ جلسة",
+  "جلسة تركيز واحدة قبل ما يخلص يومك تكفي 🌙"
+];
 const HADITHS = [
   ["مَن سَلَكَ طَريقًا يَلتَمِسُ فيهِ عِلمًا سَهَّلَ اللهُ لَهُ بِهِ طَريقًا إلى الجَنَّة", "رواه مسلم"],
   ["مَن يُرِدِ اللهُ بِهِ خَيرًا يُفَقِّهْهُ في الدِّين", "متفق عليه"],
   ["طَلَبُ العِلمِ فَريضَةٌ على كُلِّ مُسلِم", "رواه ابن ماجه"],
-  ["إذا ماتَ الإنسانُ انقَطَعَ عنهُ عَمَلُهُ إلّا مِن ثَلاثَة: إلّا مِن صَدَقَةٍ جارِيَة، أو عِلمٍ يُنتَفَعُ بِه، أو وَلَدٍ صالِحٍ يَدعو لَه", "رواه مسلم"],
-  ["إنَّ اللهَ وَمَلائِكَتَهُ وأهلَ السَّماواتِ والأرَضين، حتّى النَّملَةَ في جُحرِها وحتّى الحوتَ، لَيُصَلّونَ على مُعَلِّمِ الناسِ الخَير", "رواه الترمذي"],
+  ["إذا ماتَ ابنُ آدَمَ انقَطَعَ عَمَلُهُ إلّا مِن ثَلاث: صَدَقَةٍ جارِيَة، أو عِلمٍ يُنتَفَعُ بِه، أو وَلَدٍ صالِحٍ يَدعو لَه", "رواه مسلم"],
+  ["إنَّ اللهَ وَمَلائِكَتَهُ وأهلَ السَّماواتِ والأرضِ، حتّى النَّملَةَ في جُحرِها وحتّى الحوتَ، لَيُصَلّونَ على مُعَلِّمِ الناسِ الخَير", "رواه الترمذي"],
   ["فَضلُ العالِمِ على العابِدِ كَفَضلِ القَمَرِ لَيلَةَ البَدرِ على سائِرِ الكَواكِب", "رواه أبو داود والترمذي"],
-  ["لا تَزولُ قَدَما عَبدٍ يَومَ القِيامَةِ حتّى يُسألَ عن عُمُرِهِ فيمَ أفناه، وعن عِلمِهِ فيمَ فَعَل، وعن مالِهِ مِن أينَ اكتَسَبَهُ وفيمَ أنفَقَه، وعن جِسمِهِ فيمَ أبلاه", "رواه الترمذي"],
+  ["لا تَزولُ قَدَما عَبدٍ يَومَ القِيامَةِ حتّى يُسألَ عن عُمُرِهِ فيمَ أفناه، وعن عِلمِهِ ماذا عَمِلَ فيه، وعن مالِهِ مِن أينَ اكتَسَبَهُ وفيمَ أنفَقَه", "رواه الترمذي"],
   ["المُؤمِنُ القَوِيُّ خَيرٌ وأحَبُّ إلى اللهِ مِن المُؤمِنِ الضَّعيف، وفي كُلٍّ خَيرٌ. احرِصْ على ما يَنفَعُكَ واستَعِنْ باللهِ ولا تَعجَزْ", "رواه مسلم"],
   ["نِعمَتانِ مَغبونٌ فيهما كَثيرٌ مِن الناس: الصِّحَّةُ والفَراغ", "رواه البخاري"],
   ["أحَبُّ الأعمالِ إلى اللهِ أدوَمُها وإنْ قَلَّ", "متفق عليه"],
@@ -32,53 +48,64 @@ const HADITHS = [
   ["ما أكَلَ أحَدٌ طَعامًا قَطُّ خَيرًا مِن أن يَأكُلَ مِن عَمَلِ يَدِه", "رواه البخاري"],
   ["اتَّقوا اللهَ وأجمِلوا في الطَّلَب، فإنَّ نَفسًا لَن تَموتَ حتّى تَستَوفِيَ رِزقَها، فخُذوا ما حَلَّ ودَعوا ما حَرُم", "رواه ابن ماجه"],
   ["لو أنَّكُم تَتَوَكَّلونَ على اللهِ حَقَّ تَوَكُّلِهِ لَرَزَقَكُم كما يَرزُقُ الطَّيرَ، تَغدو خِماصًا وتَروحُ بِطانًا", "رواه الترمذي"],
-  ["اللَّهُمَّ إنّي أسأَلُكَ عِلمًا نافِعًا، ورِزقًا طَيِّبًا، وعَمَلًا مُتَقَبَّلًا", "رواه ابن ماجه", "كانَ النبيُّ ﷺ يقولُ إذا صَلّى الصُّبح:"],
-  ["مَن يَتَصَبَّرْ يُصَبِّرْهُ اللهُ، وما أُعطِيَ أحَدٌ عَطاءً خَيرًا وأوسَعَ مِن الصَّبر", "متفق عليه"],
-  ["عَجَبًا لأمرِ المُؤمِنِ إنَّ أمرَهُ كُلَّهُ خَيرٌ، وليسَ ذاكَ لأحَدٍ إلّا للمُؤمِن: إن أصابَتهُ سَرّاءُ شَكَرَ فكانَ خَيرًا لَه، وإن أصابَتهُ ضَرّاءُ صَبَرَ فكانَ خَيرًا لَه", "رواه مسلم"],
-  ["لا حَسَدَ إلّا في اثنَتَين: رَجُلٌ آتاهُ اللهُ مالًا فسَلَّطَهُ على هَلَكَتِهِ في الحَقّ، ورَجُلٌ آتاهُ اللهُ الحِكمَةَ فهوَ يَقضي بِها ويُعَلِّمُها", "متفق عليه"],
-  ["اغتَنِم خَمسًا قَبلَ خَمس: شَبابَكَ قَبلَ هَرَمِك، وصِحَّتَكَ قَبلَ سَقَمِك، وغِناكَ قَبلَ فَقرِك، وفَراغَكَ قَبلَ شُغلِك، وحَياتَكَ قَبلَ مَوتِك", "رواه الحاكم والبيهقي"]
+  ["اللَّهُمَّ إنّي أسأَلُكَ عِلمًا نافِعًا، ورِزقًا طَيِّبًا، وعَمَلًا مُتَقَبَّلًا", "رواه ابن ماجه"]
 ];
 const pick = a => a[Math.floor(Math.random() * a.length)];
-const AYAT = [
-  ["وَقُل رَّبِّ زِدْنِي عِلْمًا", "سورة طه: 114"],
-  ["يَرْفَعِ اللَّهُ الَّذِينَ آمَنُوا مِنكُمْ وَالَّذِينَ أُوتُوا الْعِلْمَ دَرَجَاتٍ", "سورة المجادلة: 11"],
-  ["فَإِنَّ مَعَ الْعُسْرِ يُسْرًا ۝ إِنَّ مَعَ الْعُسْرِ يُسْرًا", "سورة الشرح: 5-6"],
-  ["وَأَن لَّيْسَ لِلْإِنسَانِ إِلَّا مَا سَعَىٰ", "سورة النجم: 39"],
-  ["إِنَّا لَا نُضِيعُ أَجْرَ مَنْ أَحْسَنَ عَمَلًا", "سورة الكهف: 30"],
-  ["وَمَن يَتَوَكَّلْ عَلَى اللَّهِ فَهُوَ حَسْبُهُ", "سورة الطلاق: 3"],
-  ["فَإِذَا عَزَمْتَ فَتَوَكَّلْ عَلَى اللَّهِ", "سورة آل عمران: 159"],
-  ["إِنَّمَا يَخْشَى اللَّهَ مِنْ عِبَادِهِ الْعُلَمَاءُ", "سورة فاطر: 28"],
-  ["وَجَعَلْنَا مِنَ الْمَاءِ كُلَّ شَيْءٍ حَيٍّ", "سورة الأنبياء: 30"],
-  ["وَفِي أَنفُسِكُمْ ۚ أَفَلَا تُبْصِرُونَ", "سورة الذاريات: 21"],
-  ["وَاصْبِرْ فَإِنَّ اللَّهَ لَا يُضِيعُ أَجْرَ الْمُحْسِنِينَ", "سورة هود: 115"],
-  ["لَا يُكَلِّفُ اللَّهُ نَفْسًا إِلَّا وُسْعَهَا", "سورة البقرة: 286"],
-  ["وَلَا تَهِنُوا وَلَا تَحْزَنُوا وَأَنتُمُ الْأَعْلَوْنَ إِن كُنتُم مُّؤْمِنِينَ", "سورة آل عمران: 139"],
-  ["وَمَن يَتَّقِ اللَّهَ يَجْعَل لَّهُ مَخْرَجًا ۝ وَيَرْزُقْهُ مِنْ حَيْثُ لَا يَحْتَسِبُ", "سورة الطلاق: 2-3"]
-];
-// أدعية للمذاكرة والامتحان [النص، المصدر، المقدمة]
-const DUAS = [
-  ["رَبِّ اشْرَحْ لِي صَدْرِي، وَيَسِّرْ لِي أَمْرِي، وَاحْلُلْ عُقْدَةً مِّن لِّسَانِي يَفْقَهُوا قَوْلِي", "سورة طه: 25-28", "دعاء سيدنا موسى عليه السلام، ردّده قبل المذاكرة والامتحان:"],
-  ["اللَّهُمَّ لا سَهلَ إلّا ما جَعَلتَهُ سَهلًا، وأنتَ تَجعَلُ الحَزَنَ إذا شِئتَ سَهلًا", "رواه ابن حبان", "دعاء مأثور تقوله وإنت بتذاكر:"],
-  ["اللَّهُمَّ انفَعني بما عَلَّمتَني، وعَلِّمني ما يَنفَعُني، وزِدني عِلمًا", "رواه الترمذي وابن ماجه", "من دعاء النبي ﷺ:"]
-];
-// نصايح مذاكرة لطالب ثالثة ثانوي علمي علوم
-const TIPS = [
-  "🧬 أحياء: ارسم الرسم التوضيحي بإيدك من غير ما تبص عليه وسمّي الأجزاء. اللي بتعرف ترسمه مش بتنساه.",
-  "⚗️ كيمياء: وازن المعادلات وحل المسائل بالقلم. الفهم بييجي من الحل مش من القراءة بس.",
-  "⚡ فيزياء: اكتب القانون وحدّد الوحدات قبل ما تعوّض، وراجع الوحدة في الآخر.",
-  "🌍 جيولوجيا: اعمل جدول صغير يربط كل صخر أو معدن بخواصه وتكوينه، وراجع الخرائط والأشكال.",
-  "📝 حل أسئلة السنين اللي فاتت ونماذج الوزارة بالوقت، ده أقرب حاجة لشكل الامتحان.",
-  "🔁 راجع اللي ذاكرته إمبارح في 10 دقايق قبل ما تبدأ الجديد. التكرار هو سر الحفظ.",
-  "🧠 بعد ما تخلص الدرس اقفل الكتاب وقول اللي فهمته بصوت عالي. لو وقفت يبقى فيه جزء ناقص.",
-  "📚 الكتاب المدرسي الأول. أغلب الامتحان بييجي منه، والملخصات بعده.",
-  "💧 اشرب مية وخد بريك 5 دقايق بعد كل جلسة، الدماغ بتشتغل أحسن كده.",
-  "🧪 ما تحفظش التفاعلات والقوانين بس. افهم ليه بتحصل وهتفتكرها.",
-  "🛑 غلطت في سؤال؟ سجّله في كشكول الأخطاء وارجعله قبل الامتحان.",
-  "🔤 لغة عربية وإنجليزي: 15 دقيقة يوميًا بتفرق في المجموع، متسيبهمش للآخر."
-];
+const hadithText = () => { const h = pick(HADITHS); return `📖 قال رسول الله ﷺ:\n«${h[0]}»\n— ${h[1]}`; };
+const appButton = env => /^https:\/\//.test(env.APP_URL || "") ? [[{ text: "🌳 افتح غابتي", url: env.APP_URL }]] : [];
+const menu = env => [[{ text: "📖 حديث", callback_data: "hadith" }, { text: "💪 تحفيز", callback_data: "motiv" }], ...appButton(env)];
+
+// تخزين كود الربط: KV دايمًا، و D1 (لو متربط) عشان الظهور يبقى فوري.
+// KV بيفتكر «مفيش» لحد 30 ثانية في المكان اللي سأل فيه، وده سبب تأخير الربط، و D1 مفيهوش الكاش ده.
+const D1_TABLE = "CREATE TABLE IF NOT EXISTS links (token TEXT PRIMARY KEY, chat_id TEXT NOT NULL, exp INTEGER NOT NULL)";
+async function saveLink(env, token, id) {
+  const jobs = [env.KV.put("link:" + token, id, { expirationTtl: 3600 })];
+  if (env.DB) jobs.push(
+    env.DB.batch([
+      env.DB.prepare(D1_TABLE),
+      env.DB.prepare("DELETE FROM links WHERE exp < ?").bind(Date.now()),
+      env.DB.prepare("INSERT OR REPLACE INTO links (token, chat_id, exp) VALUES (?, ?, ?)").bind(token, id, Date.now() + 3600000)
+    ]).catch(e => console.warn("D1 save failed", e.message))
+  );
+  await Promise.all(jobs);
+}
+async function kvGet(env, key) {
+  try { return await env.KV.get(key, { cacheTtl: 30 }); } // 30 ثانية هو أقل حد
+  catch (e) { return env.KV.get(key); }
+}
+async function readLink(env, token) {
+  if (env.DB) {
+    try {
+      const row = await env.DB.prepare("SELECT chat_id FROM links WHERE token = ? AND exp > ?").bind(token, Date.now()).first();
+      if (row) return row.chat_id;
+    } catch (e) { /* الجدول لسه ما اتعملش */ }
+  }
+  return kvGet(env, "link:" + token);
+}
+// الرد جوه رد الويب هوك نفسه: أسرع، من غير طلب تاني لتيليجرام
+const reply = (method, body) => json({ method, ...body });
 
 export default {
-  async fetch(req, env) {
+  // Cron Trigger: يشغّل GitHub Actions في معاده (جدولة GitHub نفسها ممكن تتأخر)
+  async scheduled(event, env) {
+    if (!env.GH_TOKEN || !env.GH_REPO) return;
+    const r = await fetch(`https://api.github.com/repos/${env.GH_REPO}/actions/workflows/reminders.yml/dispatches`, {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${env.GH_TOKEN}`,
+        accept: "application/vnd.github+json",
+        "user-agent": "ghabaty-bot"
+      },
+      body: JSON.stringify({ ref: env.GH_REF || "main" })
+    });
+    if (!r.ok) {
+      const hint = r.status === 404 ? " (اتأكد من GH_REPO ومن إن التوكن عليه صلاحية Actions: Read and write، ومن اسم الملف reminders.yml)"
+        : r.status === 422 ? " (الفرع في GH_REF مش موجود: لو الفرع الرئيسي اسمه master حط GH_REF=master)" : "";
+      throw new Error(`GitHub dispatch failed: ${r.status} ${(await r.text()).slice(0, 200)}${hint}`);
+    }
+  },
+
+  async fetch(req, env, ctx) {
     if (req.method === "OPTIONS") return new Response(null, { headers: cors });
     const u = new URL(req.url);
 
@@ -92,43 +119,36 @@ export default {
         return json({ ok: false }, 401);
       let upd;
       try { upd = await req.json(); } catch (e) { return json({ ok: true }); }
+      const q = upd && upd.callback_query;
+      if (q && q.message && q.message.chat.type === "private") {
+        // نوقف علامة التحميل على الزرار في الخلفية، ونرد على طول
+        const ack = tg(env, "answerCallbackQuery", { callback_query_id: q.id }).catch(() => {});
+        ctx && ctx.waitUntil ? ctx.waitUntil(ack) : await ack;
+        const text = q.data === "motiv" ? pick(MOTIV) : hadithText();
+        return reply("sendMessage", { chat_id: q.message.chat.id, text, reply_markup: { inline_keyboard: menu(env) } });
+      }
       const m = upd && upd.message;
       if (m && m.chat && m.chat.type === "private" && typeof m.text === "string") {
         const id = String(m.chat.id);
         const [cmdRaw, argRaw] = m.text.trim().split(/\s+/, 2);
         const cmd = (cmdRaw || "").toLowerCase().replace(/@\w+$/, "");
         const token = argRaw || "";
-        let text;
-        if (cmd === "/stop") {
-          text = "لإيقاف التذكيرات على تيليجرام: افتح غابتي ← حسابي ← إعدادات الإشعارات، وامسح رقم تيليجرام (أو اقفل «تفعيل التذكيرات») واضغط حفظ.\nوتقدر ترجّعها في أي وقت.";
+        const copy = [{ text: "📋 انسخ الرقم", copy_text: { text: id } }];
+        let text, rows = [copy, ...menu(env)];
+        if (cmd === "/hadith") {
+          text = hadithText(); rows = menu(env);
+        } else if (cmd === "/motivate") {
+          text = pick(MOTIV); rows = menu(env);
+        } else if (cmd === "/stop") {
+          text = "لإيقاف التذكيرات: افتح غابتي ← حسابي ← إعدادات الإشعارات ← «فك الربط»، واضغط حفظ.";
+          rows = appButton(env);
         } else if (cmd === "/start" && TOKEN_RE.test(token)) {
-          await env.KV.put("link:" + token, id, { expirationTtl: 3600 });
-          text = `تم ربط حسابك في غابتي ✅\nارجع للتطبيق وهيتربط لوحده خلال ثواني، وبعدها التذكيرات هتوصلك هنا.\n\nرقمك (Chat ID): <code>${id}</code>\nلأي مساعدة ابعت /help`;
-        } else if (cmd === "/aya") {
-          const a = pick(AYAT);
-          text = `🌙 قال الله تعالى:\n﴿${a[0]}﴾\n— ${a[1]}`;
-        } else if (cmd === "/dua") {
-          const d = pick(DUAS);
-          text = `📖 ${d[2]}\n«${d[0]}»\n— ${d[1]}`;
-        } else if (cmd === "/tip") {
-          text = pick(TIPS);
-        } else if (cmd === "/hadith") {
-          const h = pick(HADITHS);
-          text = `📖 ${h[2] || "قال رسول الله ﷺ:"}\n«${h[0]}»\n— ${h[1]}`;
-        } else if (cmd === "/help") {
-          text = "أوامر بوت غابتي 🌳\n/hadith ← حديث عن العلم والمذاكرة\n/aya ← آية\n/dua ← دعاء للمذاكرة والامتحان\n/tip ← نصيحة مذاكرة\n/stop ← طريقة إيقاف التذكيرات\n\nلربط حسابك: غابتي ← حسابي ← إعدادات الإشعارات ← ربط تيليجرام ← «افتح البوت» واضغط Start.";
+          await saveLink(env, token, id);
+          text = `تم ربط حسابك في غابتي ✅\nارجع للتطبيق، هيتربط لوحده.\n\nرقمك (Chat ID): <code>${id}</code>`;
         } else {
-          text = `أهلاً بيك في غابتي 🌳\nرقمك (Chat ID): <code>${id}</code>\n\nدوس على الرقم أو على زرار النسخ تحت، والصقه في غابتي ← حسابي ← إعدادات الإشعارات ← رقم تيليجرام، وبعدين احفظ.\nأو أسهل: افتح البوت من التطبيق واضغط Start وهيتربط لوحده.\n\nجرّب /hadith أو /help 🌿`;
+          text = `أهلاً بيك في غابتي 🌳\nرقمك (Chat ID): <code>${id}</code>\n\nدوس على الرقم أو على زرار النسخ تحت، والصقه في غابتي ← حسابي ← إعدادات الإشعارات ← رقم تيليجرام، وبعدين احفظ.`;
         }
-        await tg(env, "sendMessage", {
-          chat_id: id,
-          text,
-          parse_mode: "HTML",
-          reply_markup: { inline_keyboard: [[
-            ...(["/hadith", "/aya", "/dua", "/tip", "/help", "/stop"].includes(cmd) ? [] : [{ text: "📋 انسخ الرقم", copy_text: { text: id } }]),
-            { text: "🌳 افتح غابتي", url: env.APP_URL || APP_DEFAULT }
-          ]] }
-        });
+        return reply("sendMessage", { chat_id: id, text, parse_mode: "HTML", reply_markup: { inline_keyboard: rows } });
       }
       return json({ ok: true });
     }
@@ -136,13 +156,13 @@ export default {
     // التطبيق بيسأل: الكود ده اتربط ولا لأ؟
     if (u.pathname === "/check") {
       const t = u.searchParams.get("token");
-      const id = t && TOKEN_RE.test(t) ? await env.KV.get("link:" + t) : null;
+      const id = t && TOKEN_RE.test(t) ? await readLink(env, t) : null;
       return json({ chat_id: id });
     }
 
     // يوزر البوت (عشان زرار "افتح البوت")
     if (u.pathname === "/info") {
-      let name = await env.KV.get("bot-username");
+      let name = await kvGet(env, "bot-username");
       if (!name) {
         const r = await (await tg(env, "getMe")).json().catch(() => ({}));
         if (r.ok) { name = r.result.username; await env.KV.put("bot-username", name, { expirationTtl: 86400 }); }
@@ -164,18 +184,18 @@ export default {
 
     // ربط الويب هوك من جديد (افتحه مرة واحدة بس)
     if (u.pathname === "/setup") {
-      const body = { url: u.origin + "/webhook", drop_pending_updates: true, allowed_updates: ["message"] };
+      // drop_pending_updates بس لو فتحت /setup?reset=1 (من غيرها أي حد يفتح الرابط مش هيمسح رسائل مستنية)
+      const body = { url: u.origin + "/webhook", allowed_updates: ["message", "callback_query"] };
+      if (u.searchParams.get("reset") === "1") body.drop_pending_updates = true;
       if (env.WEBHOOK_SECRET) body.secret_token = env.WEBHOOK_SECRET;
       const r = await (await tg(env, "setWebhook", body)).json();
-      const c = await (await tg(env, "setMyCommands", { commands: [
-        { command: "hadith", description: "حديث عن العلم والمذاكرة" },
-        { command: "aya", description: "آية تثبّتك" },
-        { command: "dua", description: "دعاء للمذاكرة والامتحان" },
-        { command: "tip", description: "نصيحة مذاكرة" },
-        { command: "help", description: "إزاي أربط حسابي" },
+      await tg(env, "setMyCommands", { commands: [
+        { command: "hadith", description: "📖 حديث عن العلم والرزق" },
+        { command: "motivate", description: "💪 جملة تحفيز" },
         { command: "stop", description: "إيقاف التذكيرات" }
-      ] })).json().catch(() => ({}));
-      return json({ ...r, commands_menu: c.ok === true });
+      ] });
+      if (!env.WEBHOOK_SECRET) r.warning = "ضيف Secret اسمه WEBHOOK_SECRET في Cloudflare عشان /setup و/status و/webhook يتحموا";
+      return json(r);
     }
 
     return json({ ok: true });
