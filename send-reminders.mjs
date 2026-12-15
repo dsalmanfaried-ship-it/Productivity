@@ -2,6 +2,7 @@
 // يبعت التذكيرات (تيليجرام على الرقم اللي المستخدم كتبه + Push المتصفح).
 // الأسرار من GitHub Secrets فقط.
 import admin from "firebase-admin";
+import { createPicker, loadCatalog } from "./videos.mjs";
 
 const SA = process.env.FIREBASE_SERVICE_ACCOUNT;
 const BOT = process.env.TELEGRAM_BOT_TOKEN;
@@ -13,7 +14,7 @@ const WA_UID = process.env.WA_UID || "";
 const WINDOW_MIN = Number(process.env.WINDOW_MIN || 40);
 const APP_URL = process.env.APP_URL || "https://dsalmanfaried-ship-it.github.io/Productivity/";
 // أزرار تحت رسالة تيليجرام: فتح التطبيق + الفيديو لو موجود
-const kb = v => ({ inline_keyboard: [[{ text: "🌳 افتح غابتي وابدأ جلسة", url: APP_URL }], ...(v ? [[{ text: "🎬 " + v.label, url: v.url }]] : [])] });
+const kb = v => ({ inline_keyboard: [[{ text: "🌳 افتح غابتي وابدأ جلسة", url: APP_URL }], ...(v ? [[{ text: "🎬 افتح الفيديو", url: v.url }]] : [])] });
 // تشغيل بالتوازي (6 مستخدمين مرة واحدة) بدل واحد ورا التاني
 const pool = async (items, fn, n = 6) => { let i = 0; await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => { while (i < items.length) { const it = items[i++]; try { await fn(it); } catch (e) { console.warn("user error:", e.message); } } })); };
 
@@ -68,25 +69,11 @@ const isFriday = tz => {
   catch (e) { return false; }
 };
 
-// ---- فيديوهات تحفيزية قصيرة لمشايخ: روابط بحث يوتيوب (بتجيب أحدث المقاطع) أو روابطك إنت ----
-const yt = q => "https://www.youtube.com/results?search_query=" + encodeURIComponent(q);
-const VIDEOS = [
-  ["الشيخ الشعراوي عن طلب العلم", yt("الشعراوي طلب العلم مقطع قصير")],
-  ["د. عمر عبد الكافي عن المذاكرة والنجاح", yt("عمر عبد الكافي المذاكرة والنجاح مقطع قصير")],
-  ["الشيخ محمد حسان عن علو الهمة", yt("محمد حسان علو الهمة وطلب العلم مقطع قصير")],
-  ["د. محمد راتب النابلسي عن فضل العلم", yt("راتب النابلسي فضل طلب العلم مقطع قصير")],
-  ["الشيخ نبيل العوضي عن الرزق والتوكل", yt("نبيل العوضي الرزق والتوكل مقطع قصير")]
-];
+// ---- فيديوهات دينية/تحفيزية: من videos.json (قنوات رسمية + فيديوهات ثابتة)، وكل فيديو بيتفحص قبل ما يتبعت ----
 const cleanLinks = v => (Array.isArray(v) ? v : String(v || "").split(/\s+/))
   .map(x => String(x).trim()).filter(x => /^https:\/\/\S{4,300}$/.test(x)).slice(0, 20);
-// بيرجع {label,url}: من روابطك لو كتبت، وإلا من القايمة الافتراضية
-function pickVideo(cfg) {
-  const mine = cleanLinks(cfg.videoLinks);
-  if (mine.length) return { label: "فيديو تحفيزي", url: pick(mine) };
-  const v = pick(VIDEOS);
-  return { label: v[0], url: v[1] };
-}
-const videoText = v => `🎬 ${v.label}\n${v.url}`;
+const videos = createPicker({ catalog: loadCatalog(new URL("./videos.json", import.meta.url)) });
+const videoText = v => `🎬 ${v.label}` + (v.who ? `\n🎙 ${v.who}` : "") + `\n${v.url}`;
 
 // cfg.msgKind: mix (افتراضي) | hadith | motivation
 function pickMessage(cfg) {
@@ -391,13 +378,15 @@ await pool(entries, async entry => {
   // فيديو تحفيزي عشوائي: بعد كل فيديو بنحدد يوم الفيديو الجاي عشوائي بعد 3 لـ 8 أيام (cfg.video === false = مطفي)
   const addDays = (d, n) => new Date(Date.parse(d + "T00:00:00Z") + n * 86400000).toISOString().slice(0, 10);
   const videoDue = FORCE || (cfg.video !== false && (!cfg.nextVideoDay || now.date >= cfg.nextVideoDay));
-  const video = videoDue ? pickVideo(cfg) : null;
+  // روابط المستخدم لو كتب، وإلا الكتالوج. بنتجنّب آخر فيديوهات اتبعتتله، وبنتأكد إن الفيديو شغّال
+  const video = videoDue ? await videos.pick({ links: cleanLinks(cfg.videoLinks), seen: cfg.videoSeen || [] }) : null;
+  if (videoDue && !video) console.warn(`user ${userRef.id}: مفيش فيديو شغّال دلوقتي، هنجرّب تاني بكرة`);
   const pushBase = st ? `${body}\n${statsShort(st, goal)}` : body;
   const pushBody = video ? `${pushBase}\n🎬 ${video.label}` : pushBase;
   const fullBase = st ? `${title}\n${body}\n\n${statsText(st, goal)}` : `${title}\n${body}`;
   const fullText = video ? `${fullBase}\n\n${videoText(video)}` : fullBase;
   const results = await Promise.allSettled([
-    canTg ? tg("sendMessage", { chat_id: cfg.chatId, text: fullText, reply_markup: kb(video) }, tokenOf(cfg)).then(async r => {
+    canTg ? tg("sendMessage", { chat_id: cfg.chatId, text: fullText, reply_markup: kb(video), ...(video ? { link_preview_options: { url: video.url, prefer_large_media: true } } : {}) }, tokenOf(cfg)).then(async r => {
       if (!r.ok) {
         console.warn(`user ${userRef.id}: telegram send failed -> ${r.description || "no response (TELEGRAM_BOT_TOKEN missing?)"}`);
         // المستخدم عمل Block للبوت أو الشات اتحذف: نشيل الرقم عشان ما نكرّرش الفشل
@@ -416,7 +405,10 @@ await pool(entries, async entry => {
   if (ok && !FORCE) {
     for (const t of due) keep[`${now.date}_${t}`] = true;
     const upd = { sent: keep };
-    if (video) upd.nextVideoDay = addDays(now.date, 3 + Math.floor(Math.random() * 6));
+    if (video) {
+      upd.nextVideoDay = addDays(now.date, 3 + Math.floor(Math.random() * 6));
+      if (video.id) upd.videoSeen = [...(cfg.videoSeen || []), video.id].slice(-30); // عشان نفس الفيديو ما يتكررش
+    } else if (videoDue && !FORCE) upd.nextVideoDay = addDays(now.date, 1); // ماحدش اتلقى: نجرّب بكرة بدل ما نستنى 3-8 أيام
     if (st && goal > 0 && st.today >= goal) upd.goalDoneDay = now.date; // التذكير نفسه فيه التهنئة، فما نبعتهاش تاني النهاردة
     await ref.update(upd); // update بيستبدل الحقل كله، فمفاتيح الأيام القديمة بتتمسح
   }

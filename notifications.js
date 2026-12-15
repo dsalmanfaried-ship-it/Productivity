@@ -74,25 +74,23 @@ const isFriday = tz => {
   catch (e) { return false; }
 };
 
-// ---- فيديوهات تحفيزية قصيرة لمشايخ: روابط بحث يوتيوب (بتجيب أحدث المقاطع) أو روابطك إنت ----
-const yt = q => "https://www.youtube.com/results?search_query=" + encodeURIComponent(q);
-const VIDEOS = [
-  ["الشيخ الشعراوي عن طلب العلم", yt("الشعراوي طلب العلم مقطع قصير")],
-  ["د. عمر عبد الكافي عن المذاكرة والنجاح", yt("عمر عبد الكافي المذاكرة والنجاح مقطع قصير")],
-  ["الشيخ محمد حسان عن علو الهمة", yt("محمد حسان علو الهمة وطلب العلم مقطع قصير")],
-  ["د. محمد راتب النابلسي عن فضل العلم", yt("راتب النابلسي فضل طلب العلم مقطع قصير")],
-  ["الشيخ نبيل العوضي عن الرزق والتوكل", yt("نبيل العوضي الرزق والتوكل مقطع قصير")]
-];
+// ---- فيديوهات: من videos.json (نفس القايمة اللي بيستخدمها GitHub Actions) أو روابطك إنت ----
 const cleanLinks = v => (Array.isArray(v) ? v : String(v || "").split(/\s+/))
   .map(x => String(x).trim()).filter(x => /^https:\/\/\S{4,300}$/.test(x)).slice(0, 20);
-// بيرجع {label,url}: من روابطك لو كتبت، وإلا من القايمة الافتراضية
-function pickVideo(cfg) {
+let catalogP = null;
+const loadCatalog = () => catalogP || (catalogP = fetch("./videos.json", { cache: "no-cache" }).then(r => (r.ok ? r.json() : null)).catch(() => null));
+// بيرجع {label,who,url} أو null. (الفحص التلقائي وسحب أحدث فيديوهات القنوات بيحصل في GitHub Actions بس)
+async function pickVideo(cfg) {
   const mine = cleanLinks(cfg.videoLinks);
-  if (mine.length) return { label: "فيديو تحفيزي", url: pick(mine) };
-  const v = pick(VIDEOS);
-  return { label: v[0], url: v[1] };
+  if (mine.length) return { label: "فيديو تحفيزي", who: "", url: pick(mine) };
+  const c = await loadCatalog();
+  const fixed = c && Array.isArray(c.videos) ? c.videos.filter(v => /^[\w-]{11}$/.test(v.id || "")) : [];
+  if (fixed.length) { const v = pick(fixed); return { label: v.title || "فيديو", who: v.who || "", url: "https://www.youtube.com/watch?v=" + v.id }; }
+  const chans = c && Array.isArray(c.channels) ? c.channels.filter(x => /^UC[\w-]{22}$/.test(x.id || "")) : [];
+  if (chans.length) { const ch = pick(chans); return { label: "أحدث فيديوهات " + ch.name, who: "", url: "https://www.youtube.com/channel/" + ch.id + "/videos" }; }
+  return null;
 }
-const videoText = v => `🎬 ${v.label}\n${v.url}`;
+const videoText = v => `🎬 ${v.label}` + (v.who ? `\n🎙 ${v.who}` : "") + `\n${v.url}`;
 
 // cfg.msgKind: mix (افتراضي) | hadith | motivation
 function pickMessage(cfg) {
@@ -760,7 +758,11 @@ async function openModal() {
     } catch (e) { /* بدون إحصائيات */ }
     sendTg("غابتي 🌳\nتجربة ✅ التذكيرات هتوصلك هنا بإذن الله." + extra, "✅ اتبعتت");
   };
-  $("#ntfVideoNow").onclick = () => sendTg("🌿 " + videoText(pickVideo({ videoLinks: cleanLinks(st.videoLinks) })), "✅ اتبعت الفيديو");
+  $("#ntfVideoNow").onclick = async () => {
+    const v = await pickVideo({ videoLinks: cleanLinks(st.videoLinks) });
+    if (!v) { tgMsg("مفيش فيديو متاح دلوقتي. اتأكد إن videos.json مرفوع جنب index.html وجرّب تاني."); return; }
+    sendTg("🌿 " + videoText(v), "✅ اتبعت الفيديو");
+  };
   $("#ntfHadithNow").onclick = () => sendTg("🌿 " + hadithOnly(), "✅ اتبعت الحديث");
   $("#opChips").onclick = e => {
     const n = e.target.closest("[data-op]");
