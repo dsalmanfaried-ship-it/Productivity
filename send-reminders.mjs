@@ -11,25 +11,11 @@ const WA_PHONE = (process.env.CALLMEBOT_PHONE || "").replace(/[^\d]/g, "");
 const WA_KEY = process.env.CALLMEBOT_APIKEY || "";
 const WA_UID = process.env.WA_UID || "";
 const WINDOW_MIN = Number(process.env.WINDOW_MIN || 40);
-// رابط الموقع (اختياري، GitHub Variable اسمه APP_URL): بيضيف زرار «ابدأ جلسة» تحت رسالة تيليجرام
-const APP_URL = /^https:\/\/\S+$/.test(process.env.APP_URL || "") ? process.env.APP_URL : "";
-const startButton = () => {
-  if (!APP_URL) return {};
-  const u = new URL(APP_URL);
-  u.searchParams.set("go", "focus");
-  return { reply_markup: { inline_keyboard: [[{ text: "🌱 ابدأ جلسة دلوقتي", url: u.href }]] } };
-};
-const PARALLEL = 10; // كام مستخدم بنعالجهم في نفس الوقت
-async function pool(items, fn) {
-  let i = 0;
-  await Promise.all(Array.from({ length: Math.min(PARALLEL, items.length) }, async () => {
-    while (i < items.length) {
-      const item = items[i++];
-      try { await fn(item); } // خطأ عند مستخدم ما يوقفش الباقيين
-      catch (e) { console.warn(`user ${item.userRef.id}: failed (${e.message})`); process.exitCode = 1; }
-    }
-  }));
-}
+const APP_URL = process.env.APP_URL || "https://dsalmanfaried-ship-it.github.io/Productivity/";
+// أزرار تحت رسالة تيليجرام: فتح التطبيق + الفيديو لو موجود
+const kb = v => ({ inline_keyboard: [[{ text: "🌳 افتح غابتي وابدأ جلسة", url: APP_URL }], ...(v ? [[{ text: "🎬 " + v.label, url: v.url }]] : [])] });
+// تشغيل بالتوازي (6 مستخدمين مرة واحدة) بدل واحد ورا التاني
+const pool = async (items, fn, n = 6) => { let i = 0; await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => { while (i < items.length) { const it = items[i++]; try { await fn(it); } catch (e) { console.warn("user error:", e.message); } } })); };
 
 if (!SA) { console.error("FIREBASE_SERVICE_ACCOUNT secret is missing"); process.exit(1); }
 admin.initializeApp({ credential: admin.credential.cert(JSON.parse(SA)) });
@@ -114,8 +100,6 @@ function pickMessage(cfg) {
 const hadithOnly = () => fmtHadith(pick(HADITHS));
 const toMin = t => { const [h, m] = String(t).split(":").map(Number); return h * 60 + (m || 0); };
 const fmtMin = m => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
-// مواعيد بصيغة HH:MM بس (أي قيمة غلط بتتشال)
-const cleanTimes = a => (Array.isArray(a) ? a : []).map(String).filter(t => /^([01]\d|2[0-3]):[0-5]\d$/.test(t));
 function nowIn(tz) {
   let zone = tz || "Africa/Cairo";
   try { new Intl.DateTimeFormat("en", { timeZone: zone }); } catch (e) { zone = "Africa/Cairo"; }
@@ -157,7 +141,7 @@ function todayTimes(cfg, uid) {
     const count = Math.min(Math.max(+cfg.count || 3, 1), 8);
     return randomTimes(n.date + "|" + uid, count, toMin(cfg.winStart || "09:00"), toMin(cfg.winEnd || "22:00"));
   }
-  return cleanTimes(cfg.times);
+  return Array.isArray(cfg.times) ? cfg.times : [];
 }
 
 
@@ -178,6 +162,7 @@ function statsFrom(sessions, tz, tagList) {
   const today = dayOf(Date.now(), tz);
   const okDays = new Set(), tagMins = {};
   let todayMin = 0, trees = 0, dead = 0, week = 0;
+  const perDay = {};
   const back = i => { const x = new Date(today + "T00:00:00Z"); x.setUTCDate(x.getUTCDate() - i); return x.toISOString().slice(0, 10); };
   const last7 = new Set(Array.from({ length: 7 }, (_, i) => back(i)));
   for (const s of Array.isArray(sessions) ? sessions : []) {
@@ -185,7 +170,7 @@ function statsFrom(sessions, tz, tagList) {
     const d = dayOf(s.start, tz);
     if (s.ok) {
       okDays.add(d);
-      if (last7.has(d)) week += +s.mins || 0;
+      if (last7.has(d)) { week += +s.mins || 0; perDay[d] = (perDay[d] || 0) + (+s.mins || 0); }
       if (d === today) { todayMin += +s.mins || 0; trees++; tagMins[s.tag] = (tagMins[s.tag] || 0) + (+s.mins || 0); }
     } else if (d === today) dead++;
   }
@@ -193,7 +178,7 @@ function statsFrom(sessions, tz, tagList) {
   while (okDays.has(back(i))) { streak++; i++; }
   const names = Object.fromEntries((Array.isArray(tagList) ? tagList : []).map(t => [t.id, t.name]));
   const tags = Object.entries(tagMins).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([id, m]) => [names[id] || "بدون تاج", m]);
-  return { today: todayMin, trees, dead, week, streak, tags };
+  return { today: todayMin, trees, dead, week, streak, tags, days: Array.from({ length: 7 }, (_, i) => { const d = back(6 - i); return { d, m: perDay[d] || 0 }; }) };
 }
 function goalHeadline(st, goalMin) {
   const p = st.today / goalMin;
@@ -201,7 +186,17 @@ function goalHeadline(st, goalMin) {
   if (p >= 0.75) return "🔥 قربت جداً، شوية كمان وتخلّص هدفك!";
   if (p >= 0.5) return "💪 عدّيت نص الهدف، كمّل!";
   if (p > 0) return "🌱 بدايتك حلوة، كمّل على نفس الوتيرة.";
-  return "⏳ لسه ما بدأتش النهاردة، جلسة واحدة تكسر الجمود.";
+  return "🌱 شجرتك بتقولك: «ركّز وإلا هدبل!»";
+}
+const WD = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+const BARS = "▁▂▃▄▅▆▇█";
+// أعمدة آخر 7 أيام (من الأقدم للأحدث) + أعلى يوم: سطرين بس، زي شاشة إحصائيات Forest
+function weekLine(st) {
+  const mx = Math.max(0, ...st.days.map(x => x.m));
+  if (!mx) return "";
+  const bars = st.days.map(x => (x.m > 0 ? BARS[Math.max(1, Math.ceil(x.m / mx * 7))] : BARS[0])).join("");
+  const top = st.days.find(x => x.m === mx);
+  return `📈 ${bars}\n⭐ أعلى يوم: ${WD[new Date(top.d + "T00:00:00Z").getUTCDay()]} (${fmtDur(mx)})`;
 }
 function statsText(st, goalMin) {
   const L = ["📊 إحصائيات النهاردة"];
@@ -215,9 +210,12 @@ function statsText(st, goalMin) {
     }
     L.push(goalHeadline(st, goalMin));
   } else L.push(`⏱ ذاكرت: ${fmtDur(st.today)}`);
-  L.push(`🌳 ${st.trees} شجرة` + (st.dead ? `   🥀 ${st.dead} ماتت` : ""));
+  const garden = "🌳".repeat(Math.min(st.trees, 12)) + "🥀".repeat(Math.min(st.dead, 6)); // غابة النهاردة
+  L.push((garden ? garden + "  " : "🌳 ") + `${st.trees} شجرة` + (st.dead ? ` · 🥀 ${st.dead} ماتت` : ""));
+  if (st.dead) L.push("🥀 «شجرة ماتت.. ازرع غيرها وكمّل!»");
   for (const [n, m] of st.tags) L.push(`• ${n}: ${fmtDur(m)}`);
   L.push(`🗓 آخر 7 أيام: ${fmtDur(st.week)}`);
+  const wl = weekLine(st); if (wl) L.push(wl);
   if (st.streak) L.push(`🔥 ${st.streak} يوم ورا بعض`);
   return L.join("\n");
 }
@@ -230,21 +228,14 @@ function statsShort(st, goalMin) {
 // توكن البوت: بتاع المستخدم لو كتبه في الإعدادات، وإلا بوت غابتي (GitHub Secret)
 const TOKEN_OK = /^\d{6,12}:[A-Za-z0-9_-]{30,60}$/;
 const tokenOf = cfg => (TOKEN_OK.test(String(cfg.botToken || "")) ? cfg.botToken : BOT);
-const TG_MAX = 4000; // حد تيليجرام 4096 حرف للرسالة
-async function tg(method, body, token = BOT, retry = true) {
+async function tg(method, body, token = BOT) {
   if (!token) return { ok: false };
-  if (method === "sendMessage" && typeof body?.text === "string" && body.text.length > TG_MAX) body = { ...body, text: body.text.slice(0, TG_MAX - 1) + "…" };
   try {
     const res = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}),
       signal: AbortSignal.timeout(15000)
     });
     const json = await res.json();
-    const wait = json.parameters?.retry_after;
-    if (!json.ok && json.error_code === 429 && retry && wait <= 10) {
-      await new Promise(ok => setTimeout(ok, wait * 1000));
-      return tg(method, body, token, false);
-    }
     if (!json.ok) console.warn(`Telegram ${method} failed:`, json.description);
     return json;
   } catch (e) { console.warn(`Telegram ${method} error:`, e.message); return { ok: false }; }
@@ -264,43 +255,31 @@ async function sendPush(userRef, title, body, url) {
   const snap = await userRef.collection("fcmTokens").get();
   const tokens = snap.docs.map(d => d.get("token") || d.id);
   if (!tokens.length) return false;
+  const r = await admin.messaging().sendEachForMulticast({
+    tokens,
+    data: { title, body, url: url || "./", tag: "ghabaty-reminder" },
+    webpush: { headers: { Urgency: "high", TTL: "3600" } }
+  });
   const dead = new Set();
-  let success = 0;
-  // FCM بيقبل 500 توكن في الطلب الواحد
-  for (let i = 0; i < tokens.length; i += 500) {
-    const part = tokens.slice(i, i + 500);
-    const r = await admin.messaging().sendEachForMulticast({
-      tokens: part,
-      data: { title, body, url: url || "./", tag: "ghabaty-reminder" },
-      webpush: { headers: { Urgency: "high", TTL: "3600" } }
-    });
-    success += r.successCount;
-    r.responses.forEach((x, j) => {
-      const c = x.error?.code;
-      if (c === "messaging/registration-token-not-registered" || c === "messaging/invalid-registration-token") dead.add(part[j]);
-    });
-  }
+  r.responses.forEach((x, i) => {
+    const c = x.error?.code;
+    if (c === "messaging/registration-token-not-registered" || c === "messaging/invalid-registration-token") dead.add(tokens[i]);
+  });
   await Promise.all(snap.docs.filter(d => dead.has(d.get("token") || d.id)).map(d => d.ref.delete()));
-  return success > 0;
+  return r.successCount > 0;
 }
 
 // الجلسات متخزنة في users/{uid}.data كنص JSON (بتتزامن من الموقع)
-// بنقرا مستند المستخدم مرة واحدة بس في التشغيلة (التذكير والتهنئة بيستخدموا نفس القراءة)
-const statsCache = new Map();
-async function loadStats(userRef, cfg) {
-  const key = userRef.id + "|" + (cfg.tz || "");
-  if (!statsCache.has(key)) {
-    statsCache.set(key, (async () => {
-      try {
-        const snap = await userRef.get();
-        const raw = snap.exists ? snap.get("data") : null;
-        if (!raw) return null;
-        const d = JSON.parse(raw);
-        return statsFrom(d.sessions, cfg.tz, d.tags);
-      } catch (e) { console.warn(`user ${userRef.id}: stats unavailable (${e.message})`); return null; }
-    })());
-  }
-  return statsCache.get(key);
+const statsCache = new Map(); // نفس المستخدم بيتقرا مرة واحدة بس في التشغيلة (التذكير + التهنئة)
+const loadStats = (userRef, cfg) => { if (!statsCache.has(userRef.id)) statsCache.set(userRef.id, loadStatsRaw(userRef, cfg)); return statsCache.get(userRef.id); };
+async function loadStatsRaw(userRef, cfg) {
+  try {
+    const snap = await userRef.get();
+    const raw = snap.exists ? snap.get("data") : null;
+    if (!raw) return null;
+    const d = JSON.parse(raw);
+    return statsFrom(d.sessions, cfg.tz, d.tags);
+  } catch (e) { console.warn(`user ${userRef.id}: stats unavailable (${e.message})`); return null; }
 }
 
 // ---- ردود البوت: أي حد يكلّم البوت يستلم رقمه (Chat ID)، و/start CODE بيربط حسابه تلقائي، و/stop بيوقف التذكيرات ----
@@ -366,13 +345,10 @@ async function pollTelegram(entries) {
 
 // ---- تحميل إعدادات كل المستخدمين ----
 const entries = [];
-const userRefs = await db.collection("users").listDocuments();
-// قراءة كل الإعدادات في طلبات مجمّعة بدل طلب لكل مستخدم
-for (let i = 0; i < userRefs.length; i += 300) {
-  const part = userRefs.slice(i, i + 300);
-  const refs = part.map(u => u.collection("settings").doc("reminders"));
-  const snaps = await db.getAll(...refs);
-  snaps.forEach((snap, j) => { if (snap.exists) entries.push({ userRef: part[j], ref: refs[j], cfg: snap.data() }); });
+// طلب واحد لكل الإعدادات بدل طلب لكل مستخدم
+for (const d of (await db.collectionGroup("settings").get()).docs) {
+  if (d.id !== "reminders" || d.ref.parent.parent?.parent?.id !== "users") continue;
+  entries.push({ userRef: d.ref.parent.parent, ref: d.ref, cfg: d.data() });
 }
 
 await pollTelegram(entries);
@@ -421,7 +397,7 @@ await pool(entries, async entry => {
   const fullBase = st ? `${title}\n${body}\n\n${statsText(st, goal)}` : `${title}\n${body}`;
   const fullText = video ? `${fullBase}\n\n${videoText(video)}` : fullBase;
   const results = await Promise.allSettled([
-    canTg ? tg("sendMessage", { chat_id: cfg.chatId, text: fullText, ...startButton() }, tokenOf(cfg)).then(async r => {
+    canTg ? tg("sendMessage", { chat_id: cfg.chatId, text: fullText, reply_markup: kb(video) }, tokenOf(cfg)).then(async r => {
       if (!r.ok) {
         console.warn(`user ${userRef.id}: telegram send failed -> ${r.description || "no response (TELEGRAM_BOT_TOKEN missing?)"}`);
         // المستخدم عمل Block للبوت أو الشات اتحذف: نشيل الرقم عشان ما نكرّرش الفشل
@@ -430,7 +406,7 @@ await pool(entries, async entry => {
       }
       return r.ok === true;
     }) : false,
-    sendPush(userRef, title, pushBody, video ? video.url : "./?go=focus"),
+    sendPush(userRef, title, pushBody, video ? video.url : undefined),
     (WA_PHONE && WA_KEY && WA_UID && userRef.id === WA_UID) ? sendWhatsApp(fullText) : false
   ]);
   // لو تيليجرام اتخطّى لأن حساب تاني بيبعت لنفس الرقم، نعتبر الدور متعالج (عشان ما نفضلش نحاول)
@@ -442,7 +418,6 @@ await pool(entries, async entry => {
     const upd = { sent: keep };
     if (video) upd.nextVideoDay = addDays(now.date, 3 + Math.floor(Math.random() * 6));
     if (st && goal > 0 && st.today >= goal) upd.goalDoneDay = now.date; // التذكير نفسه فيه التهنئة، فما نبعتهاش تاني النهاردة
-    Object.assign(cfg, upd); // عشان فحص الهدف تحت ما يبعتش تهنئة تانية في نفس التشغيلة
     await ref.update(upd); // update بيستبدل الحقل كله، فمفاتيح الأيام القديمة بتتمسح
   }
   if (ok) sent++;
@@ -466,7 +441,7 @@ if (!FORCE) await pool(entries, async entry => {
   const canTg = !!k && primary.get(k) === entry;
   const text = goalDoneText(st, goal);
   const res = await Promise.allSettled([
-    canTg ? tg("sendMessage", { chat_id: cfg.chatId, text }, tokenOf(cfg)) : false,
+    canTg ? tg("sendMessage", { chat_id: cfg.chatId, text, reply_markup: kb() }, tokenOf(cfg)) : false,
     sendPush(userRef, "غابتي 🌳", `🎉 حققت هدف النهاردة! ${fmtDur(st.today)} من ${fmtDur(goal)}`)
   ]);
   res.forEach(r => r.status === "rejected" && console.warn("goal send error:", r.reason?.message || r.reason));

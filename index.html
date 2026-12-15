@@ -1065,9 +1065,11 @@ async function fbPull(manual){
   if((S.active||S.rest)&&!manual){fbMsg='في جلسة شغالة، المزامنة هتتم بعد ما تخلص';acctRefresh();return}
   if(synced&&!localChanged){fbReady=true;fbAdopt(cd,cm);return}
   if(!synced&&!fbHasData(S)){fbReady=true;fbAdopt(cd,cm);return}
-  fbPending={cd,cm};fbReady=false;fbConflictSheet()
+  fbReady=true;fbAdopt(fbMerge(cd),cm)
  }catch(e){fbMsg=fbErr(e);acctRefresh()}
  finally{fbBusy=false}}
+/* تعارض الحساب/الجهاز: بيانات الحساب هي الأساس تلقائي، وأي جلسة موجودة على الجهاز بس بتتضاف (من غير سؤال)، والنسخة الكاملة بتتحفظ في forest-fb-backup */
+function fbMerge(cd){const have=new Set((cd.sessions||[]).map(x=>x&&(x.id||x.start)));const extra=(S.sessions||[]).filter(x=>x&&x.start&&!have.has(x.id||x.start));if(extra.length)cd.sessions=(cd.sessions||[]).concat(extra).sort((a,b)=>(a.start||0)-(b.start||0));return cd}
 function fbConflictSheet(){const c=fbPending.cd,okC=(c.sessions||[]).length,okL=S.sessions.length;
  sheet(`<h2 style="font-size:19px">لقينا بيانات على الحساب وعلى الجهاز</h2><p class="muted">اختار اللي تعتمد عليه. التاني هيتحفظ كنسخة أمان على الجهاز.</p><div class="row">☁️ الحساب: ${okC} جلسة • ${c.coins||0} سولي كوين</div><div class="row">📱 الجهاز: ${okL} جلسة • ${S.coins||0} سولي كوين</div><button class="big" data-act="fbCloud">استخدم بيانات الحساب</button><button class="big ghost" data-act="fbLocal">ارفع بيانات الجهاز (تستبدل الحساب)</button>`,true)}
 async function fbResolve(w){

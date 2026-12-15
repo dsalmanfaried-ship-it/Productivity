@@ -22,7 +22,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - run: npm install firebase-admin@12 --no-save
+      - uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: npm-firebase-admin-12
+      - run: npm install firebase-admin@12 --no-save --prefer-offline --no-audit --no-fund
       - run: node send-reminders.mjs
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}

@@ -2,7 +2,7 @@
    لا يغيّر تسجيل الدخول ولا مزامنة الغابة ولا التصميم. */
 import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc, setDoc, serverTimestamp, deleteField } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getFirestore, initializeFirestore, doc, getDoc, setDoc, serverTimestamp, deleteField } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { getMessaging, getToken, isSupported, onMessage } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging.js";
 
 const firebaseConfig = {
@@ -20,8 +20,9 @@ const BOT_USERNAME = /^[A-Za-z0-9_]{4,32}$/.test(BOT_USERNAME_RAW) ? BOT_USERNAM
 // رابط الـ Worker على Cloudflare: بيربط تيليجرام فورًا (لو فاضي بيشتغل الربط القديم عن طريق Firestore).
 const WORKER_URL = "https://ghabaty-bot.dsalmanfaried.workers.dev";
 const LS_KEY = "ghabaty-reminders";
-const PEND_LS = "ghabaty-link-pending"; // كود الربط المستني (بيفضل حتى لو المتصفح قفل الصفحة)
-const SNOOZE_LS = "ghabaty-snooze";
+let pollFn = null; // بنفحص الربط تاني أول ما المستخدم يرجع للتطبيق من تيليجرام
+window.addEventListener("focus", () => { pollFn && pollFn(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden && pollFn) pollFn(); });
 const newLinkCode = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, "0")).join("");
 const GOALS = [[0, "بدون هدف"], [30, "30 دقيقة"], [60, "ساعة"], [90, "ساعة ونص"], [120, "ساعتين"], [180, "3 ساعات"], [240, "4 ساعات"], [300, "5 ساعات"], [360, "6 ساعات"], [480, "8 ساعات"], [540, "9 ساعات"], [600, "10 ساعات"], [660, "11 ساعة"], [720, "12 ساعة"], [780, "13 ساعة"], [840, "14 ساعة"], [900, "15 ساعة"], [960, "16 ساعة"]];
 const PRESETS = ["06:00", "08:00", "10:00", "12:00", "14:00", "16:00", "18:00", "20:00", "22:00"];
@@ -105,8 +106,6 @@ function pickMessage(cfg) {
 const hadithOnly = () => fmtHadith(pick(HADITHS));
 const toMin = t => { const [h, m] = String(t).split(":").map(Number); return h * 60 + (m || 0); };
 const fmtMin = m => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
-// مواعيد بصيغة HH:MM بس (أي قيمة غلط بتتشال)
-const cleanTimes = a => (Array.isArray(a) ? a : []).map(String).filter(t => /^([01]\d|2[0-3]):[0-5]\d$/.test(t));
 function nowIn(tz) {
   let zone = tz || "Africa/Cairo";
   try { new Intl.DateTimeFormat("en", { timeZone: zone }); } catch (e) { zone = "Africa/Cairo"; }
@@ -148,7 +147,7 @@ function todayTimes(cfg, uid) {
     const count = Math.min(Math.max(+cfg.count || 3, 1), 8);
     return randomTimes(n.date + "|" + uid, count, toMin(cfg.winStart || "09:00"), toMin(cfg.winEnd || "22:00"));
   }
-  return cleanTimes(cfg.times);
+  return Array.isArray(cfg.times) ? cfg.times : [];
 }
 
 // ---- إحصائيات المذاكرة (نفس الدالة في الموقع وفي السكربت) ----
@@ -168,6 +167,7 @@ function statsFrom(sessions, tz, tagList) {
   const today = dayOf(Date.now(), tz);
   const okDays = new Set(), tagMins = {};
   let todayMin = 0, trees = 0, dead = 0, week = 0;
+  const perDay = {};
   const back = i => { const x = new Date(today + "T00:00:00Z"); x.setUTCDate(x.getUTCDate() - i); return x.toISOString().slice(0, 10); };
   const last7 = new Set(Array.from({ length: 7 }, (_, i) => back(i)));
   for (const s of Array.isArray(sessions) ? sessions : []) {
@@ -175,7 +175,7 @@ function statsFrom(sessions, tz, tagList) {
     const d = dayOf(s.start, tz);
     if (s.ok) {
       okDays.add(d);
-      if (last7.has(d)) week += +s.mins || 0;
+      if (last7.has(d)) { week += +s.mins || 0; perDay[d] = (perDay[d] || 0) + (+s.mins || 0); }
       if (d === today) { todayMin += +s.mins || 0; trees++; tagMins[s.tag] = (tagMins[s.tag] || 0) + (+s.mins || 0); }
     } else if (d === today) dead++;
   }
@@ -183,7 +183,7 @@ function statsFrom(sessions, tz, tagList) {
   while (okDays.has(back(i))) { streak++; i++; }
   const names = Object.fromEntries((Array.isArray(tagList) ? tagList : []).map(t => [t.id, t.name]));
   const tags = Object.entries(tagMins).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([id, m]) => [names[id] || "بدون تاج", m]);
-  return { today: todayMin, trees, dead, week, streak, tags };
+  return { today: todayMin, trees, dead, week, streak, tags, days: Array.from({ length: 7 }, (_, i) => { const d = back(6 - i); return { d, m: perDay[d] || 0 }; }) };
 }
 function goalHeadline(st, goalMin) {
   const p = st.today / goalMin;
@@ -191,7 +191,17 @@ function goalHeadline(st, goalMin) {
   if (p >= 0.75) return "🔥 قربت جداً، شوية كمان وتخلّص هدفك!";
   if (p >= 0.5) return "💪 عدّيت نص الهدف، كمّل!";
   if (p > 0) return "🌱 بدايتك حلوة، كمّل على نفس الوتيرة.";
-  return "⏳ لسه ما بدأتش النهاردة، جلسة واحدة تكسر الجمود.";
+  return "🌱 شجرتك بتقولك: «ركّز وإلا هدبل!»";
+}
+const WD = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+const BARS = "▁▂▃▄▅▆▇█";
+// أعمدة آخر 7 أيام (من الأقدم للأحدث) + أعلى يوم: سطرين بس، زي شاشة إحصائيات Forest
+function weekLine(st) {
+  const mx = Math.max(0, ...st.days.map(x => x.m));
+  if (!mx) return "";
+  const bars = st.days.map(x => (x.m > 0 ? BARS[Math.max(1, Math.ceil(x.m / mx * 7))] : BARS[0])).join("");
+  const top = st.days.find(x => x.m === mx);
+  return `📈 ${bars}\n⭐ أعلى يوم: ${WD[new Date(top.d + "T00:00:00Z").getUTCDay()]} (${fmtDur(mx)})`;
 }
 function statsText(st, goalMin) {
   const L = ["📊 إحصائيات النهاردة"];
@@ -205,9 +215,12 @@ function statsText(st, goalMin) {
     }
     L.push(goalHeadline(st, goalMin));
   } else L.push(`⏱ ذاكرت: ${fmtDur(st.today)}`);
-  L.push(`🌳 ${st.trees} شجرة` + (st.dead ? `   🥀 ${st.dead} ماتت` : ""));
+  const garden = "🌳".repeat(Math.min(st.trees, 12)) + "🥀".repeat(Math.min(st.dead, 6)); // غابة النهاردة
+  L.push((garden ? garden + "  " : "🌳 ") + `${st.trees} شجرة` + (st.dead ? ` · 🥀 ${st.dead} ماتت` : ""));
+  if (st.dead) L.push("🥀 «شجرة ماتت.. ازرع غيرها وكمّل!»");
   for (const [n, m] of st.tags) L.push(`• ${n}: ${fmtDur(m)}`);
   L.push(`🗓 آخر 7 أيام: ${fmtDur(st.week)}`);
+  const wl = weekLine(st); if (wl) L.push(wl);
   if (st.streak) L.push(`🔥 ${st.streak} يوم ورا بعض`);
   return L.join("\n");
 }
@@ -221,18 +234,9 @@ function statsShort(st, goalMin) {
 const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
 const auth = getAuth(app);
 
-// كاش دائم (IndexedDB): لو الصفحة هي أول من يشغّل Firestore، البيانات بتتخزن على الجهاز وتشتغل أوفلاين.
-// لو index.html سبقها وشغّل Firestore بإعداداته، بنستخدم نفس النسخة من غير ما نكسر حاجة.
-let dbInst = null;
 function getDb() {
-  if (dbInst) return dbInst;
-  try {
-    dbInst = initializeFirestore(app, {
-      localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
-      experimentalAutoDetectLongPolling: true
-    });
-  } catch (e) { dbInst = getFirestore(app); }
-  return dbInst;
+  try { return initializeFirestore(app, { experimentalAutoDetectLongPolling: true }); }
+  catch (e) { return getFirestore(app); }
 }
 
 let currentUser = null;
@@ -254,17 +258,27 @@ const readFloat = () => {
 const writeFloat = o => { try { localStorage.setItem(FLOAT_LS, JSON.stringify(o)); } catch (e) {} };
 let floatEl = null;
 
-function showFloat(title, body, actions = []) {
+function showFloat(title, body) {
   const { op, anim: animOn } = readFloat();
   const anim = animOn && !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
-  const level = op / 100;
+  const level = op / 100, W = "min(78vw,300px)", CLOSED = "translateX(" + W + ")";
   if (floatEl) { floatEl.remove(); floatEl = null; }
+  // مثبّت على حافة الشاشة اليمين تحت الهيدر (مش فوق العملات والسحابة): مخفي ولا بيبان غير لسانه 🌳
   const el = document.createElement("div");
-  el.dir = "rtl";
+  el.dir = "ltr";
   el.setAttribute("role", "status");
-  el.style.cssText = "position:fixed;z-index:100000;top:max(12px,env(safe-area-inset-top));left:0;right:0;margin:0 auto;" +
-    "width:min(92vw,340px);box-sizing:border-box;padding:12px 14px 14px;border-radius:16px;background:#143d2c;color:#fff;" +
-    "border:1px solid #3d7a56;box-shadow:0 8px 28px rgba(0,0,0,.35);font:inherit;cursor:pointer;overflow:hidden;opacity:" + level;
+  el.style.cssText = "position:fixed;z-index:100000;right:0;top:clamp(120px,36vh,320px);display:flex;align-items:flex-start;font:inherit;" +
+    "opacity:" + level + ";transform:" + CLOSED + ";transition:" + (anim ? "transform .38s cubic-bezier(.2,.9,.3,1.1),opacity .25s" : "none");
+  const tab = document.createElement("button");
+  tab.type = "button";
+  tab.textContent = "🌳";
+  tab.setAttribute("aria-label", "إشعار غابتي");
+  tab.style.cssText = "flex:none;width:34px;height:46px;margin-top:6px;padding:0;border:1px solid #3d7a56;border-right:0;border-radius:14px 0 0 14px;" +
+    "background:#143d2c;color:#fff;font-size:20px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.3)";
+  const card = document.createElement("div");
+  card.dir = "rtl";
+  card.style.cssText = "position:relative;width:" + W + ";box-sizing:border-box;padding:12px 14px 14px;border-radius:16px 0 0 16px;background:#143d2c;color:#fff;" +
+    "border:1px solid #3d7a56;border-right:0;box-shadow:0 8px 28px rgba(0,0,0,.35);overflow:hidden;cursor:pointer";
   const row = document.createElement("div");
   row.style.cssText = "display:flex;gap:10px;align-items:flex-start";
   const ico = document.createElement("div");
@@ -285,85 +299,53 @@ function showFloat(title, body, actions = []) {
   x.setAttribute("aria-label", "إغلاق");
   x.style.cssText = "flex:none;border:0;background:transparent;color:inherit;font:inherit;cursor:pointer;opacity:.7;padding:0 2px";
   row.append(ico, txt, x);
-  if (actions.length) {
-    const acts = document.createElement("div");
-    acts.style.cssText = "display:flex;gap:8px;margin-top:10px;flex-wrap:wrap";
-    actions.forEach((a, i) => {
-      const k = document.createElement("button");
-      k.type = "button";
-      k.textContent = a.label;
-      k.style.cssText = "flex:1;min-height:38px;padding:8px 10px;border-radius:999px;border:0;font:inherit;font-size:14px;font-weight:700;cursor:pointer;" +
-        (i === 0 ? "background:#9be07a;color:#0e2a1e" : "background:rgba(255,255,255,.14);color:#fff");
-      k.addEventListener("click", e => { e.stopPropagation(); hide(); a.run(); });
-      acts.append(k);
-    });
-    txt.append(acts);
-  }
   const bar = document.createElement("div");
   bar.style.cssText = "position:absolute;left:0;right:0;bottom:0;height:3px;background:#9be07a;transform-origin:right center";
-  el.append(row, bar);
+  card.append(row, bar);
+  el.append(tab, card);
   document.body.appendChild(el);
   floatEl = el;
 
-  const LIFE = actions.length ? 20000 : 7000;
-  let barAnim = null, timer = 0, closing = false;
-  const hide = () => {
-    if (closing) return;
-    closing = true;
-    clearTimeout(timer);
+  const LIFE = 7000, IDLE = 25000;
+  let barAnim = null, timer = 0, idle = 0, open = false;
+  const dismiss = () => {
+    clearTimeout(timer); clearTimeout(idle);
     if (floatEl === el) floatEl = null;
-    if (anim) {
-      const a = el.animate([{ opacity: level, transform: "none" }, { opacity: 0, transform: "translateY(-16px) scale(.97)" }],
-        { duration: 260, easing: "ease-in", fill: "forwards" });
-      a.onfinish = () => el.remove();
-    } else el.remove();
+    el.style.opacity = "0";
+    setTimeout(() => el.remove(), anim ? 260 : 0);
   };
-  if (anim) {
-    el.animate([{ opacity: 0, transform: "translateY(-28px) scale(.94)" }, { opacity: level, transform: "none" }],
-      { duration: 420, easing: "cubic-bezier(.2,.9,.3,1.25)", fill: "backwards" });
-    ico.animate([{ transform: "rotate(-18deg) scale(.6)" }, { transform: "rotate(10deg) scale(1.15)" }, { transform: "none" }],
-      { duration: 650, delay: 150, easing: "ease-out", fill: "backwards" });
-    barAnim = bar.animate([{ transform: "scaleX(1)" }, { transform: "scaleX(0)" }], { duration: LIFE, easing: "linear", fill: "forwards" });
-    barAnim.onfinish = hide;
-  } else {
-    bar.style.display = "none";
-    timer = setTimeout(hide, LIFE);
-  }
+  // يفتح الكارت لمدة قصيرة وبعدين يرجع يستخبى جنب الشاشة (اللسان يفضل شوية لو حبيت ترجعله)
+  const setOpen = v => {
+    open = v; clearTimeout(timer); clearTimeout(idle);
+    el.style.transform = v ? "none" : CLOSED;
+    if (v) {
+      if (barAnim) barAnim.cancel();
+      if (anim) {
+        barAnim = bar.animate([{ transform: "scaleX(1)" }, { transform: "scaleX(0)" }], { duration: LIFE, easing: "linear", fill: "forwards" });
+        barAnim.onfinish = () => setOpen(false);
+      } else { bar.style.display = "none"; timer = setTimeout(() => setOpen(false), LIFE); }
+    } else idle = setTimeout(dismiss, IDLE);
+  };
+  el.getBoundingClientRect(); // يثبّت الوضع المخفي قبل ما ينزلق
+  setOpen(true);
+  if (anim) ico.animate([{ transform: "rotate(-18deg) scale(.6)" }, { transform: "rotate(10deg) scale(1.15)" }, { transform: "none" }],
+    { duration: 650, delay: 250, easing: "ease-out", fill: "backwards" });
   // الماوس فوق الإشعار: يبقى واضح 100% والعدّاد يقف
-  el.addEventListener("pointerenter", () => { el.style.opacity = "1"; barAnim && barAnim.pause(); clearTimeout(timer); });
+  el.addEventListener("pointerenter", () => { el.style.opacity = "1"; if (open) { barAnim && barAnim.pause(); clearTimeout(timer); } });
   el.addEventListener("pointerleave", () => {
     el.style.opacity = String(level);
-    if (barAnim) barAnim.play(); else if (!closing) timer = setTimeout(hide, 3000);
+    if (open) { if (barAnim) barAnim.play(); else timer = setTimeout(() => setOpen(false), 3000); }
   });
-  el.addEventListener("click", hide);
-  x.addEventListener("click", e => { e.stopPropagation(); hide(); });
-}
-
-/* ---------------- أزرار التذكير التفاعلية ---------------- */
-const canStart = () => typeof S !== "undefined" && !!S && !S.active && !S.rest && typeof startRun === "function";
-function startFocus() {
-  if (!canStart()) return;
-  try { tab = "focus"; } catch (e) {}
-  try { closeSheet(); } catch (e) {}
-  closeModal();
-  startRun();
-}
-function reminderActions() {
-  if (!canStart()) return [];
-  return [
-    { label: "🌱 ابدأ جلسة", run: startFocus },
-    { label: "⏰ بعد 10 دقايق", run: () => {
-      try { localStorage.setItem(SNOOZE_LS, String(Date.now() + 10 * 60000)); } catch (e) {}
-      notifyUser("هفكّرك بعد 10 دقايق (سيب التطبيق مفتوح) ⏰");
-    } }
-  ];
+  tab.addEventListener("click", () => setOpen(!open));
+  card.addEventListener("click", () => setOpen(false));
+  x.addEventListener("click", e => { e.stopPropagation(); dismiss(); });
 }
 
 /* ---------------- إشعارات المتصفح المحلية ---------------- */
 // لو الموقع مفتوح قدامك: بنعرض الإشعار العائم. لو مخفي: إشعار النظام. opts.force = الاتنين (للتجربة).
 async function showLocal(title, body, opts = {}) {
   const granted = "Notification" in window && Notification.permission === "granted";
-  if (!document.hidden) showFloat(title, body, opts.actions);
+  if (!document.hidden) showFloat(title, body);
   if (!granted) { if (document.hidden) notifyUser(title + ": " + body); return; }
   if (!document.hidden && !opts.force) return;
   try {
@@ -394,36 +376,6 @@ function readLocalCfg() { try { return JSON.parse(localStorage.getItem(LS_KEY)) 
 function writeLocalCfg(cfg) { try { localStorage.setItem(LS_KEY, JSON.stringify(cfg)); } catch (e) {} }
 const settingsRef = () => doc(getDb(), "users", currentUser.uid, "settings", "reminders");
 
-/* ---------------- أوفلاين: الإعدادات بتتحفظ على الجهاز وتتزامن لوحدها لما النت يرجع ---------------- */
-const PENDING_LS = "ghabaty-pending-cfg";
-const readPending = () => { try { const p = JSON.parse(localStorage.getItem(PENDING_LS)); return p && p.uid && p.data ? p : null; } catch (e) { return null; } };
-const writePending = p => { try { p ? localStorage.setItem(PENDING_LS, JSON.stringify(p)) : localStorage.removeItem(PENDING_LS); } catch (e) {} };
-const isOffline = () => navigator.onLine === false;
-const withTimeout = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(Object.assign(new Error("timeout"), { code: "timeout" })), ms))]);
-const isNetErr = e => !!e && (["timeout", "unavailable", "offline"].includes(e.code) || /offline|network|unavailable/i.test(String(e.message || "")));
-let flushing = false;
-// بيبعت آخر إعدادات اتحفظت وإحنا أوفلاين. بيرجّع true لو مفيش حاجة معلّقة أو اتبعتت.
-async function flushPending() {
-  const p = readPending();
-  if (!p || !currentUser || p.uid !== currentUser.uid) return true;
-  if (flushing || isOffline()) return false;
-  flushing = true;
-  try {
-    const data = { ...p.data, updatedAt: serverTimestamp() };
-    if (p.delToken) data.botToken = deleteField();
-    await withTimeout(setDoc(settingsRef(), data, { merge: true }), 10000);
-    const now = readPending();
-    if (now && now.at === p.at) writePending(null); // لو اتحفظ تعديل أحدث وإحنا بنبعت، نسيبه
-    notifyUser("✔ إعداداتك اتزامنت مع حسابك");
-    return true;
-  } catch (e) {
-    console.warn("[Notifications] pending sync failed", e);
-    return false;
-  } finally { flushing = false; }
-}
-window.addEventListener("online", () => { notifyUser("🌐 النت رجع"); flushPending(); setTimeout(() => checkLink(), 300); });
-window.addEventListener("offline", () => notifyUser("📴 مفيش نت. كمّل عادي والإعدادات هتتزامن لما النت يرجع."));
-
 function localBody(cfg) {
   let extra = "";
   try {
@@ -434,26 +386,19 @@ function localBody(cfg) {
 }
 
 // منبّه محلي: يشتغل والموقع مفتوح. بيتوقف لو Push مفعّل عشان ميتكررش الإشعار.
-// بنقبل تأخير لحد دقيقتين لأن المتصفح بيبطّأ المؤقتات في التبويب المخفي.
 setInterval(() => {
-  let snooze = 0;
-  try { snooze = +localStorage.getItem(SNOOZE_LS) || 0; } catch (e) {}
-  if (snooze && Date.now() >= snooze) {
-    try { localStorage.removeItem(SNOOZE_LS); } catch (e) {}
-    if (canStart()) showLocal("غابتي 🌳", "خلصت الـ 10 دقايق، يلا بينا 💪", { actions: reminderActions() });
-  }
   const cfg = readLocalCfg();
   if (!cfg.uid || cfg.enabled === false || cfg.pushOn || !("Notification" in window) || Notification.permission !== "granted") return;
+  const times = todayTimes(cfg, cfg.uid);
+  if (!times.length) return;
   const n = nowIn(cfg.tz);
-  const due = todayTimes(cfg, cfg.uid).find(t => {
-    const d = n.minutes - toMin(t);
-    return d >= 0 && d <= 2 && cfg.lastLocal !== n.date + "_" + t;
-  });
-  if (due) {
-    writeLocalCfg({ ...cfg, lastLocal: n.date + "_" + due });
-    showLocal("غابتي 🌳", localBody(cfg), { actions: reminderActions() });
+  const hhmm = fmtMin(n.minutes);
+  const key = n.date + "_" + hhmm;
+  if (times.includes(hhmm) && cfg.lastLocal !== key) {
+    writeLocalCfg({ ...cfg, lastLocal: key });
+    showLocal("غابتي 🌳", localBody(cfg));
   }
-}, 15000);
+}, 20000);
 
 /* ---------------- Firebase Messaging (Push والموقع مقفول) ---------------- */
 async function prepareMessaging() {
@@ -464,7 +409,7 @@ async function prepareMessaging() {
       onMessage(messaging, payload => {
         const title = payload?.notification?.title || payload?.data?.title || "غابتي 🌳";
         const body = payload?.notification?.body || payload?.data?.body || MOTIV[0];
-        showLocal(title, body, { actions: /حققت هدف/.test(body) ? [] : reminderActions() });
+        showLocal(title, body);
       });
     }
   } catch (error) {
@@ -483,7 +428,6 @@ function explainError(error) {
   if (code.includes("failed-service-worker-registration") || code.includes("sw-registration"))
     return "فشل تسجيل sw.js. اتأكد إن الملف جنب index.html والموقع على https.";
   if (code.includes("unsupported-browser")) return "المتصفح ده مش بيدعم Push.";
-  if (code === "unavailable" || code === "timeout" || /client is offline|network/i.test(raw)) return "مفيش اتصال بالنت دلوقتي.";
   if (code.includes("permission-denied") || /Missing or insufficient permissions/i.test(raw))
     return "قواعد Firestore رفضت الحفظ. انشر القواعد الجديدة من firestore-rules.txt.";
   return (code ? "[" + code + "] " : "") + (raw || "حصلت مشكلة.");
@@ -517,90 +461,8 @@ async function enablePush() {
   writeLocalCfg({ ...readLocalCfg(), pushOn: true });
 }
 
-/* ---------------- ربط تيليجرام (شغال حتى لو نافذة الإعدادات مقفولة) ---------------- */
-const CHAT_RE = /^-?\d{5,20}$/;
-function readPend() {
-  try {
-    const p = JSON.parse(localStorage.getItem(PEND_LS));
-    return p && p.code && Date.now() - p.at < 55 * 60000 ? p : null;
-  } catch (e) { return null; }
-}
-const writePend = p => { try { p ? localStorage.setItem(PEND_LS, JSON.stringify(p)) : localStorage.removeItem(PEND_LS); } catch (e) {} };
-function ensurePend(uid) {
-  let p = readPend();
-  if (!p || p.uid !== uid || Date.now() - p.at > 30 * 60000) {
-    p = { code: newLinkCode(), uid, at: Date.now() };
-    writePend(p);
-  }
-  return p;
-}
-const myPend = () => { const p = readPend(); return p && currentUser && p.uid === currentUser.uid && p.started ? p : null; };
-
-let linkTimer = null, linkBusy = false;
-const stopWatching = () => { clearInterval(linkTimer); linkTimer = null; };
-async function finishLink(id) {
-  const ref = settingsRef();
-  const snap = await getDoc(ref);
-  const old = snap.exists() ? snap.data() : {};
-  // حساب جديد: نحط الإعدادات الافتراضية، وإلا التذكيرات مش هتشتغل غير بعد ما يدوس حفظ
-  const defaults = {
-    enabled: true, mode: "random", count: 3, winStart: "09:00", winEnd: "22:00", times: ["08:00", "20:00"],
-    randomMsg: true, goalMin: 120, tz: Intl.DateTimeFormat().resolvedOptions().timeZone || "Africa/Cairo"
-  };
-  const data = { chatId: id };
-  for (const k in defaults) if (old[k] === undefined) data[k] = defaults[k];
-  await setDoc(ref, { ...data, updatedAt: serverTimestamp() }, { merge: true });
-  const { botToken: _t, updatedAt: _u, sent: _s, ...rest } = old;
-  writeLocalCfg({ ...readLocalCfg(), ...rest, ...data, uid: currentUser.uid });
-  writePend(null);
-  stopWatching();
-  window.dispatchEvent(new CustomEvent("ghabaty-linked", { detail: id }));
-  notifyUser("اتربط حسابك بتيليجرام ✔");
-}
-// بنسأل بس والتطبيق قدامك: لو سألنا وإنت لسه في تيليجرام، Cloudflare KV ممكن يفضل فاكر "مفيش" لحوالي دقيقة
-async function checkLink(manual = false) {
-  const p = myPend() || (manual && readPend());
-  if (!WORKER_URL || !p || !currentUser || p.uid !== currentUser.uid || linkBusy) return false;
-  if (!manual && (document.hidden || !document.hasFocus())) return false;
-  linkBusy = true;
-  try {
-    const r = await fetch(WORKER_URL + "/check?token=" + encodeURIComponent(p.code), { cache: "no-store" });
-    const j = await r.json();
-    const id = j && j.chat_id ? String(j.chat_id) : "";
-    if (CHAT_RE.test(id)) { await finishLink(id); return true; }
-  } catch (e) { console.warn("[Notifications] link check failed", e); }
-  finally { linkBusy = false; }
-  return false;
-}
-function watchLink() {
-  stopWatching();
-  if (!myPend()) return;
-  const until = Date.now() + 3 * 60000;
-  linkTimer = setInterval(() => { Date.now() > until || !myPend() ? stopWatching() : checkLink(); }, 1500);
-  checkLink();
-}
-window.addEventListener("focus", () => checkLink());
-document.addEventListener("visibilitychange", () => { if (!document.hidden) setTimeout(checkLink, 150); });
-
-// نسخة محلية من الإعدادات (عشان لو غيّرتها من جهاز تاني المنبّه المحلي يعرف)
-async function syncLocalCfg() {
-  try {
-    const uid = currentUser.uid;
-    // الأول نبعت اللي اتحفظ أوفلاين، وإلا النسخة القديمة اللي على السيرفر هتمسح تعديلاتك المحلية
-    if (!(await flushPending())) return;
-    if (isOffline()) return;
-    const snap = await withTimeout(getDoc(settingsRef()), 8000);
-    if (!snap.exists() || currentUser?.uid !== uid) return;
-    const { botToken: _t, updatedAt: _u, sent: _s, ...data } = snap.data();
-    const local = readLocalCfg();
-    writeLocalCfg({ ...(local.uid === uid ? local : {}), ...data, chatId: data.chatId || "", uid });
-  } catch (e) { console.warn("[Notifications] settings sync failed", e); }
-}
-
 /* ---------------- نافذة الإعدادات ---------------- */
-let modalCleanup = null;
 function closeModal() {
-  if (modalCleanup) { modalCleanup(); modalCleanup = null; }
   document.getElementById("ntfModal")?.remove();
 }
 
@@ -618,40 +480,18 @@ async function openModal() {
   closeModal();
   if (!currentUser) { notifyUser("سجّل الدخول بحساب جوجل أولًا."); return; }
 
-  // النافذة بتظهر فورًا، والإعدادات بتتحمّل جواها
-  const wrap = document.createElement("div");
-  wrap.id = "ntfModal";
-  wrap.dir = "rtl";
-  wrap.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px;font-family:inherit";
-  const loading = document.createElement("div");
-  loading.textContent = "⏳ بحمّل إعداداتك...";
-  loading.style.cssText = "background:#143d2c;color:#fff;border:1px solid #3d7a56;border-radius:18px;padding:18px 24px";
-  wrap.appendChild(loading);
-  wrap.addEventListener("click", e => { if (e.target === wrap) closeModal(); });
-  document.body.appendChild(wrap);
-
   let cfg = readLocalCfg();
-  if (cfg.uid && cfg.uid !== currentUser.uid) cfg = {};
-  let remoteRead = false;
   try {
-    if (isOffline()) throw Object.assign(new Error("offline"), { code: "offline" });
-    const snap = await withTimeout(getDoc(settingsRef()), 6000);
-    remoteRead = true;
-    // chatId والتوكن من الحساب بس، عشان رقم اتلغى بـ /stop ما يرجعش من النسخة المحلية
-    if (snap.exists()) cfg = { ...cfg, chatId: "", botToken: "", ...snap.data() };
+    const snap = await getDoc(settingsRef());
+    if (snap.exists()) cfg = { ...cfg, ...snap.data() };
   } catch (e) { console.warn("[Notifications] settings read failed", e); }
-  // تعديلات اتحفظت أوفلاين ولسه ما اتبعتتش: هي الأحدث
-  const pend = readPending();
-  if (pend && pend.uid === currentUser.uid) cfg = { ...cfg, ...pend.data };
-  if (!wrap.isConnected) return;
-  loading.remove();
 
   const st = {
     mode: cfg.mode === "fixed" ? "fixed" : "random",
     count: Math.min(Math.max(+cfg.count || 3, 1), 5),
     winStart: cfg.winStart || "09:00",
     winEnd: cfg.winEnd || "22:00",
-    times: new Set(Array.isArray(cfg.times) ? cleanTimes(cfg.times) : ["08:00", "20:00"]),
+    times: new Set(Array.isArray(cfg.times) ? cfg.times : ["08:00", "20:00"]),
     randomMsg: cfg.randomMsg !== false,
     goalMin: cfg.goalMin === undefined ? 120 : Math.min(960, Math.max(0, +cfg.goalMin || 0)),
     enabled: cfg.enabled !== false,
@@ -665,10 +505,9 @@ async function openModal() {
     chatId: cfg.chatId ? String(cfg.chatId) : ""
   };
   let initialChat = st.chatId;
-  const initialToken = st.botToken;
   const fl = readFloat();
   // كود ربط سري: البوت بيستخدمه لما المستخدم يدوس Start عشان يربط الحساب تلقائي
-  let linkCode = WORKER_URL ? ensurePend(currentUser.uid).code : (cfg.linkCode || "");
+  let linkCode = WORKER_URL ? newLinkCode() : (cfg.linkCode || "");
   const fresh = !WORKER_URL && BOT_USERNAME && !linkCode;
   if (fresh) linkCode = newLinkCode();
   const botHref = () => "https://t.me/" + BOT_USERNAME + (linkCode ? "?start=" + linkCode : "");
@@ -681,6 +520,10 @@ async function openModal() {
     });
   }
 
+  const wrap = document.createElement("div");
+  wrap.id = "ntfModal";
+  wrap.dir = "rtl";
+  wrap.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px;font-family:inherit";
   const box = document.createElement("div");
   box.style.cssText = "background:#143d2c;color:#fff;border:1px solid #3d7a56;border-radius:18px;padding:18px;width:100%;max-width:420px;max-height:92vh;overflow:auto;display:flex;flex-direction:column;gap:10px";
   const field = "width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid #3d7a56;background:#0e2a1e;color:#fff;font:inherit";
@@ -766,10 +609,6 @@ async function openModal() {
 
     <hr style="width:100%;border:0;border-top:1px solid #3d7a56">
     <div style="font-weight:700">✈️ تذكيرات تيليجرام</div>
-    <div style="display:flex;gap:8px;align-items:center">
-      <span id="ntfLinkState" role="status" style="flex:1"></span>
-      <button id="ntfUnlink" style="${btn};padding:8px 12px;background:transparent;color:#fff;border:1px solid #3d7a56">فك الربط</button>
-    </div>
     ${BOT_USERNAME ? `
     <a id="ntfBot" href="${botHref()}" target="_blank" rel="noopener" style="${btn};background:#2f6b4a;color:#fff;text-align:center;text-decoration:none;display:block">🤖 افتح البوت واضغط Start</a>
     <small style="opacity:.85">دوس Start في البوت وارجع هنا، حسابك هيتربط لوحده. وتقدر كمان تنسخ الرقم من البوت وتلصقه تحت.</small>
@@ -795,6 +634,8 @@ async function openModal() {
     <button id="ntfTest" style="${btn};background:#2f6b4a;color:#fff">🧪 جرّب إشعار دلوقتي</button>
     <button id="ntfClose" style="${btn};background:transparent;color:#fff;border:1px solid #3d7a56">إغلاق</button>`;
   wrap.appendChild(box);
+  wrap.addEventListener("click", e => { if (e.target === wrap) closeModal(); });
+  document.body.appendChild(wrap);
   if (fl.anim && !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) {
     wrap.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, fill: "backwards" });
     box.animate([{ opacity: 0, transform: "translateY(18px) scale(.97)" }, { opacity: 1, transform: "none" }],
@@ -841,28 +682,6 @@ async function openModal() {
   }
   $("#ntfMsg").value = cfg.message || "";
   render();
-  function linkState() {
-    const waiting = !st.chatId && !!myPend();
-    $("#ntfLinkState").textContent = st.chatId ? "✅ تيليجرام مربوط" : waiting ? "⏳ مستني تدوس Start في البوت..." : "⚪ تيليجرام مش مربوط";
-    $("#ntfUnlink").style.display = st.chatId ? "" : "none";
-  }
-  linkState();
-  $("#ntfUnlink").onclick = () => {
-    st.chatId = ""; $("#ntfChat").value = ""; linkState();
-    notifyUser("دوس «حفظ» عشان فك الربط يتأكد.");
-  };
-  const onLinked = e => {
-    window.removeEventListener("ghabaty-linked", onLinked);
-    if (!box.isConnected) return;
-    st.chatId = initialChat = e.detail;
-    $("#ntfChat").value = e.detail;
-    linkState();
-  };
-  window.addEventListener("ghabaty-linked", onLinked);
-  modalCleanup = () => window.removeEventListener("ghabaty-linked", onLinked);
-  if (!remoteRead) notifyUser(isOffline()
-    ? "📴 مفيش نت: ده آخر إعدادات محفوظة على جهازك، وأي تعديل هيتزامن لما النت يرجع."
-    : "مقدرناش نقرا إعداداتك من الحساب، فاتعرضت آخر نسخة على جهازك. اتأكد من النت.");
 
   $("#mRandom").onclick = () => { st.mode = "random"; render(); };
   $("#mFixed").onclick = () => { st.mode = "fixed"; render(); };
@@ -900,7 +719,7 @@ async function openModal() {
     return r.json();
   };
   const needTok = () => {
-    if (!TOK_RE.test(st.botToken)) { tgMsg("التجربة من هنا محتاجة توكن بوتك. لو بتستخدم بوت غابتي ابعتله /hadith في تيليجرام."); return true; }
+    if (!TOK_RE.test(st.botToken)) { tgMsg("اكتب توكن البوت الأول (من @BotFather)."); return true; }
     return false;
   };
   const needChat = () => {
@@ -961,34 +780,60 @@ async function openModal() {
     const v = $("#customTime").value;
     if (v) { st.times.add(v); $("#customTime").value = ""; render(); }
   };
-  $("#ntfChat").oninput = e => { st.chatId = toLatinDigits(e.target.value).trim(); linkState(); };
+  $("#ntfChat").oninput = e => { st.chatId = toLatinDigits(e.target.value).trim(); };
   $("#ntfClose").onclick = closeModal;
   $("#ntfTest").onclick = async () => {
     if (!("Notification" in window)) { notifyUser("المتصفح لا يدعم إشعارات الويب."); return; }
     if (Notification.permission !== "granted") await Notification.requestPermission();
     if (Notification.permission !== "granted") { notifyUser("إذن الإشعارات مرفوض. فعّله من إعدادات الموقع."); return; }
-    await showLocal("غابتي 🌳", localBody({ ...readLocalCfg(), randomMsg: true }), { force: true, actions: reminderActions() });
+    await showLocal("غابتي 🌳", localBody({ ...readLocalCfg(), randomMsg: true }), { force: true });
+  };
+  /* ربط فوري عن طريق الـ Worker: بنسأله كل 3 ثواني (لحد 3 دقايق) هل الكود اتربط */
+  let pollT = null, polls = 0, busy = false;
+  const workerCheck = async () => {
+    const r = await fetch(WORKER_URL + "/check?token=" + encodeURIComponent(linkCode), { cache: "no-store", signal: AbortSignal.timeout(6000) });
+    const j = await r.json();
+    return j && j.chat_id ? String(j.chat_id) : "";
+  };
+  const onLinked = async id => {
+    st.chatId = initialChat = id;
+    $("#ntfChat").value = id;
+    notifyUser("اتربط حسابك بتيليجرام ✔");
+    await $("#ntfSave").onclick({ currentTarget: $("#ntfSave") }); // يحفظ الإعدادات على طول
+  };
+  const tryLink = async () => {
+    if (!document.getElementById("ntfModal") || busy) return false;
+    busy = true;
+    try { const id = await workerCheck(); if (id) { await onLinked(id); return true; } }
+    catch (e) { /* الشبكة وحشة: هنحاول تاني */ }
+    finally { busy = false; }
+    return false;
+  };
+  const stopPoll = () => { clearInterval(pollT); pollT = null; if (pollFn === tryLink) pollFn = null; };
+  const startPoll = () => {
+    stopPoll(); polls = 0; pollFn = tryLink;
+    // أول 30 ثانية كل ثانية ونص، وبعدها كل 3 ثواني (لحد ~3 دقايق)
+    const tick = async () => {
+      if (!document.getElementById("ntfModal") || ++polls > 70 || await tryLink()) return stopPoll();
+      if (pollT !== null) pollT = setTimeout(tick, polls < 20 ? 1500 : 3000);
+    };
+    pollT = setTimeout(tick, 800);
   };
   const botLink = $("#ntfBot");
-  if (botLink && WORKER_URL) botLink.addEventListener("click", () => {
-    // نجدّد الوقت عشان الكود ما ينتهيش، ونبدأ المتابعة
-    writePend({ code: linkCode, uid: currentUser.uid, at: Date.now(), started: Date.now() });
-    // رابط جديد = ربط جديد: لازم نسمع النتيجة تاني
-    window.addEventListener("ghabaty-linked", onLinked);
-    linkState();
-    watchLink();
-  });
+  if (botLink && WORKER_URL) botLink.addEventListener("click", startPoll);
 
   const chk = $("#ntfCheck");
   if (chk) chk.onclick = async () => {
     try {
-      if (WORKER_URL && await checkLink(true)) return;
+      if (WORKER_URL) {
+        const id = await workerCheck().catch(() => "");
+        if (id) { await onLinked(id); return; }
+      }
       const snap = await getDoc(settingsRef());
       const c = snap.exists() ? snap.data().chatId : "";
       if (c) {
         st.chatId = initialChat = String(c);
         $("#ntfChat").value = st.chatId;
-        linkState();
         notifyUser("اتربط حسابك بتيليجرام ✔");
       } else notifyUser("لسه ما اتربطش. دوس Start في البوت وجرّب بعد كام دقيقة.");
     } catch (e) { notifyUser(explainError(e)); }
@@ -1017,26 +862,11 @@ async function openModal() {
       // ما نمسحش رقم اتربط تلقائي من البوت وإحنا فاتحين النافذة، إلا لو المستخدم مسحه بإيده
       if (st.chatId || initialChat) data.chatId = st.chatId;
       if (st.botToken && !TOK_RE.test(st.botToken)) { notifyUser("توكن البوت شكله غلط. اتأكد إنك نسخته كامل من @BotFather."); b.disabled = false; return; }
-      // ما نمسحش التوكن المحفوظ لو مقدرناش نقراه أصلًا
-      if (st.botToken) data.botToken = st.botToken;
-      else if (remoteRead) data.botToken = deleteField();
-      const { botToken: _t, updatedAt: _u, ...plain } = data; // التوكن ما بيتخزنش في المتصفح، بس في حسابك
-      let saved = false;
-      if (!isOffline()) {
-        try { await withTimeout(setDoc(settingsRef(), data, { merge: true }), 8000); saved = true; }
-        catch (e) { if (!isNetErr(e)) throw e; }
-      }
-      writeLocalCfg({ ...readLocalCfg(), ...plain, uid: currentUser.uid });
-      if (saved) {
-        writePending(null);
-        notifyUser("اتحفظت الإعدادات ✔");
-      } else {
-        // مفيش نت: الإعدادات اتحفظت على الجهاز وهتتبعت لوحدها أول ما النت يرجع
-        writePending({ uid: currentUser.uid, data: plain, delToken: !st.botToken && remoteRead, at: Date.now() });
-        notifyUser(st.botToken !== initialToken
-          ? "📴 مفيش نت: الإعدادات اتحفظت على جهازك. توكن البوت محتاج نت، احفظه تاني بعد ما النت يرجع."
-          : "📴 مفيش نت: الإعدادات اتحفظت على جهازك وهتتزامن أول ما النت يرجع.");
-      }
+      data.botToken = st.botToken || deleteField();
+      await setDoc(settingsRef(), data, { merge: true });
+      const { botToken: _t, ...localData } = data; // التوكن ما بيتخزنش في المتصفح، بس في حسابك
+      writeLocalCfg({ ...readLocalCfg(), ...localData, updatedAt: undefined, uid: currentUser.uid });
+      notifyUser("اتحفظت الإعدادات ✔");
       closeModal();
     } catch (e) {
       console.error("[Notifications] save failed", e);
@@ -1104,10 +934,7 @@ function maybeHadith() {
 
 onAuthStateChanged(auth, user => {
   currentUser = user || null;
-  if (currentUser) {
-    syncLocalCfg().then(() => setTimeout(maybeHadith, 2500));
-    watchLink(); // لو فيه ربط مستني من قبل ما الصفحة تتقفل
-  } else stopWatching();
+  if (currentUser) setTimeout(maybeHadith, 3500);
   if (!currentUser) {
     document.getElementById("openNtfSettings")?.remove();
     closeModal();
@@ -1115,41 +942,3 @@ onAuthStateChanged(auth, user => {
 });
 
 new MutationObserver(addButton).observe(document.documentElement, { childList: true, subtree: true });
-
-// كارت «ابدأ جلسة»: بيستنى التطبيق يخلّص تحميل (لحد 10 ثواني) بدل ما يجرّب مرة واحدة
-function goFocus() {
-  let tries = 0;
-  const t = setInterval(() => {
-    if (canStart()) {
-      clearInterval(t);
-      showFloat("غابتي 🌳", "جاهز؟ ابدأ جلستك دلوقتي.", [{ label: "🌱 ابدأ جلسة", run: startFocus }]);
-    } else if (++tries > 20) clearInterval(t);
-  }, 500);
-}
-// فتح التطبيق من زرار «ابدأ جلسة» في تيليجرام أو الإشعار (?go=focus)
-(function handleGo() {
-  const u = new URL(location.href);
-  if (u.searchParams.get("go") !== "focus") return;
-  u.searchParams.delete("go");
-  history.replaceState(null, "", u);
-  goFocus();
-})();
-
-/* ---------------- Service Worker: أوفلاين + رسائل من الـ Push ---------------- */
-// التسجيل هنا كمان (لو متسجّل قبل كده مفيش أي ضرر) عشان الأوفلاين يشتغل حتى لو index.html ما سجّلوش
-if ("serviceWorker" in navigator) {
-  const reg = () => navigator.serviceWorker.register("./sw.js").catch(e => console.warn("[SW] register failed", e));
-  document.readyState === "complete" ? reg() : window.addEventListener("load", reg, { once: true });
-  navigator.serviceWorker.addEventListener("message", e => {
-    const m = e.data || {};
-    if (m.type === "ghabaty-push") {
-      // Push وصل والتطبيق مفتوح قدامك: نعرضه في الإشعار العائم
-      showLocal(m.title || "غابتي 🌳", m.body || "", { actions: /حققت هدف/.test(m.body || "") ? [] : reminderActions() });
-    } else if (m.type === "ghabaty-go") {
-      goFocus();
-    } else if (m.type === "ghabaty-updated") {
-      if (typeof S !== "undefined" && S && S.active) notifyUser("🔄 في نسخة جديدة هتتفعّل بعد ما تخلّص الجلسة وتفتح التطبيق تاني.");
-      else showFloat("🔄 في نسخة جديدة", "حدّث الصفحة عشان تاخد آخر تحديث.", [{ label: "🔄 حدّث دلوقتي", run: () => location.reload() }]);
-    }
-  });
-}
