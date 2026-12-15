@@ -594,6 +594,7 @@ function refreshControls() {
   if (n && n.textContent !== note) n.textContent = note;
 }
 function refreshModal() {
+  syncHeaderBtn();
   const box = document.getElementById("miniModalBox");
   if (box) fillModal(box);
 }
@@ -674,5 +675,24 @@ function addButton() {
   if (closeButton) accountBox.insertBefore(b, closeButton);
   else accountBox.appendChild(b);
 }
-new MutationObserver(addButton).observe(document.documentElement, { childList: true, subtree: true });
+/* ---------------- زرار 🪟 في الشاشة الرئيسية (الهيدر جنب الحساب) ---------------- */
+// بيفتح نفس قايمة «غابتي المصغّرة» (فتح/إغلاق + الشكل + درجة الظهور) وبيبان له إطار أخضر لما النافذة تكون مفتوحة
+function syncHeaderBtn() {
+  const b = document.getElementById("miniBtn");
+  if (b) b.style.boxShadow = isOpen() ? "0 0 0 2px #9be07a" : "";
+}
+function addHeaderButton() {
+  const acct = document.getElementById("acctBtn");
+  if (!acct || document.getElementById("miniBtn")) return;
+  const b = acct.cloneNode(false); // نفس شكل زرار الحساب
+  b.id = "miniBtn";
+  b.removeAttribute("data-act");
+  b.textContent = "🪟";
+  b.setAttribute("aria-label", "غابتي المصغّرة");
+  b.addEventListener("click", openModal);
+  acct.parentNode.insertBefore(b, acct);
+  syncHeaderBtn();
+}
+new MutationObserver(() => { addButton(); addHeaderButton(); }).observe(document.documentElement, { childList: true, subtree: true });
 addButton();
+addHeaderButton();
