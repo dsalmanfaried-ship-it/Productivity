@@ -117,6 +117,12 @@
   .cust{background:rgba(155,224,122,.06)}
   .cust .forestic{flex:0 0 auto;width:30px;height:30px;border-radius:10px;border:1px solid rgba(155,224,122,.3);
     background:rgba(155,224,122,.10);color:#c9f3a8;display:grid;place-items:center;font-size:13px;margin-top:1px}
+  .srow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:16px 0 0;padding:13px 14px;
+    border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.04);font-size:12.5px;color:var(--dim);font-weight:700}
+  .srow input{appearance:none;width:44px;height:26px;border-radius:999px;background:rgba(255,255,255,.16);position:relative;transition:.2s;flex:0 0 auto}
+  .srow input:checked{background:rgba(155,224,122,.55)}
+  .srow input::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:20px;height:20px;border-radius:50%;background:#f4f1e4;transition:.2s}
+  .srow input:checked::after{inset-inline-start:21px;background:#12351f}
   .bktoggle{display:block;width:100%;margin:16px 0 0;padding:13px 14px;border-radius:16px;border:1px dashed var(--line);background:rgba(255,255,255,.04);color:var(--dim);font-family:var(--f);font-size:12px;font-weight:700}
   .viewtitle{display:flex;flex-direction:column;align-items:flex-start;gap:1px;margin:16px 2px 6px}
   .viewtitle h2{font-size:19px}
@@ -525,6 +531,7 @@ body.is-offline .rampill{opacity:.55}
   <div class="viewtitle"><h2>التقدّم</h2></div>
   <div class="statgrid" id="stats"></div>
   <div class="pcard" id="prog"></div>
+  <label class="srow"><span>صوت قصير بعد ما تخلّص مهمة</span><input type="checkbox" id="sndToggle" checked></label>
   <button class="bktoggle" id="bkToggle">نسخة احتياطية — لو غيّرت الموبايل أو مسحت بيانات المتصفح</button>
   <div class="pcard" id="backupCard" style="margin-top:10px;display:none">
     <div style="font-size:15px;font-weight:700;margin-bottom:6px">النسخة الاحتياطية</div>
@@ -947,6 +954,20 @@ const DATA = [
 </script>
 <script>
 const KEY="salman-tracker-v5";
+var VERSES=[]; var _verseAudio=null, _lastVerse=-1;
+function verseTick(){
+  try{
+    if(S.sound===false) return;
+    if(typeof document.visibilityState==="string" && document.visibilityState!=="visible") return;
+    if(!VERSES.length) return;
+    var i=Math.floor(Math.random()*VERSES.length);
+    if(VERSES.length>1 && i===_lastVerse) i=(i+1)%VERSES.length;
+    _lastVerse=i;
+    if(!_verseAudio){ _verseAudio=new Audio(); _verseAudio.volume=0.55; }
+    _verseAudio.pause(); _verseAudio.currentTime=0; _verseAudio.src=VERSES[i];
+    var pr=_verseAudio.play(); if(pr&&pr.catch) pr.catch(function(){});
+  }catch(e){}
+}
 function customFor(secId,blkName){ return (S.custom||[]).filter(function(c){return c.sec===secId&&c.blk===blkName;}); }
 function forestGo(name,min){
   var m=min||25, txt='«'+name+'» — '+m+' دقيقة';
@@ -1173,7 +1194,7 @@ DATA.forEach(sec=>{
           row.classList.remove("pop"); void row.offsetWidth; row.classList.add("pop");
           if(on)sparks(bx,sec.color);
           row.classList.toggle("on",on); row.dataset.done=on?"1":"0";
-          if(on){toast("عاش! واحدة خلصت ✨");if(typeof markStreak==="function")markStreak();}
+          if(on){toast("عاش! واحدة خلصت ✨");if(typeof markStreak==="function")markStreak();verseTick();}
           paint(); checkSection(sec); renderToday(); renderProgress();
         });
         body.appendChild(row); rowIndex[id]=row;
@@ -1196,7 +1217,7 @@ DATA.forEach(sec=>{
       row.appendChild(bx); row.appendChild(b); row.appendChild(fi);
       row.addEventListener("click",(ev)=>{ ripple(row,ev.offsetX,ev.offsetY);
         const on=!S.done[id]; S.done[id]=on; save(); row.classList.toggle("on",on);
-        if(on)sparks(bx,sec.color); paint(); renderToday(); if(window.renderLate)renderLate();
+        if(on){ sparks(bx,sec.color); verseTick(); } paint(); renderToday(); if(window.renderLate)renderLate();
       });
       body.appendChild(row); rowIndex[id]=row;
       leaves.push({id:id,kind:"check",el:row,sec:sec.id,title:c.t,dl:c.dl||"",weekly:null});
@@ -2039,6 +2060,8 @@ if(b&&c){b.onclick=function(){c.style.display=(c.style.display==='none')?'':'non
   window.openEditTask=openEdit;
   forestBtn.onclick=function(){ forestGo((tText.value||'مهمة').trim(), cur.min); };
 
+  var snd=document.getElementById('sndToggle');
+  if(snd){ snd.checked = (S.sound!==false); snd.onchange=function(){ S.sound=!!snd.checked; save(); }; }
   try{ renderInbox(); }catch(e){}
   var rec=null, SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   micBtn.onclick=function(){
