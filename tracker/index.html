@@ -71,6 +71,7 @@
   .view{padding:0 13px;display:none;animation:vin .32s cubic-bezier(.2,.8,.2,1)}
   .view.active{display:block}
   @keyframes vin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  .bktoggle{display:block;width:100%;margin:16px 0 0;padding:13px 14px;border-radius:16px;border:1px dashed var(--line);background:rgba(255,255,255,.04);color:var(--dim);font-family:var(--f);font-size:12px;font-weight:700}
   .viewtitle{display:flex;flex-direction:column;align-items:flex-start;gap:1px;margin:16px 2px 6px}
   .viewtitle h2{font-size:19px}
   .viewtitle span{font-size:11.5px;color:var(--dim2);line-height:1.5}
@@ -305,8 +306,6 @@
   .jump button{flex:0 0 auto;display:flex;align-items:center;gap:7px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.06);color:#f4f1e4;border-radius:999px;padding:10px 13px;font:800 12.5px/1 Cairo,sans-serif;cursor:pointer}
   .jump button:active{transform:scale(.94)}
   .jump button .d{width:9px;height:9px;border-radius:999px}
-  .upd{font-size:10.5px;color:#8fa9a0;padding:10px 15px 4px;display:flex;flex-wrap:wrap;gap:5px;align-items:center;line-height:1.6}
-  .upd b{color:#bfe8a4;font-weight:800}
   .st{font-size:10px;font-weight:800;padding:2px 9px;border-radius:999px;margin-inline-start:7px;white-space:nowrap}
   .st.behind{background:rgba(255,140,120,.18);color:#ffb6b0}
   .st.ok{background:rgba(155,224,122,.16);color:#c9f3a8}
@@ -321,7 +320,6 @@
   .mstep .n{flex:0 0 auto;width:24px;height:24px;border-radius:999px;background:rgba(155,224,122,.16);color:#c9f3a8;display:grid;place-items:center;font-weight:800;font-size:12px}
   .mclose{margin-top:16px;width:100%;border:0;border-radius:16px;padding:15px;font:800 15px/1 Cairo,sans-serif;color:#12351f;background:var(--lime);cursor:pointer}
   .warn{margin-top:12px;font-size:12px;line-height:1.85;color:#ffd9a8;background:rgba(255,180,80,.10);border:1px solid rgba(255,180,80,.25);border-radius:14px;padding:11px 13px}
-  .prognote{font-size:11.5px;line-height:1.8;color:#9db3a8;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:11px 13px;margin:2px 0 14px}
 
 /* ============ v7: polish pass ============ */
 :root{
@@ -466,16 +464,16 @@ body.is-offline .rampill{opacity:.55}
 </main>
 
 <main class="view" id="view-schedule">
-  <div class="viewtitle"><h2>الجدول</h2><span>مرتّب بالتاريخ من ساعة الجهاز</span></div>
+  <div class="viewtitle"><h2>الجدول</h2></div>
   <div id="sched"></div>
 </main>
 
 <main class="view" id="view-progress">
-  <div class="viewtitle"><h2>التقدّم</h2><span>نسبة كل مادة واللي خلصته</span></div>
-  <div class="prognote" id="progNote">البيانات دي محفوظة جوه الملف نفسه، فبتشتغل من غير إنترنت ومن غير تسجيل دخول. التاريخ اللي جنب كل بلوك في «المهام» هو آخر مرة اتقرت فيها المنصة فعليًا.</div>
+  <div class="viewtitle"><h2>التقدّم</h2></div>
   <div class="statgrid" id="stats"></div>
   <div class="pcard" id="prog"></div>
-  <div class="pcard" id="backupCard" style="margin-top:14px">
+  <button class="bktoggle" id="bkToggle">نسخة احتياطية — لو غيّرت الموبايل أو مسحت بيانات المتصفح</button>
+  <div class="pcard" id="backupCard" style="margin-top:10px;display:none">
     <div style="font-size:15px;font-weight:700;margin-bottom:6px">النسخة الاحتياطية</div>
     <div style="font-size:12px;color:var(--dim);line-height:1.8;margin-bottom:10px">كل علاماتك في نص واحد. انسخه واحفظه في مكان آمن — لو غيّرت الموبايل أو مسحت بيانات المتصفح، الصقه تحت واضغط استرجاع وكل حاجة ترجع.</div>
     <textarea id="bkOut" readonly dir="ltr" rows="3" style="width:100%;box-sizing:border-box;background:rgba(0,0,0,.28);color:#e9e6d9;border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:10px;font-family:ui-monospace,monospace;font-size:11px;line-height:1.6;margin-bottom:8px"></textarea>
@@ -492,17 +490,15 @@ body.is-offline .rampill{opacity:.55}
 </main>
 
 <main class="view" id="view-subjects">
-  <div class="viewtitle"><h2>المواد</h2><span>اضغط على مادة تروح لمهامها</span></div>
+  <div class="viewtitle"><h2>المواد</h2></div>
   <div id="subs"></div>
   <footer>
-    العلامات والطي بيتحفظوا على الجهاز ده لوحده · وبيشتغل من غير نت<br>
-    «فات موعده» بتتحسب من ساعة الموبايل · والجلسات الأسبوعية بتتجدّد لوحدها<br>
     <button class="reset" id="reset">مسح كل العلامات</button>
   </footer>
 </main>
 
 <main class="view" id="view-late">
-  <div class="viewtitle"><h2>المتراكم عليا</h2><span>كل حاجة فات موعدها ولسه م علّمتش عليها</span></div>
+  <div class="viewtitle"><h2>المتراكم عليا</h2></div>
   <div id="lateWrap"></div>
 </main>
 
@@ -697,8 +693,7 @@ const DATA = [
       {t:"حل كتاب مندليف — الأبواب الخمسة", ch:"جوه الاشتراك"},
       {t:"تيم دعم علمي للرد على الأسئلة", ch:"جوه الاشتراك"},
       {t:"تدريبات ومتابعة طول السنة", ch:"من غير تجديد شهري"},
-      {t:"مش شامل المراجعة النهائية", ch:"الموقع بيقولها صريح", badge:"lock"},
-      {t:"ترتيب المحاضرات والامتحانات والمراجعات", ch:"مش ظاهر على الصفحة العامة — محتاج حساب"}
+      {t:"مش شامل المراجعة النهائية", ch:"الموقع بيقولها صريح", badge:"lock"}
     ]}
   ]},
   { name:"عبدالله الحبشي — معسكر عالرابع", meta:"اختياري", upd:"٣١ ديسمبر · آخر قراءة من حسابه على المنصة", optional:true,
@@ -1006,12 +1001,6 @@ DATA.forEach(sec=>{
       S.closed[blk.name]=!opening; save(); });
     box.appendChild(head);
     const body=document.createElement("div"); body.className="pbody";
-
-    if(blk.upd){
-      const u=document.createElement("div"); u.className="upd";
-      u.innerHTML='<b>آخر قراءة:</b><span></span>';
-      $("span",u).textContent=blk.upd; body.appendChild(u);
-    }
 
     if(blk.facts&&blk.facts.length){
       const f=document.createElement("div"); f.className="facts";
@@ -1733,7 +1722,7 @@ showView(S.view||"missions");
     if(!host) return;
     var el=document.getElementById('chalStats');
     if(!el){ el=document.createElement('div'); el.id='chalStats'; el.className='pcard'; el.style.marginTop='11px'; var sg=host.querySelector('.statgrid'); host.insertBefore(el, sg? sg.nextSibling : null); }
-    el.innerHTML='<div style="font-size:11.5px;color:var(--dim);margin-bottom:8px">تحدي النهاردة — قطعة · ترجمة · إيسي · مقالي بالتبادل</div>'+
+    el.innerHTML=
       '<div style="display:flex;gap:16px;font-size:12.5px;color:var(--txt);flex-wrap:wrap">'+
       '<span>خلصت <b>'+arNum(tt.done)+'</b></span><span>فوّتت <b>'+arNum(tt.missed)+'</b></span><span>السلسلة <b>'+arNum(st)+'</b></span><span>النهاردة <b>'+ty.k+'</b></span></div>';
   }
@@ -1762,7 +1751,7 @@ showView(S.view||"missions");
     }
     var wrap=document.getElementById('lateWrap');
     if(!wrap) return;
-    if(!list.length){ wrap.innerHTML='<div class="tnone">مفيش حاجة فات موعدها ولسه مفتوحة. اللي مالوش تاريخ مبيتحسبش هنا.</div>'; return; }
+    if(!list.length){ wrap.innerHTML='<div class="tnone">مفيش حاجة فات موعدها ولسه مفتوحة.</div>'; return; }
     var html='<div class="latehead"><b>'+arNum(list.length)+'</b><span>بند فات موعده</span><div class="line"></div></div>';
     [{k:'أقدم من أسبوعين',t:function(d){return d>14;}},{k:'الأسبوع اللي فات',t:function(d){return d>7&&d<=14;}},{k:'الأسبوع ده',t:function(d){return d<=7;}}].forEach(function(g){
       var part=list.filter(function(x){ return g.t(x.days); });
@@ -1792,5 +1781,9 @@ showView(S.view||"missions");
     if(e.target&&e.target.closest&&e.target.closest('.item,.mb,.nextcard .bigtick')) setTimeout(render,120);
   },{passive:true});
 })();
+</script>
+<script>
+(function(){var b=document.getElementById('bkToggle'),c=document.getElementById('backupCard');
+if(b&&c){b.onclick=function(){c.style.display=(c.style.display==='none')?'':'none';};}})();
 </script>
 </body></html>
