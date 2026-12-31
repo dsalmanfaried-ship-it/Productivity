@@ -5,7 +5,7 @@
   "gym": {},
   "log": [],
   "tgOffset": 0,
-  "updatedAt": "2026-12-31T15:16:11.094Z",
+  "updatedAt": "2026-12-31T20:47:59.157Z",
   "date": "2026-12-31",
   "nudges": {
     "date": "2026-12-31",
@@ -19,8 +19,8 @@
   },
   "nudge": {
     "date": "2026-12-31",
-    "sent": false,
+    "sent": true,
     "off": 31,
-    "lastI": -1
+    "lastI": 0
   }
 }

@@ -1,12 +1,34 @@
 {
-  "ranAt": "2026-12-31T20:03:21.691Z",
-  "users": 7,
-  "states": 7,
-  "sent": 0,
-  "guardian": 0,
-  "commands": [],
+  "ranAt": "2026-12-31T20:47:54.078Z",
+  "updates": 0,
+  "commands": [
+    "nudge"
+  ],
   "errors": [
+    "getChat: Bad Request: chat not found",
     "getUpdates: Conflict: can't use getUpdates method while webhook is active; use deleteWebhook to delete the webhook first"
   ],
-  "eod": 0
+  "total": 139,
+  "ticked": 0,
+  "bot": "Bulfadlbot",
+  "botOk": true,
+  "webhook": "https://bulfadl-bot.dsalmanfaried.workers.dev/?k=85642502-aee8-4f2d-9746-e09b56da11b0",
+  "pending": 0,
+  "webhookError": "",
+  "chatReachable": false,
+  "now": {
+    "date": "2026-12-31",
+    "minutes": 1367
+  },
+  "nudgeDebug": {
+    "tok": true,
+    "stored": {
+      "date": "2026-12-31",
+      "sent": true,
+      "off": 31,
+      "lastI": 0
+    },
+    "at": 1231
+  },
+  "users": 7
 }
