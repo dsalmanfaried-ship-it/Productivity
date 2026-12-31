@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-31T20:56:49.961Z",
+  "ranAt": "2026-12-31T20:58:19.499Z",
   "updates": 0,
   "commands": [],
   "errors": [
@@ -14,29 +14,9 @@
   "pending": 0,
   "webhookError": "",
   "chatReachable": false,
-  "guardTest": [
-    {
-      "id": "1303583632",
-      "ok": true,
-      "messageId": 98,
-      "error": ""
-    },
-    {
-      "id": "1960780860",
-      "ok": false,
-      "messageId": null,
-      "error": "Bad Request: chat not found"
-    },
-    {
-      "id": "5667771967",
-      "ok": false,
-      "messageId": null,
-      "error": "Bad Request: chat not found"
-    }
-  ],
   "now": {
     "date": "2026-12-31",
-    "minutes": 1376
+    "minutes": 1378
   },
   "nudgeDebug": {
     "tok": true,
