@@ -3928,7 +3928,7 @@ function _fbLoad() {
         case 1:
           b = 'https://www.gstatic.com/firebasejs/' + FBV + '/';
           _context8.n = 2;
-          return Promise.race([Promise.reject(new Error('legacy-nowebmodules')), new Promise(function (_, rj) {
+          return Promise.race([Promise.all([import(b + 'firebase-app.js'), import(b + 'firebase-auth.js'), import(b + 'firebase-firestore.js')]), new Promise(function (_, rj) {
             return setTimeout(function () {
               return rj(new Error('load-timeout'));
             }, 20000);
