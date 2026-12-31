@@ -1,0 +1,64 @@
+name: Tracker daily summary
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "ابعت الملخص دلوقتي مهما كان الوقت"
+        type: boolean
+        default: false
+      dry:
+        description: "اطبع الرسالة من غير ما تبعتها"
+        type: boolean
+        default: false
+      selftest:
+        description: "اتأكد إن توكن البوت شغال من غير ما تبعت لحد"
+        type: boolean
+        default: false
+      probe_chat:
+        description: "شات تجربة (ID) — getChat + رسالة تجربة، وبعدها يقف"
+        type: string
+        default: ""
+      probe_text:
+        description: "نص رسالة التجربة"
+        type: string
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tracker-stats
+  cancel-in-progress: false
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-save firebase-admin@12
+      - run: node tracker/send-stats.mjs
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          FORCE: ${{ inputs.force }}
+          DRY: ${{ inputs.dry }}
+          SELFTEST: ${{ inputs.selftest }}
+          PROBE_CHAT: ${{ inputs.probe_chat }}
+          PROBE_TEXT: ${{ inputs.probe_text }}
+      - name: انشر حالة التشغيل
+        if: always()
+        run: |
+          if [ -f tracker/status.json ]; then
+            git config user.name "tracker-bot"
+            git config user.email "tracker-bot@users.noreply.github.com"
+            git add tracker/status.json
+            git commit -m "status: $(date -u +%FT%TZ)" || true
+            git push || true
+          fi
