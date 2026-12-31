@@ -926,6 +926,8 @@ function applyPatch(){
 var __patchAdded=applyPatch();
 const app=document.getElementById("app");
 const leaves=[]; const secStat={}; const rowIndex={};
+/* دقايق كل بند في الخطة — عشان الرسالة تتكلم بالساعات زي غابتي */
+var MINMAP=(function(){ var m={}; try{ (window.__DATA||[]).forEach(function(sec){ (sec.blocks||[]).forEach(function(b){ (b.groups||[]).forEach(function(g){ (g.items||[]).forEach(function(it){ if(!it||!it.t) return; m[sec.id+'|'+b.name+'|'+g.label+'|'+it.t]=it.min||25; }); }); }); }); }catch(e){} return m; })();
 const $=(s,r=document)=>r.querySelector(s);
 const DAY=["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
 const ICON={
@@ -2298,7 +2300,7 @@ if(b&&c){b.onclick=function(){c.style.display=(c.style.display==='none')?'':'non
         var due=false;
         if(l.dl && parseISO(l.dl).getTime()===t0.getTime()) due=true;
         else if(l.weekly){ var nx=nextWeekly(l.weekly); if(nx && iso(nx)===iso(t0)) due=true; }
-        if(due) out.push({s:subj(l.sec), t:l.title});
+        if(due) out.push({s:subj(l.sec), t:l.title, id:l.id});
       });
     }catch(e){}
     return out;
@@ -2339,27 +2341,41 @@ if(b&&c){b.onclick=function(){c.style.display=(c.style.display==='none')?'':'non
     var adh='لسه مفتحتش';
     try{ var a=S.adhkar||{}; var td=key(); if(a.d===td){ if(a.m&&a.e) adh='الصبح ✓ · المساء ✓'; else if(a.m) adh='الصبح ✓ · المساء لسه'; else if(a.e) adh='الصبح لسه · المساء ✓'; } }catch(e){}
     function ln(x){ return '• '+x.t+(x.s?' — '+x.s:''); }
+    /* الساعات: مجموع دقايق اللي خلصه النهاردة على هدف اليوم */
+    var TARGET_MIN=600;
+    try{ if(S.targetH) TARGET_MIN=Math.max(60,Math.round(S.targetH*60)); }catch(e){}
+    var doneMin=0;
+    try{ done.forEach(function(x){ doneMin+=(MINMAP[x.id]||25); }); }catch(e){}
+    if(!doneMin && done.length) doneMin=done.length*25;
+    var leftMin=Math.max(0,TARGET_MIN-doneMin);
+    var hpct=Math.round(doneMin/TARGET_MIN*100); if(hpct>100) hpct=100;
+    function hrs(m){ if(m<60) return ar(m)+' د'; var h=m/60; var v=(Math.round(h*10)/10); return ar(String(v).replace('.', '٫'))+' س'; }
+    var filled=Math.round(hpct/10); var sq='';
+    for(var i=0;i<10;i++) sq+= i<filled ? '🟩' : '⬜';
+    var sess=Math.ceil(leftMin/25);
+    var dateTxt=(function(){ var d=new Date(); var mm=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر']; return ar(d.getDate())+' '+mm[d.getMonth()]; })();
+
     var L=[];
-    L.push('📊 إحصائيات النهاردة');
-    L.push('🎯 عملت '+ar(done.length)+' من '+ar(total)+' ('+ar(pct)+'٪)');
-    L.push(bar(pct));
+    L.push('✅ خطة د. سلمان — '+dateTxt);
+    L.push('🎯 '+hrs(doneMin)+' من '+hrs(TARGET_MIN)+' ('+ar(hpct)+'٪)');
+    L.push(sq);
+    L.push('⏳ فاضل '+hrs(leftMin)+(leftMin?' (≈ '+ar(sess)+' جلسة)':''));
     L.push('');
-    L.push('✅ اللي خلصته');
+    L.push('🌳 اللي خلصته');
     if(done.length){
       done.slice(0,6).forEach(function(x){ L.push(ln(x)); });
       if(done.length>6) L.push('و'+ar(done.length-6)+' كمان');
-    } else { L.push('لسه مفيش — أول مهمة وتبدأ'); }
+    } else { L.push('🌱 لسه مفيش — أول مهمة وتبدأ'); }
     L.push('');
     L.push('📌 اللي عليك');
     if(pend.length){
-      pend.slice(0,6).forEach(function(x){ L.push(ln({t:x.title,s:x.sec})); });
-      if(pend.length>6) L.push('و'+ar(pend.length-6)+' كمان');
-    } else { L.push('مفيش حاجة فاضلة'); }
+      pend.slice(0,3).forEach(function(x){ L.push(ln({t:x.title,s:x.sec})); });
+      if(pend.length>3) L.push('و'+ar(pend.length-3)+' كمان');
+    } else { L.push('مفيش حاجة فاضلة — خلصت يومك'); }
     L.push('');
     var snd=startedNotDone();
-    L.push('⏳ بدأت ومنتهتش: '+ar(snd)+(snd===1?' مهمة':' مهام'));
-    L.push('🕌 الأذكار: '+adh);
-    L.push('📖 التفسير: يوم '+ar(wirdDay)+' من ١٠٠');
+    if(snd) L.push('⏳ بدأت ومنتهتش: '+ar(snd)+(snd===1?' مهمة':' مهام'));
+    L.push('🕌 الأذكار: '+adh+' · 📖 التفسير: يوم '+ar(wirdDay)+' من ١٠٠');
     L.push('🌙 فاضل '+ar(toRam)+' يوم لرمضان');
     var cl=''; try{ cl=creativeLine(); }catch(e){}
     if(cl){ L.push(''); L.push(cl); }
