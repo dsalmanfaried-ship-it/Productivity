@@ -1,50 +1,17 @@
 {
-  "ranAt": "2026-12-31T15:11:56.220Z",
+  "ranAt": "2026-12-31T15:16:06.900Z",
   "updates": 0,
   "commands": [],
   "errors": [
+    "getMe: fetch failed",
     "getChat: Bad Request: chat not found",
     "getUpdates: Conflict: can't use getUpdates method while webhook is active; use deleteWebhook to delete the webhook first"
   ],
   "total": 139,
   "ticked": 0,
-  "bot": "Bulfadlbot",
-  "botOk": true,
   "webhook": "https://bulfadl-bot.dsalmanfaried.workers.dev/?k=85642502-aee8-4f2d-9746-e09b56da11b0",
   "pending": 0,
   "webhookError": "",
   "chatReachable": false,
-  "chats": [
-    {
-      "id": "7295215427",
-      "ok": true,
-      "name": "ْ",
-      "err": ""
-    },
-    {
-      "id": "8863897417",
-      "ok": false,
-      "name": "",
-      "err": "Bad Request: chat not found"
-    },
-    {
-      "id": "1303583632",
-      "ok": false,
-      "name": "",
-      "err": "Bad Request: chat not found"
-    },
-    {
-      "id": "1960780860",
-      "ok": false,
-      "name": "",
-      "err": "Bad Request: chat not found"
-    },
-    {
-      "id": "5667771967",
-      "ok": false,
-      "name": "",
-      "err": "Bad Request: chat not found"
-    }
-  ],
   "users": 7
 }
