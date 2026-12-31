@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-31T15:05:10.378Z",
+  "ranAt": "2026-12-31T15:11:56.220Z",
   "updates": 0,
   "commands": [],
   "errors": [
@@ -14,15 +14,36 @@
   "pending": 0,
   "webhookError": "",
   "chatReachable": false,
-  "test": [
+  "chats": [
     {
       "id": "7295215427",
-      "getChat": "ok"
+      "ok": true,
+      "name": "ْ",
+      "err": ""
     },
     {
-      "id": "7295215427",
-      "send": "ok",
-      "messageId": 94
+      "id": "8863897417",
+      "ok": false,
+      "name": "",
+      "err": "Bad Request: chat not found"
+    },
+    {
+      "id": "1303583632",
+      "ok": false,
+      "name": "",
+      "err": "Bad Request: chat not found"
+    },
+    {
+      "id": "1960780860",
+      "ok": false,
+      "name": "",
+      "err": "Bad Request: chat not found"
+    },
+    {
+      "id": "5667771967",
+      "ok": false,
+      "name": "",
+      "err": "Bad Request: chat not found"
     }
   ],
   "users": 7
