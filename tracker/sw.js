@@ -1,5 +1,5 @@
 /* خطة د. سلمان — offline shell */
-const CACHE = 'khotta-v5';
+const CACHE = 'khotta-v6';
 const ASSETS = [
   './',
   './index.html',
@@ -8,7 +8,8 @@ const ASSETS = [
   './icon-512.png',
   './icon-512-maskable.png',
   './apple-touch-icon.png',
-  './greeting.mp3'
+  './greeting.mp3',
+  './greeting-long.mp3'
 ];
 
 self.addEventListener('install', (e) => {

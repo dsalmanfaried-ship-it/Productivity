@@ -74,8 +74,11 @@
   .greet{display:flex;align-items:center;gap:10px;width:100%;margin:12px 0 0;padding:10px 13px;border-radius:16px;
     border:1px solid rgba(155,224,122,.22);background:linear-gradient(100deg,rgba(155,224,122,.10),rgba(255,255,255,.03));
     color:var(--dim);font-family:var(--f);text-align:start;cursor:pointer}
-  .greet .gico{flex:0 0 auto;display:grid;place-items:center;width:28px;height:28px;border-radius:10px;background:rgba(155,224,122,.16);color:#c9f3a8}
-  .greet .gtx{flex:1 1 auto;font-size:12px;line-height:1.6;font-weight:600}
+  .greet .gico{flex:0 0 auto;display:grid;place-items:center;width:28px;height:28px;border-radius:10px;background:rgba(155,224,122,.16);color:#c9f3a8;border:0;padding:0}
+  .greet .gpicks{flex:0 0 auto;display:flex;gap:5px}
+  .greet .gpicks button{font:inherit;font-size:10px;font-weight:800;padding:5px 8px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--dim);white-space:nowrap}
+  .greet .gpicks button.on{background:rgba(155,224,122,.18);border-color:rgba(155,224,122,.5);color:#c9f3a8}
+  .greet .gtx{flex:1 1 auto;font-size:11px;line-height:1.75;font-weight:600;letter-spacing:0}
   .greet .gst{flex:0 0 auto;font-size:11px;font-weight:800;color:#c9f3a8;background:rgba(0,0,0,.25);border-radius:999px;padding:5px 10px}
   .greet.playing{border-color:rgba(155,224,122,.55)}
   .greet.playing .gico{background:var(--lime);color:var(--lime-ink)}
@@ -499,11 +502,11 @@ body.is-offline .rampill{opacity:.55}
 </header>
 
 <main class="view active" id="view-missions">
-  <button class="greet" id="greet" aria-label="شغّل البداية">
-    <span class="gico" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 6a9 9 0 0 1 0 12"/></svg></span>
-    <span class="gtx">بسم الله · الحمد لله · والصلاة والسلام على رسول الله</span>
-    <span class="gst" id="greetSt">شغّل</span>
-  </button>
+  <div class="greet" id="greetBox">
+    <button class="gico" id="greet" aria-label="شغّل البداية"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 6a9 9 0 0 1 0 12"/></svg></button>
+    <span class="gtx" id="greetTx"></span>
+    <span class="gpicks" id="greetPicks"></span>
+  </div>
   <div id="lateBar"></div>
   <div id="inbox"></div>
   <section id="chalCard" class="chalcard" aria-label="تحدي اليوم"></section>
@@ -1910,20 +1913,59 @@ if(b&&c){b.onclick=function(){c.style.display=(c.style.display==='none')?'':'non
 </script>
 <script>
 (function(){
-  var btn=document.getElementById('greet'), st=document.getElementById('greetSt');
-  if(!btn) return;
-  var a=null, url='./greeting.mp3';
-  function setUI(on){ btn.classList.toggle('playing',on); if(st) st.textContent=on?'شغّال':'شغّل'; }
+  var box=document.getElementById('greetBox'), btn=document.getElementById('greet'),
+      tx=document.getElementById('greetTx'), picks=document.getElementById('greetPicks');
+  if(!box||!btn) return;
+  var GREETS=[
+    {f:'./greeting-long.mp3', n:'أحمد العربي',
+     t:'الحمد لله رب العالمين، وأصلي وأسلم على خير خلق الله أجمعين، محمد وآله وصحبه والتابعين، ومن تبعهم بإحسان إلى يوم القيامة والدين'},
+    {f:'./greeting.mp3', n:'أمجد سمير',
+     t:'بسم الله، الحمد لله، والصلاة والسلام على رسول الله وعلى آله وصحبه ومن والاه، وأشهد أن لا إله إلا الله وحده لا شريك له، وأشهد أن محمدًا عبده ورسوله'}
+  ];
+  var idx = (S.greet===1)?1:0, a=null;
+  function setUI(on){ box.classList.toggle('playing',on); }
+  function paint(){
+    if(tx) tx.textContent=GREETS[idx].t;
+    if(picks){ picks.innerHTML='';
+      GREETS.forEach(function(g,i){
+        var b=document.createElement('button'); b.type='button'; b.textContent=g.n;
+        if(i===idx) b.className='on';
+        b.onclick=function(ev){ ev.stopPropagation(); pick(i,true); };
+        picks.appendChild(b);
+      });
+    }
+  }
+  function stop(){ try{ if(a){ a.pause(); a.currentTime=0; } }catch(e){} setUI(false); }
+  function ensure(){
+    if(!a){ a=new Audio(); a.preload='auto';
+      a.addEventListener('ended',function(){setUI(false);});
+      a.addEventListener('error',function(){ setUI(false); });
+    }
+    return a;
+  }
+  function play(){
+    try{
+      var el=ensure(); el.src=GREETS[idx].f;
+      var p=el.play(); if(p&&p.catch) p.catch(function(){ setUI(false); });
+      setUI(true);
+    }catch(e){ setUI(false); }
+  }
+  function pick(i,autoplay){
+    idx=i; try{ S.greet=i; save(); }catch(e){}
+    paint();
+    if(a){ try{ a.pause(); a.currentTime=0; }catch(e){} }
+    if(autoplay) play(); else setUI(false);
+  }
   btn.onclick=function(){
     try{
-      if(!a){ a=new Audio(url); a.preload='auto'; a.addEventListener('ended',function(){setUI(false);});
-        a.addEventListener('error',function(){ setUI(false); try{toast('الصوت مش محمّل — افتح النت مرة واحدة وهو هيتحفظ');}catch(e){} }); }
-      if(!a.paused){ a.pause(); a.currentTime=0; setUI(false); return; }
-      var p=a.play();
-      if(p&&p.catch) p.catch(function(){ setUI(false); try{toast('اضغط تاني بعد ثانية');}catch(e){} });
+      var el=ensure();
+      if(!el.paused){ stop(); return; }
+      if(el.src.indexOf(GREETS[idx].f.replace('./',''))<0) el.src=GREETS[idx].f;
+      var p=el.play(); if(p&&p.catch) p.catch(function(){ setUI(false); });
       setUI(true);
     }catch(e){ setUI(false); }
   };
+  paint();
 })();
 </script>
 <script>
