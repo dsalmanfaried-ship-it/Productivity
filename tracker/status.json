@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-31T13:30:22.385Z",
+  "ranAt": "2026-12-31T13:32:09.847Z",
   "updates": 0,
   "commands": [],
   "errors": [
@@ -8,5 +8,10 @@
   ],
   "total": 139,
   "ticked": 0,
+  "bot": "FORESTsolybot",
+  "botOk": true,
+  "webhook": "https://ghabaty-bot.dsalmanfaried.workers.dev/webhook",
+  "pending": 0,
+  "webhookError": "",
   "chatReachable": false
 }
