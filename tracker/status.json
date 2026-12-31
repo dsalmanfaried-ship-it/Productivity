@@ -1,9 +1,7 @@
 {
-  "ranAt": "2026-12-31T20:47:54.078Z",
+  "ranAt": "2026-12-31T20:56:49.961Z",
   "updates": 0,
-  "commands": [
-    "nudge"
-  ],
+  "commands": [],
   "errors": [
     "getChat: Bad Request: chat not found",
     "getUpdates: Conflict: can't use getUpdates method while webhook is active; use deleteWebhook to delete the webhook first"
@@ -16,9 +14,29 @@
   "pending": 0,
   "webhookError": "",
   "chatReachable": false,
+  "guardTest": [
+    {
+      "id": "1303583632",
+      "ok": true,
+      "messageId": 98,
+      "error": ""
+    },
+    {
+      "id": "1960780860",
+      "ok": false,
+      "messageId": null,
+      "error": "Bad Request: chat not found"
+    },
+    {
+      "id": "5667771967",
+      "ok": false,
+      "messageId": null,
+      "error": "Bad Request: chat not found"
+    }
+  ],
   "now": {
     "date": "2026-12-31",
-    "minutes": 1367
+    "minutes": 1376
   },
   "nudgeDebug": {
     "tok": true,
@@ -27,8 +45,7 @@
       "sent": true,
       "off": 31,
       "lastI": 0
-    },
-    "at": 1231
+    }
   },
   "users": 7
 }
