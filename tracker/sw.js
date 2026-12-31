@@ -1,37 +1,21 @@
-/* خطة د. سلمان — offline shell */
-const CACHE = 'khotta-v14';
-const ASSETS = [
+/* خطة د. سلمان — offline shell (shell-first, audio on demand) */
+const CACHE = 'khotta-v15';
+
+/* Only what is needed to open the app. Audio is cached the first time it plays. */
+const SHELL = [
   './',
   './index.html',
   './manifest.webmanifest',
   './icon-192.png',
   './icon-512.png',
   './icon-512-maskable.png',
-  './apple-touch-icon.png',
-  './greeting.mp3',
-  './greeting-long.mp3',
-  './verse-ikhlas.mp3',
-  './verse-asr.mp3',
-  './verse-falaq.mp3',
-  './verse-quraysh.mp3',
-  './verse-nasr.mp3',
-  './verse-nasr2.mp3',
-  './verse-falaq2.mp3',
-  './verse-mulk.mp3',
-  './red-faraid.mp3',
-  './red-athkar.mp3',
-  './red-ward.mp3',
-  './red-witr.mp3',
-  './red-maasi.mp3',
-  './red-recap.mp3',
-  './red-zaynab.mp3',
-  './red-dua.mp3'
+  './apple-touch-icon.png'
 ];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
     caches.open(CACHE)
-      .then((c) => c.addAll(ASSETS))
+      .then((c) => c.addAll(SHELL))
       .then(() => self.skipWaiting())
       .catch(() => self.skipWaiting())
   );
@@ -68,8 +52,10 @@ self.addEventListener('fetch', (e) => {
     caches.match(req).then((hit) => {
       if (hit) return hit;
       return fetch(req).then((res) => {
-        const copy = res.clone();
-        caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
+        if (res && res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
+        }
         return res;
       });
     })
