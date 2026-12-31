@@ -3083,67 +3083,72 @@ if(b&&c){b.onclick=function(){c.style.display=(c.style.display==='none')?'':'non
     var L=[];
     var dayIdx=(function(){ var dd=new Date(); return Math.floor((dd-new Date(dd.getFullYear(),0,0))/86400000); })();
     var lay=dayIdx%5;
-    var head=(STATE_EMO[stt]||'✅')+' خطة د. سلمان — '+dateTxt;
+    try{ if(window.__forceLay!=null) lay=window.__forceLay; }catch(e){}
     var cl=''; try{ cl=pickLine(stt); }catch(e){}
-    var doneTxt=[]; done.slice(0,3).forEach(function(x){ doneTxt.push('• '+x.t+(x.s?' — '+x.s:'')); });
-    if(done.length>3) doneTxt.push('و'+ar(done.length-3)+' كمان');
+    var doneTxt=[]; done.slice(0,3).forEach(function(x){ doneTxt.push('• '+x.t+(x.s?' · '+x.s:'')); });
+    if(done.length>3) doneTxt.push('• و'+ar(done.length-3)+' كمان');
     var todayN=done.length+pend.length;
     var pendTxt=pend.length? (pend[0].title+(pend.length>1?(' و'+ar(pend.length-1)+' كمان'):'')) : '';
-    var extras=mk(aM,'أذكار الصباح')+' · '+mk(aE,'أذكار المساء')+' · '+mk(wDone,'الورد');
+    var adhLine=mk(aM,'الصبح')+' · '+mk(aE,'المساء')+' · '+mk(wDone,'الورد');
     var ramLine=''; try{ var toR=Math.max(0,Math.ceil((RAMADAN-new Date())/86400000)); if(toR<=10) ramLine=pickFrom('lastTen',POOLS.lastTen); }catch(e){}
+    var e=STATE_EMO[stt]||'✅';
+    var head=e+' خطة د. سلمان · '+dateTxt;
+    var bar=ar(dayPct)+'٪  '+sq;
+    function foot(){
+      if(cl){ L.push(''); L.push(cl); }
+      L.push('');
+      L.push('⏳ '+hrs(doneMin)+' من '+hrs(TARGET_MIN)+' · '+adhLine);
+      if(ramLine){ L.push(''); L.push(ramLine); }
+      L.push('🤲 '+dua());
+    }
     if(lay===1){
+      /* مختصر: ٣ سطور */
       L.push(head);
-      L.push('🎯 '+ar(dayPct)+'٪ · خلصت '+ar(done.length)+' · فاضل '+ar(pend.length));
-      L.push(sq);
-      if(cl) L.push(cl);
+      L.push(bar);
+      L.push('');
+      L.push('خلصت '+ar(done.length)+' · فاضل '+ar(pend.length)+(pendTxt?' · '+pendTxt:''));
+      foot();
     } else if(lay===2){
+      /* عليك / خلصت */
       L.push(head);
-      L.push('عليك النهاردة: '+ar(todayN)+' بند');
-      L.push('خلصت: '+ar(done.length)+' · فاضل: '+ar(pend.length));
-      L.push(sq);
-      L.push(extras);
-      if(cl) L.push(cl);
+      L.push('');
+      L.push('عليك النهاردة: '+ar(todayN));
+      L.push('خلصت: '+ar(done.length)+'   ·   فاضل: '+ar(pend.length));
+      L.push('');
+      L.push(bar);
+      foot();
     } else if(lay===3){
-      L.push('🎯 '+ar(dayPct)+'٪ — '+dateTxt);
-      L.push(sq);
-      L.push('');
-      if(doneTxt.length){ L.push('اللي خلصته'); doneTxt.forEach(function(x){ L.push(x); }); }
-      else L.push('لسه مفيش حاجة خلصت النهاردة');
-      if(pendTxt){ L.push('فاضل: '+pendTxt); }
-      L.push(extras);
-      if(cl) L.push(cl);
-    } else if(lay===4){
-      L.push(head);
-      if(doneTxt.length){ L.push('اللي خلصته ('+ar(done.length)+')'); doneTxt.forEach(function(x){ L.push(x); }); }
-      else L.push('لسه مفيش حاجة خلصت النهاردة');
-      L.push('');
-      L.push('فاضل '+ar(pend.length)+' · '+ar(dayPct)+'٪');
-      L.push(sq);
-      if(pendTxt) L.push('التالي: '+pendTxt);
-      if(cl) L.push(cl);
-    } else {
-      L.push(head);
-      L.push('🎯 '+ar(dayPct)+'٪');
+      /* عنوان + شريط */
+      L.push(e+' '+ar(dayPct)+'٪ — '+dateTxt);
       L.push(sq);
       L.push('');
       L.push('اللي خلصته');
-      if(done.length){
-        done.slice(0,3).forEach(function(x){ L.push('• '+x.t+(x.s?' — '+x.s:'')); });
-        if(done.length>3) L.push('و'+ar(done.length-3)+' كمان');
-      } else { L.push('لسه مفيش'); }
+      if(doneTxt.length){ doneTxt.forEach(function(x){ L.push(x); }); }
+      else L.push('• لسه مفيش');
+      if(pendTxt){ L.push(''); L.push('فاضل: '+pendTxt); }
+      foot();
+    } else if(lay===4){
+      /* يبدأ باللي خلصه */
+      L.push(head);
       L.push('');
-      L.push(extras);
-      if(pend.length){
-        L.push('');
-        L.push('اللي عليك: '+pend[0].title+(pend.length>1?(' و'+ar(pend.length-1)+' كمان'):''));
-      }
-      if(cl){ L.push(''); L.push(cl); }
+      L.push('خلصت '+ar(done.length)+' من '+ar(todayN));
+      if(doneTxt.length){ doneTxt.forEach(function(x){ L.push(x); }); }
+      else L.push('• لسه مفيش');
       L.push('');
-      L.push('⏳ '+hrs(doneMin)+' من '+hrs(TARGET_MIN));
+      L.push(bar);
+      if(pendTxt){ L.push('التالي: '+pendTxt); }
+      foot();
+    } else {
+      /* الكارت الكامل */
+      L.push(head);
+      L.push(bar);
+      L.push('');
+      L.push('خلصت');
+      if(doneTxt.length){ doneTxt.forEach(function(x){ L.push(x); }); }
+      else L.push('• لسه مفيش');
+      if(pendTxt){ L.push(''); L.push('فاضل: '+pendTxt); }
+      foot();
     }
-    if(ramLine){ L.push(''); L.push(ramLine); }
-    L.push('');
-    L.push('🤲 '+dua());
     var msg=L.join('\n');
     if(msg.length>3600) msg=msg.slice(0,3500)+'\n…';
     return msg;
