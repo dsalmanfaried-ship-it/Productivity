@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-31T20:58:19.499Z",
+  "ranAt": "2026-12-31T21:03:46.119Z",
   "updates": 0,
   "commands": [],
   "errors": [
@@ -14,9 +14,32 @@
   "pending": 0,
   "webhookError": "",
   "chatReachable": false,
+  "final": [
+    {
+      "kind": "daily",
+      "id": "7295215427",
+      "ok": true,
+      "messageId": 101,
+      "error": ""
+    },
+    {
+      "kind": "eod",
+      "id": "7295215427",
+      "ok": true,
+      "messageId": 102,
+      "error": ""
+    },
+    {
+      "kind": "guardian",
+      "id": "1303583632",
+      "ok": true,
+      "messageId": 103,
+      "error": ""
+    }
+  ],
   "now": {
     "date": "2026-12-31",
-    "minutes": 1378
+    "minutes": 1383
   },
   "nudgeDebug": {
     "tok": true,
