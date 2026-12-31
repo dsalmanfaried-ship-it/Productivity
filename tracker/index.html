@@ -857,17 +857,22 @@ const DATA = window.__DATA || [];
 </script>
 <script>
 const KEY="salman-tracker-v5";
-var VERSES=['./verse-ikhlas.mp3','./verse-asr.mp3','./verse-falaq.mp3','./verse-quraysh.mp3','./verse-nasr.mp3','./verse-sobhi-naml.mp3','./verse-sobhi-shuara.mp3','./verse-sobhi-imran.mp3','./verse-najm.mp3','./verse-baqarah-268.mp3','./verse-baqarah-269.mp3','./verse-sobhi-shuara2.mp3','./verse-sobhi-naml30.mp3','./verse-sobhi-naml19.mp3']; var _verseAudio=null, _lastVerse=-1;
+var VERSES=['./verse-ikhlas.mp3','./verse-asr.mp3','./verse-falaq.mp3','./verse-quraysh.mp3','./verse-nasr.mp3','./verse-sobhi-naml.mp3','./verse-sobhi-shuara.mp3','./verse-sobhi-imran.mp3','./verse-najm.mp3','./verse-baqarah-268.mp3','./verse-baqarah-269.mp3','./verse-sobhi-shuara2.mp3','./verse-sobhi-naml30.mp3','./verse-sobhi-naml19.mp3'];
+/* اللي بيتشغّل عشوائي بعد كل مهمة: الآيات القصيرة بس.
+   تراويح إسلام صبحي و«وأن ليس للإنسان إلا ما سعى» ثابتين في القائمة، مش في الدوران. */
+var ROT=['./verse-ikhlas.mp3','./verse-asr.mp3','./verse-falaq.mp3','./verse-quraysh.mp3','./verse-nasr.mp3','./verse-baqarah-268.mp3','./verse-baqarah-269.mp3'];
+var _verseAudio=null, _lastVerse=-1;
 function verseTick(){
   try{
     if(S.sound===false) return;
     if(typeof document.visibilityState==="string" && document.visibilityState!=="visible") return;
-    if(!VERSES.length) return;
-    var i=Math.floor(Math.random()*VERSES.length);
-    if(VERSES.length>1 && i===_lastVerse) i=(i+1)%VERSES.length;
+    var pool=(typeof ROT!=='undefined'&&ROT.length)?ROT:VERSES;
+    if(!pool.length) return;
+    var i=Math.floor(Math.random()*pool.length);
+    if(pool.length>1 && i===_lastVerse) i=(i+1)%pool.length;
     _lastVerse=i;
     if(!_verseAudio){ _verseAudio=new Audio(); _verseAudio.volume=0.55; }
-    _verseAudio.pause(); _verseAudio.currentTime=0; _verseAudio.src=VERSES[i];
+    _verseAudio.pause(); _verseAudio.currentTime=0; _verseAudio.src=pool[i];
     var pr=_verseAudio.play(); if(pr&&pr.catch) pr.catch(function(){});
   }catch(e){}
 }
@@ -3347,8 +3352,45 @@ if(b&&c){b.onclick=function(){c.style.display=(c.style.display==='none')?'':'non
     try{
       place('din','♥ الجانب الديني',document.getElementById('adhkarBar')||document.getElementById('wirdDrawer')||document.getElementById('matnBar'));
       place('hay','الجانب الحياتي',document.getElementById('engBar')||document.getElementById('tlist'));
+      var extra=document.getElementById('chalCard')||document.getElementById('addFab');
+      place('add','الجانب الإضافي',extra);
+      applyLock(extra);
       var stray=document.querySelector('.sidelbl[data-side="add"]');
       if(stray&&stray.parentNode) stray.parentNode.removeChild(stray);
+    }catch(e){}
+  }
+  /* القفل: الإضافي بيتفتح لما الديني والحياتي يخلصوا النهاردة */
+  function dkey(d){ d=d||new Date(); var p=function(n){return (n<10?'0':'')+n;}; return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()); }
+  function arn(n){ return String(n).replace(/[0-9]/g,function(x){return '٠١٢٣٤٥٦٧٨٩'[+x];}); }
+  function lockState(){
+    var out={locked:false,why:''};
+    try{
+      var t=dkey();
+      var wird=!!(S.wird&&S.wird.days&&S.wird.days[t]);
+      var pend=(typeof todayItems==='function')?todayItems():[];
+      var left=pend.filter(function(x){return x.kind==='late'||x.kind==='today';}).length;
+      var parts=[];
+      if(!wird) parts.push('الورد');
+      if(left) parts.push(arn(left)+' مهمة');
+      out.locked=parts.length>0;
+      out.why=out.locked?('بيتفتح لما تخلص الديني والحياتي — فاضل '+parts.join(' و')):'مفتوح النهاردة ✅';
+    }catch(e){}
+    return out;
+  }
+  function applyLock(el){
+    if(!el) return;
+    var st=lockState();
+    var box=document.getElementById('extraLock');
+    if(!box){
+      box=document.createElement('div'); box.id='extraLock';
+      box.style.cssText='margin:0 4px 8px;padding:9px 12px;border-radius:14px;font:800 11.5px/1.5 var(--f);'
+        +'background:rgba(255,255,255,.04);color:var(--dim2);border:1px solid rgba(255,255,255,.06)';
+      if(el&&el.parentNode) el.parentNode.insertBefore(box,el);
+    }
+    box.textContent=(st.locked?'🔒 ':'')+st.why;
+    box.style.color=st.locked?'var(--dim2)':'#bff0a2';
+    try{
+      if(el&&el.id==='chalCard'){ el.style.opacity=st.locked?'.45':'1'; el.style.filter=st.locked?'grayscale(.7)':'none'; el.style.pointerEvents=st.locked?'none':'auto'; }
     }catch(e){}
   }
   window.__layoutSides=layout;
