@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-31T14:16:45.682Z",
+  "ranAt": "2026-12-31T14:18:49.620Z",
   "updates": 0,
   "commands": [],
   "errors": [
@@ -25,6 +25,10 @@
       ],
       "subcollections": [
         "tracker"
+      ],
+      "shape": [
+        "data:string",
+        "mod:number"
       ]
     }
   ]
