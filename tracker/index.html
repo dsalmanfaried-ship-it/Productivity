@@ -2801,10 +2801,17 @@ if(b&&c){b.onclick=function(){c.style.display=(c.style.display==='none')?'':'non
       chips.appendChild(b);
     });
     tw.appendChild(chips);
-    var pv=document.createElement('button'); pv.type='button'; pv.className='srow'; pv.style.marginTop='10px';
-    pv.innerHTML='<span>رسايل تجريبية</span>';
-    pv.onclick=function(){ showPreview(); };
-    tw.appendChild(pv);
+    [['جرّب رسالتي','daily'],['جرّب آخر اليوم','eod'],['جرّب رسالة الأهل','guardian']].forEach(function(it){
+      var tb=document.createElement('button'); tb.type='button'; tb.className='srow'; tb.style.marginTop='8px';
+      tb.innerHTML='<span>'+it[0]+'</span>';
+      tb.onclick=function(){ showPreview(it[1]); };
+      tw.appendChild(tb);
+      if(it[1]==='guardian'){
+        var gl=document.createElement('div'); gl.className='sline'; gl.style.fontSize='11px';
+        gl.textContent='بابا: واصل · أختي: مش واصل · ماما: مش واصل';
+        tw.appendChild(gl);
+      }
+    });
     box.appendChild(tw);
     /* guardians */
     var gd=guardians();
@@ -2837,7 +2844,8 @@ if(b&&c){b.onclick=function(){c.style.display=(c.style.display==='none')?'':'non
     host.appendChild(box);
   }
   function previewText(fn){ try{ return fn()||''; }catch(e){ return ''; } }
-  function showPreview(){
+  function showPreview(kind){
+    kind=kind||'all';
     var m=document.getElementById('msgPreview');
     if(!m){
       m=document.createElement('div'); m.id='msgPreview'; m.className='modal';
@@ -2853,14 +2861,30 @@ if(b&&c){b.onclick=function(){c.style.display=(c.style.display==='none')?'':'non
       m.addEventListener('click',function(e){ if(e.target===m) m.classList.remove('show'); });
     }
     var body=m.querySelector('#pvBody'); body.innerHTML='';
-    [['رسالة اليوم',buildDailyMessage],['رسالة آخر اليوم',buildEodMessage],['رسالة ولي الأمر',buildGuardianMessage]].forEach(function(it){
+    var ALL=[['daily','رسالة اليوم',buildDailyMessage],['eod','رسالة آخر اليوم',buildEodMessage],['guardian','رسالة ولي الأمر',buildGuardianMessage]];
+    var list=(kind==='all')?ALL:ALL.filter(function(x){ return x[0]===kind; });
+    list.forEach(function(it){
       var t=document.createElement('div'); t.className='sline'; t.style.marginTop='12px'; t.style.fontWeight='800';
-      t.textContent=it[0]; body.appendChild(t);
+      t.textContent=it[1]; body.appendChild(t);
       var p=document.createElement('div'); p.className='sline';
       p.style.whiteSpace='pre-wrap'; p.style.fontSize='12.5px'; p.style.lineHeight='1.9';
-      p.textContent=previewText(it[1])||'—'; body.appendChild(p);
+      p.textContent=previewText(it[2])||'—'; body.appendChild(p);
     });
+    if(kind!=='all'){
+      var note=document.createElement('div'); note.className='sline'; note.style.marginTop='12px'; note.style.fontSize='11px';
+      if(fb.user){ note.style.color='#bff0a2'; note.textContent='اتبعتت ✅ — هتوصلك على تليجرام في أول دورة.'; }
+      else { note.textContent='دي معاينة بس — الإرسال بيتفعّل بعد ما تربط.'; }
+      body.appendChild(note);
+      if(fb.user){ try{ sendTest(kind); }catch(e){} }
+    }
     m.classList.add('show');
+  }
+  function sendTest(kind){
+    if(!fb.user||!fb.db) return;
+    try{
+      fb.db.collection('users').doc(fb.user.uid).collection('tracker').doc('state')
+        .set({ testSend:{ kind:kind, at:Date.now(), done:false } }, { merge:true }).catch(function(){});
+    }catch(e){}
   }
   window.__msgPreview=showPreview;
   function authErr(msg){ S.authErr=msg; try{save();}catch(e){} paint(); }
