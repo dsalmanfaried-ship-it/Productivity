@@ -1,5 +1,5 @@
 /* خطة د. سلمان — offline shell (shell-first, audio on demand) */
-const CACHE = 'khotta-v15';
+const CACHE = 'khotta-v17';
 
 /* Only what is needed to open the app. Audio is cached the first time it plays. */
 const SHELL = [
@@ -12,6 +12,9 @@ const SHELL = [
   './apple-touch-icon.png'
 ];
 
+/* Warm list: cached after the shell, so opening never waits for it. */
+const WARM = ['./salawat-samir.mp3'];
+
 self.addEventListener('install', (e) => {
   e.waitUntil(
     caches.open(CACHE)
@@ -19,6 +22,7 @@ self.addEventListener('install', (e) => {
       .then(() => self.skipWaiting())
       .catch(() => self.skipWaiting())
   );
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(WARM)).catch(() => {}));
 });
 
 self.addEventListener('activate', (e) => {
