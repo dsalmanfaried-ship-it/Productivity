@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-31T14:20:49.468Z",
+  "ranAt": "2026-12-31T14:46:38.588Z",
   "updates": 0,
   "commands": [],
   "errors": [
@@ -15,6 +15,197 @@
   "webhookError": "",
   "chatReachable": false,
   "users": 7,
+  "accounts": [
+    {
+      "id": "8Bfv2…P5y2",
+      "hasBotData": true,
+      "hasTracker": true,
+      "trackerFields": [
+        "doneIds",
+        "updatedAt",
+        "wirdDays"
+      ],
+      "date": "",
+      "done": 0,
+      "wird": 0,
+      "botKeys": [
+        "sessions",
+        "tags",
+        "coins",
+        "unlocked",
+        "species",
+        "dur",
+        "mode",
+        "tag"
+      ],
+      "botCity": "cairo",
+      "botYasin": "10"
+    },
+    {
+      "id": "Udisx…Ybs2",
+      "hasBotData": true,
+      "hasTracker": true,
+      "trackerFields": [
+        "doneIds",
+        "updatedAt",
+        "wirdDays"
+      ],
+      "date": "",
+      "done": 0,
+      "wird": 0,
+      "botKeys": [
+        "sessions",
+        "tags",
+        "coins",
+        "unlocked",
+        "species",
+        "dur",
+        "mode",
+        "tag"
+      ],
+      "botCity": "cairo",
+      "botYasin": "3"
+    },
+    {
+      "id": "VZDiR…3n13",
+      "hasBotData": true,
+      "hasTracker": true,
+      "trackerFields": [
+        "doneIds",
+        "updatedAt",
+        "wirdDays"
+      ],
+      "date": "",
+      "done": 0,
+      "wird": 0,
+      "botKeys": [
+        "sessions",
+        "tags",
+        "coins",
+        "unlocked",
+        "species",
+        "dur",
+        "mode",
+        "tag"
+      ],
+      "botCity": "mansoura",
+      "botYasin": ""
+    },
+    {
+      "id": "W1XM7…Dzf2",
+      "hasBotData": true,
+      "hasTracker": true,
+      "trackerFields": [
+        "doneIds",
+        "updatedAt",
+        "wirdDays"
+      ],
+      "date": "",
+      "done": 0,
+      "wird": 0,
+      "botKeys": [
+        "sessions",
+        "tags",
+        "coins",
+        "unlocked",
+        "species",
+        "dur",
+        "mode",
+        "tag"
+      ],
+      "botCity": "cairo",
+      "botYasin": "2"
+    },
+    {
+      "id": "b7eES…izZ2",
+      "hasBotData": true,
+      "hasTracker": true,
+      "trackerFields": [
+        "doneIds",
+        "updatedAt",
+        "wirdDays"
+      ],
+      "date": "",
+      "done": 0,
+      "wird": 0,
+      "botKeys": [
+        "sessions",
+        "tags",
+        "coins",
+        "unlocked",
+        "species",
+        "dur",
+        "mode",
+        "tag"
+      ],
+      "botCity": "custom",
+      "botYasin": "10"
+    },
+    {
+      "id": "hY9bg…ouh1",
+      "hasBotData": true,
+      "hasTracker": true,
+      "trackerFields": [
+        "doneIds",
+        "updatedAt",
+        "wirdDays"
+      ],
+      "date": "",
+      "done": 0,
+      "wird": 0,
+      "botKeys": [
+        "sessions",
+        "tags",
+        "coins",
+        "unlocked",
+        "species",
+        "dur",
+        "mode",
+        "tag"
+      ],
+      "botCity": "cairo",
+      "botYasin": "3"
+    },
+    {
+      "id": "qwdU8…ZWL2",
+      "hasBotData": true,
+      "hasTracker": true,
+      "trackerFields": [
+        "doneIds",
+        "updatedAt",
+        "wirdDays"
+      ],
+      "date": "",
+      "done": 0,
+      "wird": 0,
+      "botKeys": [
+        "sessions",
+        "tags",
+        "coins",
+        "unlocked",
+        "species",
+        "dur",
+        "mode",
+        "tag"
+      ],
+      "botCity": "mansoura",
+      "botYasin": "10"
+    }
+  ],
+  "verdict": {
+    "sameAccount": true,
+    "botOnly": 0,
+    "trackerOnly": 0,
+    "both": [
+      "8Bfv2…P5y2",
+      "Udisx…Ybs2",
+      "VZDiR…3n13",
+      "W1XM7…Dzf2",
+      "b7eES…izZ2",
+      "hY9bg…ouh1",
+      "qwdU8…ZWL2"
+    ]
+  },
   "collections": [
     {
       "name": "users",
