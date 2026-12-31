@@ -1324,6 +1324,10 @@ function renderToday(){
   if(tn.textContent!==arNum(items.length)){tn.textContent=arNum(items.length);tn.classList.remove("bump");void tn.offsetWidth;tn.classList.add("bump");}
   const late=items.filter(i=>i.kind==="late").length;
   $("#herosub").textContent=items.length? (late? (arNum(late)+" منهم فات موعده") : "كله في وقته") : "مفيش حاجة مستحقة النهاردة";
+  try{
+    var ex=(typeof nextExam==='function')?nextExam():null;
+    if(ex){ var dd=Math.round((ex.d-today0())/86400000); var hsub=document.getElementById('herosub'); if(hsub) hsub.textContent=(hsub.textContent||'')+' · أقرب امتحان بعد '+arNum(dd)+' يوم'; }
+  }catch(e){}
   var hs=document.getElementById('herosub'); if(hs) hs.style.display = items.length ? '' : 'none';
   var fspan=document.querySelector('.focal span');
   if(fspan) fspan.textContent = items.length ? "باقي عليك النهارده" : "مفيش حاجة ناقصة النهارده";
@@ -2945,6 +2949,15 @@ if(b&&c){b.onclick=function(){c.style.display=(c.style.display==='none')?'':'non
     b.textContent=ticked?'تمّ النهارده — '+ar(ticked)+' صفحة':'خلّصت النهارده';
     b.onclick=function(){ var ww=st(); if(ww.days[today]){ delete ww.days[today]; } else { ww.days[today]=PER; } try{save();}catch(e){} render(); };
     row.appendChild(b);
+    var q=document.createElement('div'); q.style.cssText='display:flex;gap:6px;margin-top:8px';
+    [1,5].forEach(function(n){
+      var qb=document.createElement('button'); qb.type='button';
+      qb.textContent='+'+ar(n)+' صفحة';
+      qb.style.cssText='border:1px solid rgba(255,255,255,.10);background:rgba(255,255,255,.04);color:inherit;border-radius:12px;padding:8px 11px;font:800 11px/1 var(--f);cursor:pointer';
+      qb.onclick=function(){ var ww=st(); ww.days[today]=Math.min(TOTAL,(ww.days[today]||0)+n); try{save();}catch(e){} render(); };
+      q.appendChild(qb);
+    });
+    row.appendChild(q);
     var f=document.createElement('div'); f.className='wfast';
     f.textContent='يخلص '+fmt(WIRD_END)+' — قبل رمضان بيومين · فاضل '+ar(toEnd)+' يوم على آخر الورد.';
     c.appendChild(t); c.appendChild(m); c.appendChild(bar); c.appendChild(row); c.appendChild(f);
