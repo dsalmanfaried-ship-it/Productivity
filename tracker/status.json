@@ -1,0 +1,12 @@
+{
+  "ranAt": "2026-12-31T13:30:22.385Z",
+  "updates": 0,
+  "commands": [],
+  "errors": [
+    "getChat: Bad Request: chat not found",
+    "getUpdates: Conflict: can't use getUpdates method while webhook is active; use deleteWebhook to delete the webhook first"
+  ],
+  "total": 139,
+  "ticked": 0,
+  "chatReachable": false
+}
