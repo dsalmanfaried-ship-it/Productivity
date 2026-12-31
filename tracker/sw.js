@@ -1,5 +1,5 @@
 /* خطة د. سلمان — offline shell */
-const CACHE = 'khotta-v8';
+const CACHE = 'khotta-v9';
 const ASSETS = [
   './',
   './index.html',
