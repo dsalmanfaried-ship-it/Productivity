@@ -372,6 +372,58 @@ body.is-offline .rampill{opacity:.55}
 /* smoother view switch */
 .view.active{animation:viewIn .34s var(--ease)}
 @keyframes viewIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+.pill.ready{background:rgba(155,224,122,.24);border:1px solid rgba(155,224,122,.55);box-shadow:0 0 0 0 rgba(155,224,122,.45);animation:pulseBtn 2.4s infinite}
+@keyframes pulseBtn{0%{box-shadow:0 0 0 0 rgba(155,224,122,.35)}70%{box-shadow:0 0 0 9px rgba(155,224,122,0)}100%{box-shadow:0 0 0 0 rgba(155,224,122,0)}}
+.pill.warnpill{background:rgba(232,196,106,.20);border:1px solid rgba(232,196,106,.5)}
+
+/* ---------- تحدي اليوم ---------- */
+.chalcard{margin:12px 0 4px;border-radius:22px;padding:15px 16px;position:relative;overflow:hidden;
+  background:linear-gradient(155deg,rgba(134,182,234,.18),rgba(155,224,122,.10));
+  border:1px solid rgba(155,224,122,.30)}
+.chalcard.done{background:linear-gradient(155deg,rgba(155,224,122,.24),rgba(155,224,122,.08));border-color:rgba(155,224,122,.55)}
+.chalcard .cl{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.chalcard .ct{font-size:11.5px;font-weight:800;letter-spacing:.2px;color:#bfe8a4}
+.chalcard .cd{font-size:10.5px;color:var(--dim2)}
+.chalcard .cmain{display:flex;align-items:center;gap:12px;margin-top:10px}
+.chalcard .cico{width:44px;height:44px;border-radius:15px;display:grid;place-items:center;flex:0 0 auto;
+  background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.10);color:#c9f3a8}
+.chalcard.done .cico{background:var(--lime);color:var(--lime-ink);border-color:transparent}
+.chalcard .ctxt{flex:1 1 auto;min-width:0}
+.chalcard .ch{font-size:16px;font-weight:800;line-height:1.5}
+.chalcard .cs{font-size:11.5px;color:var(--dim);margin-top:3px;line-height:1.6}
+.chalcard .cbtn{margin-top:12px;display:flex;gap:8px}
+.chalcard .cbtn button{flex:1;border:0;border-radius:15px;padding:14px 10px;font:800 14px/1 var(--f);cursor:pointer}
+.chalcard .cyes{background:var(--lime);color:var(--lime-ink);box-shadow:0 4px 0 var(--lime-shadow)}
+.chalcard .cyes:active{transform:translateY(3px);box-shadow:0 1px 0 var(--lime-shadow)}
+.chalcard .cundo{background:rgba(255,255,255,.10);color:#f4f1e4;border:1px solid rgba(255,255,255,.16)!important;flex:0 0 auto!important;padding-inline:18px!important}
+.chalcard .cstat{display:flex;gap:14px;margin-top:12px;padding-top:11px;border-top:1px solid rgba(255,255,255,.10);font-size:11.5px;color:var(--dim)}
+.chalcard .cstat b{color:#eaffdf;font-weight:800}
+.chalhist{display:flex;gap:5px;margin-top:10px;overflow-x:auto;scrollbar-width:none}
+.chalhist::-webkit-scrollbar{display:none}
+.chalhist span{flex:0 0 auto;width:26px;height:26px;border-radius:9px;display:grid;place-items:center;font-size:10px;font-weight:800;
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.10);color:var(--dim2)}
+.chalhist span.y{background:rgba(155,224,122,.22);border-color:rgba(155,224,122,.5);color:#d9f7c2}
+.chalhist span.t{box-shadow:0 0 0 1px var(--lime) inset;color:#eaffdf}
+
+/* ---------- المتراكم ---------- */
+.latebar{display:flex;align-items:center;gap:10px;margin:10px 0 2px;padding:12px 14px;border-radius:18px;
+  background:rgba(255,155,147,.12);border:1px solid rgba(255,155,147,.32);cursor:pointer}
+.latebar.ok{background:rgba(155,224,122,.10);border-color:rgba(155,224,122,.30)}
+.latebar .lb-n{font-size:22px;font-weight:900;color:#ffb6b0;font-variant-numeric:tabular-nums}
+.latebar.ok .lb-n{color:#c9f3a8}
+.latebar .lb-t{font-size:12.5px;color:var(--dim);line-height:1.6}
+.latebar .lb-go{margin-inline-start:auto;font-size:11.5px;color:var(--dim2)}
+.lategroup{margin-top:16px}
+.latehead{display:flex;align-items:center;gap:9px;margin:0 2px 8px;font-size:12px;color:var(--dim2)}
+.latehead b{font-size:13.5px;color:var(--txt)}
+.latehead .line{flex:1;height:1px;background:var(--line)}
+.lrow{display:flex;gap:10px;align-items:center;padding:12px 14px;border-radius:16px;background:var(--card);border:1px solid var(--line);margin-bottom:7px;cursor:pointer}
+.lrow:active{background:var(--card2)}
+.lrow .ld{width:8px;height:8px;border-radius:50%;flex:0 0 auto}
+.lrow .lt{flex:1 1 auto;min-width:0;font-size:13.5px;line-height:1.5}
+.lrow .ls{display:block;font-size:11px;color:var(--dim2);margin-top:2px}
+.lrow .lw{font-size:11px;color:#ffb6b0;white-space:nowrap;font-variant-numeric:tabular-nums}
 </style>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
@@ -395,6 +447,8 @@ body.is-offline .rampill{opacity:.55}
 </header>
 
 <main class="view active" id="view-missions">
+  <div id="lateBar"></div>
+  <section id="chalCard" class="chalcard" aria-label="تحدي اليوم"></section>
   <div id="nextup"></div>
   <section class="hero">
     <div class="ringwrap" id="heroRing"></div>
@@ -444,6 +498,11 @@ body.is-offline .rampill{opacity:.55}
   </footer>
 </main>
 
+<main class="view" id="view-late">
+  <div class="viewtitle"><h2>المتراكم عليا</h2><span>كل حاجة فات موعدها ولسه م علّمتش عليها</span></div>
+  <div id="lateWrap"></div>
+</main>
+
 <main class="view" id="view-ramadan">
   <div class="ramhero">
     <div class="big" id="ramBig">—</div>
@@ -471,6 +530,10 @@ body.is-offline .rampill{opacity:.55}
     <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>
     <span>المواد</span>
   </button>
+  <button class="tab" data-view="late">
+    <svg viewBox="0 0 24 24"><path d="M12 8v5M12 17h.01"/><path d="M10.3 3.9 2.6 17a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
+    <span>المتراكم</span>
+  </button>
   <button class="tab" data-view="ramadan">
     <svg viewBox="0 0 24 24"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.6 6.6 0 0 0 9.8 9.8Z"/></svg>
     <span>رمضان</span>
@@ -479,11 +542,12 @@ body.is-offline .rampill{opacity:.55}
 
 <div class="modal" id="instModal">
   <div class="msheet">
-    <h3>خلّي الخطة على شاشة موبايلك</h3>
-    <div class="sub">التطبيق شغال على لينك، وبيشتغل من غير نت بعد أول فتحة.</div>
-    <div class="mstep"><div class="n">١</div><div><b>أندرويد (Chrome):</b> لو ظهرلك زرار «تثبيت» فوق، دوس عليه. لو مش ظاهر: النقط التلاتة فوق يمين ← «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية» ← «إضافة».</div></div>
-    <div class="mstep"><div class="n">٢</div><div><b>آيفون (Safari):</b> زرار المشاركة (المربع اللي فيه سهم) ← «إضافة إلى الشاشة الرئيسية» ← «إضافة».</div></div>
-    <div class="mstep"><div class="n">٣</div><div><b>بعد التسطيب:</b> افتحه من الأيقونة مرة واحدة بالنت، وبعدها يفتح عادي من غير نت.</div></div>
+    <h3>تثبيت «خطتي» على شاشتك</h3>
+    <div class="sub">لو أيقونة «خطتي» موجودة على شاشتك خلاص، يبقى التطبيق متسطّب — افتحه من الأيقونة وخلاص.</div>
+    <div class="mstep"><div class="n">١</div><div><b>اتأكد إنك في كروم:</b> لو اللينك فاتح من واتساب أو تليجرام أو فيسبوك، دوس ⋮ فوق يمين ← «فتح في Chrome». المتصفحات دي جوه التطبيقات مش بتسمح بالتسطيب.</div></div>
+    <div class="mstep"><div class="n">٢</div><div><b>من كروم:</b> دوس زرار «تثبيت» اللي فوق. لو مش ظاهر: ⋮ ← «تثبيت التطبيق» (أو «إضافة إلى الشاشة الرئيسية») ← «تثبيت».</div></div>
+    <div class="mstep"><div class="n">٣</div><div><b>آيفون (Safari):</b> زرار المشاركة ← «إضافة إلى الشاشة الرئيسية» ← «إضافة».</div></div>
+    <div class="mstep"><div class="n">٤</div><div><b>بعد التسطيب:</b> افتح الأيقونة مرة واحدة بالنت، وبعدها بتفتح من غير نت.</div></div>
     <button class="mclose" id="instClose">تمام</button>
   </div>
 </div>
@@ -619,6 +683,19 @@ const DATA = [
       {t:"معسكر الباب الأول والثاني واختبار الباب الثالث", p:"٢٠٪"},
       {t:"كورس المنهج كاملا (بدون المراجعة النهائية) ٢٠٢٧", p:"١١٪"},
       {t:"تأسيس الكيمياء ٢٠٢٧", p:"٣٥٪"}
+    ]},
+    { label:"الكورس السنوي — إيه اللي جواه", items:[
+      {t:"الباب الأول — العناصر الانتقالية", ch:"شرح كامل + حل كتابه وكتاب مندليف", badge:"new"},
+      {t:"الباب الثاني — الكيمياء التحليلية", ch:"شرح كامل + حل الكتابين"},
+      {t:"الباب الثالث — الاتزان الكيميائي", ch:"شرح كامل + حل الكتابين"},
+      {t:"الباب الرابع — الكيمياء الكهربية", ch:"شرح كامل + حل الكتابين"},
+      {t:"الباب الخامس — الكيمياء العضوية", ch:"شرح كامل + حل الكتابين"},
+      {t:"حل كتاب د. عبدالله حبشي — الأبواب الخمسة", ch:"جوه الاشتراك"},
+      {t:"حل كتاب مندليف — الأبواب الخمسة", ch:"جوه الاشتراك"},
+      {t:"تيم دعم علمي للرد على الأسئلة", ch:"جوه الاشتراك"},
+      {t:"تدريبات ومتابعة طول السنة", ch:"من غير تجديد شهري"},
+      {t:"مش شامل المراجعة النهائية", ch:"الموقع بيقولها صريح", badge:"lock"},
+      {t:"ترتيب المحاضرات والامتحانات والمراجعات", ch:"مش ظاهر على الصفحة العامة — محتاج حساب"}
     ]}
   ]},
   { name:"عبدالله الحبشي — معسكر عالرابع", meta:"اختياري", upd:"٣١ ديسمبر · آخر قراءة من حسابه على المنصة", optional:true,
@@ -644,6 +721,10 @@ const DATA = [
       {t:"المحاضرة (26): قانون فاراداي وقاعدة لنز", d:"١س ٣٤د", p:"٥٠٪", badge:"lock"},
       {t:"المحاضرة (25): الحث الكهرومغناطيسي", d:"٢س ٣٠د", p:"٩٠٪", badge:"lock"}
     ]},
+    { label:"الفصل التاني — المتاح على الموقع العام", items:[
+      {t:"المحاضرة الأولى — الفصل الثاني", p:"مجاني", ch:"صور السبورات + الدرس الأول من الكتاب + الشغل + أسئلة", badge:"new", u:"https://abdelmaaboud.com/lectures/538"},
+      {t:"باقي محاضرات الفصل التاني", ch:"مش ظاهرة من غير حساب على المنصة"}
+    ]},
     { label:"مراجعة الأخطاء — ٨٣ سؤال غلط", items:[
       {t:"سؤالين غلط في تدريبي المحاضرة ٢٦", p:"٠/١ و ٠/١", dlx:"٢١ ديسمبر"},
       {t:"واجب المحاضرة ٢٥", p:"٤٣/٨٩", dlx:"١٦ ديسمبر"}
@@ -666,7 +747,7 @@ const DATA = [
   blocks:[
   { name:"انجلشاوي — القطع (سؤال القطع والقراءة)", meta:"٨ قطع بالنماذج + فيديوهين مجانيين + كتاب ٥٥ قطعة", upd:"٣١ ديسمبر ٤:٤٠ ص · من صفحة المراجعات المجانية",
     url:"https://www.youtube.com/watch?v=75TRq5B2qPg", facts:[
-      {k:"القطع فين",v:"فيديوهين مجانيين على يوتيوب + كتاب ٥٥ قطعة جوه باكدج الترم الأول"},
+      {k:"القطع فين",v:"فيديوهين مجانيين على يوتيوب + كتاب ٥٥ قطعة جوه باكدج الفصل الأول"},
       {k:"الكتاب",v:"٥٥ قطعة · مش بيتباع لوحده · ٢٢٥ جنيه مع الباكدج · غير متوفر دلوقتي"},
       {k:"في حسابه",v:"٠ — حسابه مش مشترك، فمفيش قطع على المنصة"}
     ], groups:[
@@ -689,13 +770,11 @@ const DATA = [
        u:"https://www.youtube.com/watch?v=75TRq5B2qPg&t=28963s"}
     ]},
     { label:"كتاب ٥٥ قطعة", items:[
-      {t:"كتاب ٥٥ قطعة — جوه باكدج الترم الأول", p:"٢٢٥ جنيه للباكدج", ch:"أهم القطع المتنوعة · مش بيتباع لوحده",
-       u:"https://highacademystore.com/ar/product/detail/639", badge:"lock"},
-      {t:"نفس الباكدج في فاست بوك", p:"٢٢٥ جنيه", ch:"غير متوفر مؤقتًا",
-       u:"https://www.fast-book-store.com/product/3", badge:"lock"}
+      {t:"كتاب ٥٥ قطعة — جوه باكدج الفصل الأول", p:"٢٢٥ جنيه للباكدج", ch:"أهم القطع المتنوعة · مش بيتباع لوحده", badge:"lock"},
+      {t:"نفس الباكدج في فاست بوك", p:"٢٢٥ جنيه", ch:"غير متوفر مؤقتًا", badge:"lock"}
     ]}
   ]},
-  { name:"انجلشاوي — مراجعة «من أول السطر» (الترم الأول)", meta:"مجاناً على المنصة · ٣ مراحل · بدأت ٢٤ ديسمبر", upd:"٣١ ديسمبر ٤:٤٠ ص · من صفحة المراجعات المجانية",
+  { name:"انجلشاوي — مراجعة «من أول السطر» (الفصل الأول)", meta:"مجاناً على المنصة · ٣ مراحل · بدأت ٢٤ ديسمبر", upd:"٣١ ديسمبر ٤:٤٠ ص · من صفحة المراجعات المجانية",
     url:"https://www.mrenglishawy.com/ar/free-revisions", facts:[
       {k:"حسابه",v:"الحساب موجود (سلمان محمود فريد · تالته ثانوي عام) بس ٠ اشتراك و٠ كورسات"},
       {k:"التكلفة",v:"مجاناً بالكامل — مش محتاجة اشتراك"},
@@ -714,12 +793,6 @@ const DATA = [
       {t:"امتحان بنك أسئلة الوحدة الثانية", p:"لازم ٧٠٪", badge:"due", u:"https://www.mrenglishawy.com/ar/free-revisions/mn-awl-satr-stage1"},
       {t:"امتحان بنك أسئلة الوحدة الثالثة", p:"لازم ٧٠٪", badge:"due", u:"https://www.mrenglishawy.com/ar/free-revisions/mn-awl-satr-stage1"}
     ]},
-    { label:"المرحلة التانية — بريك الكتابة", items:[
-      {t:"أسبوع الكتابة والترجمة", ch:"أول أسبوع يناير · مقفول لحد ما تخلص المرحلة الأولى", badge:"lock"}
-    ]},
-    { label:"المرحلة التالتة — الربع التاني", items:[
-      {t:"مراجعة Unit 4 لحد 6", ch:"نفس النمط: كلمات + جرامر بمقالي + امتحان ٧٠٪", badge:"lock"}
-    ]},
     { label:"كتاب مراجعة النص", items:[
       {t:"كتاب مراجعة نص المنهج — ٥٦ صفحة PDF", ch:"Unit 1–6: جرامر + أسئلة اختيار من متعدد لكل وحدة", p:"مجاني", u:"https://drive.google.com/file/d/1y58zfg0GyzGDOGG1cFMZlNQR3RyFwbU5/view"}
     ]}
@@ -728,13 +801,13 @@ const DATA = [
     url:"https://www.mrenglishawy.com/ar/dashboard?tab=available", groups:[
     { label:"الخطط المتاحة لتالتة ثانوي ٢٠٢٧", items:[
       {t:"اشتراك الشهر الأول", p:"٢٠٠ جنيه", ch:"الوحدة الأولى والتانية + الفصل الأول والتاني"},
-      {t:"الترم الأول كامل", p:"٥٠٠ جنيه بدل ٦٠٠", ch:"الوحدات ١–٦ + امتحانات جزئية وشاملة", badge:"new"},
+      {t:"الفصل الأول كامل", p:"٥٠٠ جنيه بدل ٦٠٠", ch:"الوحدات ١–٦ + امتحانات جزئية وشاملة", badge:"new"},
       {t:"الشهر التاني والتالت", p:"٣٥٠ جنيه بدل ٤٠٠", ch:"الوحدات ٣–٦"},
       {t:"اشتراك الشهر الثاني", p:"٢٠٠ جنيه", ch:"الوحدة التالتة والرابعة + الفصل التالت والرابع"},
       {t:"اشتراك الشهر الثالث", p:"٢٠٠ جنيه", ch:"الوحدة الخامسة والسادسة + الفصل الخامس والسادس"}
     ]},
     { label:"ملاحظة", items:[
-      {t:"المراجعة مش ظاهرة في حسابه", ch:"فيديو المستر بيقول هتلاقي أيقونة «مراجعة الترم الأول» بعد الدخول — حسابه ما فيهاش، فالمتاح ليه دلوقتي هو الملفات والفيديوهات المجانية", badge:"lock"}
+      {t:"المراجعة مش ظاهرة في حسابه", ch:"فيديو المستر بيقول هتلاقي أيقونة «مراجعة الفصل الأول» بعد الدخول — حسابه ما فيهاش، فالمتاح ليه دلوقتي هو الملفات والفيديوهات المجانية", badge:"lock"}
     ]}
   ]},
 
@@ -772,13 +845,13 @@ const DATA = [
   ]}
 ]},
 
-{ id:"wal", sec:"وليد الشافعي", icon:"atom", color:"#8ad9d6",
+{ id:"wal", sec:"وليد عبد الشافي", icon:"atom", color:"#8ad9d6",
   dhikr:{p:"«وَاتَّقُوا اللَّهَ وَيُعَلِّمُكُمُ اللَّهُ»", s:"سورة البقرة ٢٨٢"},
   blocks:[
-  { name:"وليد الشافعي — دروس أوف لاين + تحدي", meta:"الأحد والثلاثاء والجمعة ٨:٣٠ ص · مفيش اشتراك على المنصة", upd:"٣١ ديسمبر · آخر قراءة من حسابه على المنصة",
+  { name:"وليد عبد الشافي — دروس أوف لاين + تحدي", meta:"الأحد والثلاثاء والجمعة ٨:٣٠ ص · مفيش اشتراك على المنصة", upd:"٣١ ديسمبر · آخر قراءة من حسابه على المنصة",
     url:"https://walidelshafy.com/user/profile", groups:[
     { label:"الدروس الأوف لاين — كل أسبوع", items:[
-      {t:"دروس وليد الشافعي — أوف لاين", ch:"دروس أوف لاين · مش على المنصة",
+      {t:"دروس وليد عبد الشافي — أوف لاين", ch:"دروس أوف لاين · مش على المنصة",
        weekly:{days:[0,2,5],time:"08:30"}, off:true, multi:true, pin:true}
     ]},
     { label:"التحدي لحد رمضان", items:[
@@ -1487,11 +1560,18 @@ showView(S.view||"missions");
 /* ---------- PWA: install prompt, offline shell, backup ---------- */
 (function(){
   var deferred=null;
+  var instBtn=document.getElementById('instBtn');
+  var instLbl=instBtn?instBtn.querySelector('span'):null;
+  var standalone=(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
+  var ua=navigator.userAgent||'';
+  var inApp=/WhatsApp|FBAN|FBAV|Instagram|Telegram|Line\/|Twitter|Snapchat/i.test(ua)||/;\s*wv\).*Chrome/i.test(ua);
+  function instLabel(t){ if(instLbl) instLbl.textContent=t; }
+  if(standalone && instBtn){ instBtn.style.display='none'; }
+  else if(inApp && instBtn){ instLabel('افتح في كروم'); instBtn.classList.add('warnpill'); }
   window.addEventListener('beforeinstallprompt',function(e){
     e.preventDefault(); deferred=e;
     document.documentElement.setAttribute('data-installable','1');
-    var b=document.getElementById('instBtn');
-    if(b){ b.style.background='rgba(155,224,122,.22)'; b.style.borderColor='rgba(155,224,122,.5)'; }
+    if(instBtn){ instBtn.classList.remove('warnpill'); instBtn.classList.add('ready'); instLabel('تثبيت'); }
   });
   window.addEventListener('appinstalled',function(){
     deferred=null; document.documentElement.setAttribute('data-installed','1');
@@ -1581,6 +1661,133 @@ showView(S.view||"missions");
   document.querySelectorAll('.tab').forEach(function(b){
     b.addEventListener('click',function(){ window.scrollTo({top:0,behavior:'smooth'}); });
   });
+})();
+
+/* ---------- تحدي اليوم: قطعة / ترجمة / إيسي ---------- */
+(function(){
+  var box=document.getElementById('chalCard');
+  if(!box) return;
+  var DAYMS=86400000;
+  var TYPES=[
+    {k:'قطعة',d:'قطعة قراءة بنمط الامتحان، وسؤالين عليها',c:'#86b6ea',l:'ق'},
+    {k:'ترجمة',d:'ترجمة مثالية لجملة من المنهج',c:'#c3a4e8',l:'ت'},
+    {k:'إيسي',d:'مقال (إيسي) في موضوع من مواضيع المنهج',c:'#e8c46a',l:'إ'},
+    {k:'مقالي',d:'سؤال مقالي بنمط الامتحان: اكتب في الموضوع',c:'#7fd8b0',l:'م'}
+  ];
+  function key(d){ return 'challenge|'+iso(d); }
+  function isDone(d){ return !!S.done[key(d)]; }
+  function typeOf(d){ var n=Math.floor(d.getTime()/DAYMS); return TYPES[((n%4)+4)%4]; }
+  function streakNow(){
+    var t=today0(), n=0;
+    for(var k=0;k<400;k++){
+      var d=new Date(t.getTime()-k*DAYMS);
+      if(isDone(d)) n++; else if(k===0) continue; else break;
+    }
+    return n;
+  }
+  function totals(){
+    var t=today0(), done=0, missed=0, first=null;
+    for(var k=399;k>=0;k--){ var d=new Date(t.getTime()-k*DAYMS); if(isDone(d)){ first=d; break; } }
+    if(!first) return {done:0,missed:0,first:null};
+    for(var d2=new Date(first.getTime()); d2.getTime()<=t.getTime(); d2=new Date(d2.getTime()+DAYMS)){
+      if(isDone(d2)) done++; else if(d2.getTime()<t.getTime()) missed++;
+    }
+    return {done:done,missed:missed,first:first};
+  }
+  function render(){
+    var t=today0(), done=isDone(t), ty=typeOf(t), st=streakNow(), tt=totals();
+    var days=[];
+    for(var k=13;k>=0;k--){
+      var d=new Date(t.getTime()-k*DAYMS), tp=typeOf(d);
+      days.push('<span class="'+(isDone(d)?'y':'')+(k===0?' t':'')+'" title="'+arDate(d,true)+' · '+tp.k+'">'+(isDone(d)?tp.l:arNum(d.getDate()))+'</span>');
+    }
+    box.className='chalcard'+(done?' done':'');
+    box.innerHTML=
+      '<div class="cl"><span class="ct">تحدي النهاردة · '+ty.k+'</span><span class="cd">'+arDate(t,true)+'</span></div>'+
+      '<div class="cmain">'+
+        '<div class="cico" style="'+(done?'':'border-color:'+ty.c+'55;color:'+ty.c)+'">'+(done?'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>':'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5Z"/></svg>')+'</div>'+
+        '<div class="ctxt"><div class="ch">'+(done?('خلصت '+ty.k+' النهاردة ✓'):ty.d)+'</div>'+
+        '<div class="cs">'+(done?('تمام. بكرة '+(typeOf(new Date(t.getTime()+DAYMS)).k)+' — والتصحيح من مسترك في الشات.'):(ty.d+' — التحدي وتصحيحه بيوصلك من مسترك في الشات.'))+'</div></div>'+
+      '</div>'+
+      '<div class="cbtn">'+(done?'<button class="cundo" id="chalUndo">رجّع</button>':'<button class="cyes" id="chalYes">خلصته ✓</button>')+'</div>'+
+      '<div class="cstat"><span>السلسلة: <b>'+arNum(st)+'</b> '+(st===1?'يوم':'أيام')+'</span><span>خلصت: <b>'+arNum(tt.done)+'</b></span><span>فوّتت: <b>'+arNum(tt.missed)+'</b></span></div>'+
+      '<div class="chalhist">'+days.join('')+'</div>';
+    var yes=document.getElementById('chalYes'), undo=document.getElementById('chalUndo');
+    function set(v){
+      var k=key(today0());
+      if(v) S.done[k]=true; else delete S.done[k];
+      save(); render();
+      if(v){ if(typeof markStreak==='function') markStreak(); try{ toast('تحدي النهاردة خلص ✓'); }catch(e){} }
+      try{ renderToday(); renderProgress(); }catch(e){}
+      if(window.renderLate) window.renderLate();
+    }
+    if(yes) yes.onclick=function(){ if(navigator.vibrate)try{navigator.vibrate(14)}catch(e){}; set(true); };
+    if(undo) undo.onclick=function(){ set(false); };
+    renderChalStats(tt,st,ty);
+  }
+  function renderChalStats(tt,st,ty){
+    var host=document.getElementById('view-progress');
+    if(!host) return;
+    var el=document.getElementById('chalStats');
+    if(!el){ el=document.createElement('div'); el.id='chalStats'; el.className='pcard'; el.style.marginTop='11px'; var sg=host.querySelector('.statgrid'); host.insertBefore(el, sg||null); }
+    el.innerHTML='<div style="font-size:11.5px;color:var(--dim);margin-bottom:8px">تحدي النهاردة — قطعة · ترجمة · إيسي · مقالي بالتبادل</div>'+
+      '<div style="display:flex;gap:16px;font-size:12.5px;color:var(--txt);flex-wrap:wrap">'+
+      '<span>خلصت <b>'+arNum(tt.done)+'</b></span><span>فوّتت <b>'+arNum(tt.missed)+'</b></span><span>السلسلة <b>'+arNum(st)+'</b></span><span>النهاردة <b>'+ty.k+'</b></span></div>';
+  }
+  window.renderChallenge=render;
+  render();
+})();
+
+/* ---------- المتراكم عليا ---------- */
+(function(){
+  function items(){
+    var t0=today0(), out=[];
+    leaves.forEach(function(l){
+      if(l.kind==='counter'||!l.dl) return;
+      var d=parseISO(l.dl);
+      if(d.getTime()<t0.getTime() && !isDone(l)) out.push({l:l,d:d,days:Math.round((t0.getTime()-d.getTime())/86400000)});
+    });
+    out.sort(function(a,b){ return a.d-b.d; });
+    return out;
+  }
+  function render(){
+    var list=items(), bar=document.getElementById('lateBar');
+    if(bar){
+      if(!list.length){ bar.className='latebar ok'; bar.innerHTML='<div class="lb-n">٠</div><div class="lb-t">مفيش حاجة متراكمة عليك</div><div class="lb-go">المتراكم ›</div>'; }
+      else { bar.className='latebar'; bar.innerHTML='<div class="lb-n">'+arNum(list.length)+'</div><div class="lb-t">متراكم عليك · أقدمهم '+arDate(list[0].d,true)+'</div><div class="lb-go">افتح ›</div>'; }
+      bar.onclick=function(){ showView('late'); render(); };
+    }
+    var wrap=document.getElementById('lateWrap');
+    if(!wrap) return;
+    if(!list.length){ wrap.innerHTML='<div class="tnone">مفيش حاجة فات موعدها ولسه مفتوحة. اللي مالوش تاريخ مبيتحسبش هنا.</div>'; return; }
+    var html='<div class="latehead"><b>'+arNum(list.length)+'</b><span>بند فات موعده</span><div class="line"></div></div>';
+    [{k:'أقدم من أسبوعين',t:function(d){return d>14;}},{k:'الأسبوع اللي فات',t:function(d){return d>7&&d<=14;}},{k:'الأسبوع ده',t:function(d){return d<=7;}}].forEach(function(g){
+      var part=list.filter(function(x){ return g.t(x.days); });
+      if(!part.length) return;
+      html+='<div class="lategroup"><div class="latehead"><b>'+g.k+'</b><span>'+arNum(part.length)+'</span><div class="line"></div></div>';
+      part.forEach(function(x){
+        var sec=DATA.find(function(s){ return s.id===x.l.sec; });
+        html+='<div class="lrow" data-id="'+encodeURIComponent(x.l.id)+'"><span class="ld" style="background:'+(sec?sec.color:'#9be07a')+'"></span>'+
+              '<span class="lt">'+x.l.title+'<span class="ls">'+(sec?sec.sec:'')+' · '+arDate(x.d,true)+'</span></span>'+
+              '<span class="lw">'+arNum(x.days)+' يوم</span></div>';
+      });
+      html+='</div>';
+    });
+    wrap.innerHTML=html;
+    wrap.querySelectorAll('.lrow').forEach(function(el){
+      el.onclick=function(){
+        var id=decodeURIComponent(el.getAttribute('data-id'));
+        showView('missions');
+        var row=rowIndex[id];
+        if(row){ row.scrollIntoView({behavior:'smooth',block:'center'}); row.style.transition='background .4s'; row.style.background='rgba(255,155,147,.18)'; setTimeout(function(){ row.style.background=''; },1400); }
+      };
+    });
+  }
+  window.renderLate=render;
+  render();
+  document.addEventListener('click',function(e){
+    if(e.target&&e.target.closest&&e.target.closest('.item,.mb,.nextcard .bigtick')) setTimeout(render,120);
+  },{passive:true});
 })();
 </script>
 </body></html>
