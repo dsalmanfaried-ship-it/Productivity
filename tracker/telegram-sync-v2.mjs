@@ -1,0 +1,220 @@
+// تسجيل المذاكرة من تليجرام — من غير أي ربط أو تسجيل دخول على التابلت.
+// بيقرا رسايل @Bulfadilbot، بيعلم على الدرس في tracker/state.json، وبيرد على طول.
+// الأسرار: TELEGRAM_BOT_TOKEN بس (GitHub Secret).
+import { readFileSync, writeFileSync, existsSync } from "node:fs";
+
+const BOT = process.env.TELEGRAM_BOT_TOKEN;
+const ALLOWED = String(process.env.TRACKER_CHAT_ID || "8863897417");
+const STATE_PATH = "tracker/state.json";
+const DATA_PATH = "tracker/data.js";
+const STATUS_PATH = "tracker/status.json";
+const PER_WIRD = 16;
+
+if (!BOT) { console.error("TELEGRAM_BOT_TOKEN is missing"); process.exit(1); }
+
+const status = { ranAt: new Date().toISOString(), updates: 0, commands: [], errors: [], total: 0, ticked: 0 };
+
+/* ---------- الخطة ---------- */
+function loadLeaves() {
+  const code = readFileSync(DATA_PATH, "utf8");
+  const win = {};
+  const DATA = new Function("window", code + "\n;return window.__DATA;")(win);
+  const leaves = [];
+  for (const sec of DATA || []) {
+    for (const blk of sec.blocks || []) {
+      for (const g of blk.groups || []) {
+        for (const it of g.items || []) {
+          if (!it || !it.t || it.multi) continue;
+          leaves.push({
+            id: [sec.id, blk.name, g.label, it.t].join("|"),
+            t: it.t,
+            sec: sec.id,
+            secName: sec.sec || sec.id,
+            blk: blk.name
+          });
+        }
+      }
+    }
+  }
+  return leaves;
+}
+
+const norm = (s) => String(s || "")
+  .replace(/[\u064B-\u0652\u0670\u0640]/g, "")
+  .replace(/[أإآٱ]/g, "ا")
+  .replace(/ى/g, "ي")
+  .replace(/ة/g, "ه")
+  .replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))
+  .replace(/\s+/g, " ")
+  .trim()
+  .toLowerCase();
+
+/* ---------- المخزن ---------- */
+function loadState() {
+  if (existsSync(STATE_PATH)) {
+    try { return JSON.parse(readFileSync(STATE_PATH, "utf8")); } catch (e) {}
+  }
+  return { v: 1, ticks: {}, wird: {}, gym: {}, log: [], tgOffset: 0 };
+}
+const state = loadState();
+state.ticks = state.ticks || {};
+state.wird = state.wird || {};
+state.gym = state.gym || {};
+state.log = state.log || [];
+
+const cairoDate = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo" }).format(new Date());
+
+/* ---------- تليجرام ---------- */
+async function tg(method, body) {
+  const res = await fetch(`https://api.telegram.org/bot${BOT}/${method}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body)
+  });
+  const j = await res.json().catch(() => ({}));
+  return { ok: res.ok && j.ok === true, desc: j.description || "" };
+}
+
+const ar = (n) => String(n).replace(/[0-9]/g, (d) => "٠١٢٣٤٥٦٧٨٩"[+d]);
+
+const leaves = loadLeaves();
+status.total = leaves.length;
+const byId = new Map(leaves.map((l) => [l.id, l]));
+
+function tickedToday() {
+  const d = cairoDate();
+  return leaves.filter((l) => state.ticks[l.id] === d).length;
+}
+
+function nextLeaf(word) {
+  const w = norm(word);
+  for (const l of leaves) {
+    if (state.ticks[l.id]) continue;
+    if (!w) return l;
+    const hay = norm(l.t + " " + l.blk + " " + l.secName);
+    if (hay.includes(w)) return l;
+  }
+  return null;
+}
+
+function tickLeaf(l) {
+  const d = cairoDate();
+  state.ticks[l.id] = d;
+  state.log.push({ at: new Date().toISOString(), id: l.id, t: l.t, date: d });
+  if (state.log.length > 500) state.log = state.log.slice(-500);
+}
+
+function progressLine(l) {
+  return `تم ✅ «${l.t}»\nخلصت النهاردة ${ar(tickedToday())} حاجة.`;
+}
+
+const TICK_WORDS = ["ذاكرت", "تم", "خلصت", "ذاكرت النهارده", "انجزت", "ذاكرت النهاردة", "درست"];
+const UNDO_WORDS = ["الغي", "الغى", "مسح", "شيل", "الغاء"];
+
+async function handle(chatId, rawText) {
+  const txt = norm(rawText);
+  const date = cairoDate();
+
+  if (txt === "/start" || txt === "start" || txt === "ابدأ" || txt === "ابدا") {
+    return "أهلاً 👋\nاكتب «ذاكرت» وأنا بعلّم على اللي بعدها في الخطة.\nو«ورد» لورد التفسير، و«جيم» للنادي، و«الغي» لو غلطت.";
+  }
+
+  if (TICK_WORDS.includes(txt)) {
+    const l = nextLeaf("");
+    if (!l) return "كل حاجة متعلمة خلاص ✅";
+    tickLeaf(l);
+    status.commands.push("tick:" + l.t);
+    return progressLine(l);
+  }
+
+  if (txt.startsWith("ذاكرت ") || txt.startsWith("خلصت ") || txt.startsWith("تم ")) {
+    const word = txt.replace(/^(ذاكرت|خلصت|تم)\s+/, "");
+    const l = nextLeaf(word);
+    if (!l) return `مفيش حاجة فاضلة بالاسم «${rawText.trim()}».\nجرّب اسم المادة: ذاكرت كيميا`;
+    tickLeaf(l);
+    status.commands.push("tick:" + l.t);
+    return progressLine(l);
+  }
+
+  if (UNDO_WORDS.includes(txt)) {
+    const last = [...state.log].reverse().find((x) => state.ticks[x.id]);
+    if (!last) return "مفيش حاجة معلّمة أشيلها.";
+    delete state.ticks[last.id];
+    state.log.push({ at: new Date().toISOString(), undo: last.id });
+    status.commands.push("undo:" + last.t);
+    return `شيلتها ✅ «${last.t}»`;
+  }
+
+  if (txt === "ورد" || txt === "الورد" || txt === "ورد التفسير" || txt === "خلصت الورد") {
+    state.wird[date] = PER_WIRD;
+    status.commands.push("wird");
+    return `تم ✅ ورد النهاردة — ${ar(PER_WIRD)} صفحة.`;
+  }
+
+  if (txt === "جيم" || txt === "الجيم" || txt === "النادي" || txt === "روحت الجيم") {
+    state.gym[date] = true;
+    status.commands.push("gym");
+    return "تم ✅ سجلت الجيم النهاردة 💪";
+  }
+
+  return "مش فاهم 😅\n«ذاكرت» أو «ذاكرت كيميا» أو «ورد» أو «جيم» أو «الغي».";
+}
+
+/* ---------- التشغيل ---------- */
+/* تشخيص: مين البوت، وفيه ويب هوك شغال ولا لأ، وكام رسالة مستنية */
+try {
+  const mr = await fetch(`https://api.telegram.org/bot${BOT}/getMe`);
+  const mj = await mr.json().catch(() => ({}));
+  status.bot = (mj.result && mj.result.username) || "";
+  status.botOk = !!(mj && mj.ok);
+} catch (e) { status.errors.push("getMe: " + e.message); }
+try {
+  const wr = await fetch(`https://api.telegram.org/bot${BOT}/getWebhookInfo`);
+  const wj = await wr.json().catch(() => ({}));
+  const r = (wj && wj.result) || {};
+  status.webhook = r.url || "";
+  status.pending = r.pending_update_count || 0;
+  status.webhookError = r.last_error_message || "";
+} catch (e) { status.errors.push("getWebhookInfo: " + e.message); }
+
+/* نتأكد إن البوت قادر يوصل لصاحب الحساب من غير ما نبعت حاجة */
+try {
+  const cr = await fetch(`https://api.telegram.org/bot${BOT}/getChat?chat_id=${ALLOWED}`);
+  const cj = await cr.json().catch(() => ({}));
+  status.chatReachable = !!(cj && cj.ok);
+  if (!status.chatReachable) status.errors.push("getChat: " + (cj.description || cr.status));
+  else status.chatName = (cj.result && (cj.result.first_name || cj.result.username)) || "";
+} catch (e) { status.errors.push("getChat: " + e.message); }
+
+let offset = Number(state.tgOffset || 0);
+const res = await fetch(`https://api.telegram.org/bot${BOT}/getUpdates?timeout=0&offset=${offset}&allowed_updates=%5B%22message%22%5D`);
+const j = await res.json().catch(() => ({}));
+if (!j.ok || !Array.isArray(j.result)) {
+  status.errors.push("getUpdates: " + (j.description || res.status));
+} else {
+  status.updates = j.result.length;
+  for (const u of j.result) {
+    offset = Math.max(offset, u.update_id + 1);
+    const msg = u.message || u.channel_post;
+    if (!msg || !msg.text) continue;
+    const chatId = String(msg.chat.id);
+    if (chatId !== ALLOWED) {
+      await tg("sendMessage", { chat_id: chatId, text: "البوت ده لصاحبه بس." });
+      continue;
+    }
+    let reply = "";
+    try { reply = await handle(chatId, msg.text); }
+    catch (e) { reply = "حصلت مشكلة، جرّب تاني."; status.errors.push("handle: " + e.message); }
+    const r = await tg("sendMessage", { chat_id: chatId, text: reply, disable_web_page_preview: true });
+    if (!r.ok) status.errors.push("send: " + r.desc);
+  }
+}
+
+state.tgOffset = offset;
+state.updatedAt = new Date().toISOString();
+state.date = cairoDate();
+status.ticked = Object.keys(state.ticks).length;
+
+writeFileSync(STATE_PATH, JSON.stringify(state, null, 2));
+writeFileSync(STATUS_PATH, JSON.stringify(status, null, 2));
+console.log(JSON.stringify(status));
