@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-31T14:18:49.620Z",
+  "ranAt": "2026-12-31T14:20:49.468Z",
   "updates": 0,
   "commands": [],
   "errors": [
@@ -28,7 +28,37 @@
       ],
       "shape": [
         "data:string",
-        "mod:number"
+        "mod:number",
+        "data.sessions[1]",
+        "data.tags[4]",
+        "data.coins:number",
+        "data.unlocked[1]",
+        "data.species:string",
+        "data.dur:number",
+        "data.mode:string",
+        "data.tag:string",
+        "data.sound:string",
+        "data.grace:number",
+        "data.qr:string",
+        "data.qpos{}",
+        "data.qpos.islam{}",
+        "data.qpos.islam.idx:number",
+        "data.qpos.islam.t:number",
+        "data.pray{}",
+        "data.pray.city:string",
+        "data.pray.method:string",
+        "data.pray.auto:string",
+        "data.pray.lat:number",
+        "data.pray.lng:number",
+        "data.autoDl:string",
+        "data.yasin{}",
+        "data.yasin.on:boolean",
+        "data.yasin.cur:number",
+        "data.yasin.t:number",
+        "data.yasin.last:number",
+        "data.yasin.auto:boolean",
+        "data.yasin.pick:number",
+        "data.brkLast:number"
       ]
     }
   ]
