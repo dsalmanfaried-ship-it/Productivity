@@ -12,7 +12,7 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
    1) أوفلاين: بيحفظ الصفحة والملفات على الجهاز، فالتطبيق يفتح حتى من غير نت.
    2) إشعارات Push: الرسائل بتجي data-only من send-reminders.mjs (title, body, url, tag).
    كل ما ترفع نسخة جديدة من أي ملف جنب index.html غيّر VERSION لرقم أكبر. */
-var VERSION = 1;
+var VERSION = 2;
 // ما بنمسح غير الكاشات اللي اسمها بيبدأ بـ ghabaty (الدومين github.io مشترك مع مشاريعك التانية)
 var PREFIX = "ghabaty-legacy";
 var CACHE = "".concat(PREFIX, "-shell-v").concat(VERSION);
