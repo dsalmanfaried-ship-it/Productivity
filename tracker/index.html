@@ -2749,6 +2749,10 @@ if(b&&c){b.onclick=function(){c.style.display=(c.style.display==='none')?'':'non
       chips.appendChild(b);
     });
     tw.appendChild(chips);
+    var pv=document.createElement('button'); pv.type='button'; pv.className='srow'; pv.style.marginTop='10px';
+    pv.innerHTML='<span>رسايل تجريبية</span>';
+    pv.onclick=function(){ showPreview(); };
+    tw.appendChild(pv);
     box.appendChild(tw);
     /* guardians */
     var gd=guardians();
@@ -2780,6 +2784,33 @@ if(b&&c){b.onclick=function(){c.style.display=(c.style.display==='none')?'':'non
     box.appendChild(gwrap);
     host.appendChild(box);
   }
+  function previewText(fn){ try{ return fn()||''; }catch(e){ return ''; } }
+  function showPreview(){
+    var m=document.getElementById('msgPreview');
+    if(!m){
+      m=document.createElement('div'); m.id='msgPreview'; m.className='modal';
+      var sh=document.createElement('div'); sh.className='msheet';
+      var h=document.createElement('h3'); h.textContent='الرسايل التجريبية'; sh.appendChild(h);
+      var sub=document.createElement('div'); sub.className='sub'; sub.textContent='دي معاينة بس — مفيش حاجة بتتبعت.'; sh.appendChild(sub);
+      var body=document.createElement('div'); body.id='pvBody'; body.style.maxHeight='58vh'; body.style.overflow='auto'; sh.appendChild(body);
+      var cl=document.createElement('button'); cl.type='button'; cl.className='mclose'; cl.textContent='تمام';
+      cl.onclick=function(){ m.classList.remove('show'); };
+      sh.appendChild(cl);
+      m.appendChild(sh);
+      document.body.appendChild(m);
+      m.addEventListener('click',function(e){ if(e.target===m) m.classList.remove('show'); });
+    }
+    var body=m.querySelector('#pvBody'); body.innerHTML='';
+    [['رسالة اليوم',buildDailyMessage],['رسالة آخر اليوم',buildEodMessage],['رسالة ولي الأمر',buildGuardianMessage]].forEach(function(it){
+      var t=document.createElement('div'); t.className='sline'; t.style.marginTop='12px'; t.style.fontWeight='800';
+      t.textContent=it[0]; body.appendChild(t);
+      var p=document.createElement('div'); p.className='sline';
+      p.style.whiteSpace='pre-wrap'; p.style.fontSize='12.5px'; p.style.lineHeight='1.9';
+      p.textContent=previewText(it[1])||'—'; body.appendChild(p);
+    });
+    m.classList.add('show');
+  }
+  window.__msgPreview=showPreview;
   function authErr(msg){ S.authErr=msg; try{save();}catch(e){} paint(); }
   function afterLink(){ S.sync={ok:Date.now(),pending:false}; S.authErr=''; try{save();}catch(e){} paint(); schedule(500); try{readBotData();}catch(e){} }
   function link(){
