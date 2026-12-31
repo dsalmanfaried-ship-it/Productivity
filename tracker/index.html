@@ -2620,6 +2620,42 @@ if(b&&c){b.onclick=function(){c.style.display=(c.style.display==='none')?'':'non
   }
   window.__syncPush=function(){ schedule(200); };
 
+  /* ---- بيانات البوت: للقراءة بس، ومش بنكتب فيها ---- */
+  function botBlock(){
+    var wrap=document.createElement('div'); wrap.style.marginTop='12px';
+    var h=document.createElement('div'); h.className='sline';
+    h.style.cssText='font:800 11.5px/1.6 var(--f);color:var(--dim2)';
+    h.textContent='من بوت د. سلمان — للقراءة بس';
+    wrap.appendChild(h);
+    var d=S.botData;
+    function line(t){ var x=document.createElement('div'); x.className='sline'; x.style.fontSize='11.5px'; x.textContent=t; wrap.appendChild(x); }
+    if(!d){ line('بيظهر هنا بعد ما تربط، وبيفضل بيانات البوت مش التطبيق.'); return wrap; }
+    if(d.pray) line('الصلاة: '+(d.pray.city||'—')+(d.pray.method?(' · '+d.pray.method):''));
+    if(d.yasin) line('يس: '+(d.yasin.cur!=null?('واقف عند '+d.yasin.cur):'—'));
+    if(d.lastSess) line('آخر جلسة مذاكرة: '+d.lastSess);
+    return wrap;
+  }
+  function readBotData(){
+    if(!fb.user||!fb.db) return;
+    fb.db.collection('users').doc(fb.user.uid).get().then(function(snap){
+      var raw=snap.exists?((snap.data()||{}).data):null;
+      if(!raw||typeof raw!=='string') return;
+      var o=null; try{ o=JSON.parse(raw); }catch(e){ return; }
+      var out={};
+      if(o.pray) out.pray={city:String(o.pray.city||''),method:String(o.pray.method||'')};
+      if(o.yasin) out.yasin={cur:(o.yasin.cur!=null?o.yasin.cur:null)};
+      try{
+        if(Array.isArray(o.sessions)&&o.sessions.length){
+          var sm=o.sessions[o.sessions.length-1];
+          var t=(typeof sm==='number')?sm:(sm&&(sm.t||sm.start||sm.at));
+          if(t){ var ms=(t>1e12?t:t*1000); out.lastSess=new Date(ms).toLocaleDateString('ar-EG'); }
+        }
+      }catch(e){}
+      S.botData=out; try{save();}catch(e){} paint();
+    }).catch(function(){});
+  }
+  window.__botData=readBotData;
+
   /* ---- ui ---- */
   var host=document.getElementById('syncBlock');
   function paint(){
@@ -2632,20 +2668,14 @@ if(b&&c){b.onclick=function(){c.style.display=(c.style.display==='none')?'':'non
     h.innerHTML='<span>تليجرام — تسجيل المذاكرة</span><small>'+(tgOk?'متزامن':'جاهز')+'</small>';
     box.appendChild(h);
     var l=document.createElement('div'); l.className='sline';
-    l.textContent='مفيش ربط ومفيش كلمة سر. افتح البوت وابعتله «ذاكرت» — وأنا بعلّم على اللي بعدها هنا لوحدي.';
+    l.textContent='التعليم هنا في التطبيق. البوت بتاع الصلاة والأذكار ويس وجلسات المذاكرة.';
     box.appendChild(l);
     var row=document.createElement('div'); row.className='wrow'; row.style.marginTop='10px';
     var b=document.createElement('button'); b.type='button';
     b.textContent='افتح البوت على تليجرام';
     b.onclick=function(){ try{ location.href='https://t.me/Bulfadlbot'; }catch(e){} };
     row.appendChild(b); box.appendChild(row);
-    var chk=document.createElement('button'); chk.type='button'; chk.className='srow'; chk.style.marginTop='8px';
-    chk.innerHTML='<span>هات اللي اتسجل دلوقتي</span>';
-    chk.onclick=function(){ try{ if(window.__tgPull) window.__tgPull(true); }catch(e){} };
-    box.appendChild(chk);
-    var tgl=document.createElement('div'); tgl.className='sline'; tgl.style.fontSize='11px';
-    tgl.textContent = (S.tg&&S.tg.last) ? ('آخر سحب من تليجرام: '+S.tg.last) : 'لسه ما سحبتش حاجة من تليجرام.';
-    box.appendChild(tgl);
+    box.appendChild(botBlock());
     if(linked){
       var del=document.createElement('button'); del.type='button'; del.className='srow'; del.style.marginTop='8px';
       del.innerHTML='<span>امسح بياناتي من السحابة</span>';
@@ -2716,7 +2746,7 @@ if(b&&c){b.onclick=function(){c.style.display=(c.style.display==='none')?'':'non
     host.appendChild(box);
   }
   function authErr(msg){ S.authErr=msg; try{save();}catch(e){} paint(); }
-  function afterLink(){ S.sync={ok:Date.now(),pending:false}; S.authErr=''; try{save();}catch(e){} paint(); schedule(500); }
+  function afterLink(){ S.sync={ok:Date.now(),pending:false}; S.authErr=''; try{save();}catch(e){} paint(); schedule(500); try{readBotData();}catch(e){} }
   function link(){
     S.authErr=''; try{save();}catch(e){} paint();
     loadFB().then(function(){
@@ -2756,7 +2786,7 @@ if(b&&c){b.onclick=function(){c.style.display=(c.style.display==='none')?'':'non
     if(sig!==lastSig){ lastSig=sig; schedule(5000); }
   },20000);
   /* only a device that linked before pays the Firebase download */
-  if(S.sync){ setTimeout(function(){ loadFB().then(paint).catch(paint); },2500); }
+  if(S.sync){ setTimeout(function(){ loadFB().then(function(){ try{readBotData();}catch(e){} paint(); }).catch(paint); },2500); }
   paint();
 })();
 </script>
