@@ -1,17 +1,12 @@
 {
-  "ranAt": "2026-12-31T15:16:06.900Z",
-  "updates": 0,
+  "ranAt": "2026-12-31T20:03:21.691Z",
+  "users": 7,
+  "states": 7,
+  "sent": 0,
+  "guardian": 0,
   "commands": [],
   "errors": [
-    "getMe: fetch failed",
-    "getChat: Bad Request: chat not found",
     "getUpdates: Conflict: can't use getUpdates method while webhook is active; use deleteWebhook to delete the webhook first"
   ],
-  "total": 139,
-  "ticked": 0,
-  "webhook": "https://bulfadl-bot.dsalmanfaried.workers.dev/?k=85642502-aee8-4f2d-9746-e09b56da11b0",
-  "pending": 0,
-  "webhookError": "",
-  "chatReachable": false,
-  "users": 7
+  "eod": 0
 }
