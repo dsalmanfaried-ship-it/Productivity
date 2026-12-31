@@ -2580,6 +2580,8 @@ if(b&&c){b.onclick=function(){c.style.display=(c.style.display==='none')?'':'non
       studentChat: '8863897417',
       guardianOn: S.guardianOn!==false, guardians: gd.map(function(g){return g.id;}),
       guardianText: buildGuardianMessage(),
+      wirdDays:(function(){ try{ var w=(S.wird&&S.wird.days)||{}; return Object.keys(w).filter(function(k){return !!w[k];}); }catch(e){ return []; } })(),
+      doneIds:(function(){ try{ return Object.keys(S.done||{}).filter(function(k){return !!S.done[k];}); }catch(e){ return []; } })(),
       adhkar:(S.adhkar||{}), wird:(S.wird||{}), streak:(S.streak||{}), v:1};
   }
   var pushTimer=null, pushing=false;
@@ -2596,6 +2598,13 @@ if(b&&c){b.onclick=function(){c.style.display=(c.style.display==='none')?'':'non
       docRef().set(p,{merge:true}).then(function(){ return docRef().get(); }).then(function(snap){
         try{
           var d=snap.data()||{}; var rep=d.guardianReport||null;
+          /* نفس المستند بيقراه البوت كمان — أي علامة جات من هناك بتوصل هنا */
+          if(d && Array.isArray(d.doneIds)){
+            var got=0;
+            d.doneIds.forEach(function(id){ if(id&&!S.done[id]){ S.done[id]=true; got++; } });
+            if(Array.isArray(d.wirdDays)){ S.wird=S.wird||{start:'',days:{}}; S.wird.days=S.wird.days||{}; d.wirdDays.forEach(function(k){ if(k&&!S.wird.days[k]){ S.wird.days[k]=16; got++; } }); }
+            if(got){ save(); try{paint();}catch(e){} try{renderToday();}catch(e){} try{renderProgress();}catch(e){} try{ if(window.__wird) window.__wird.render(); }catch(e){} }
+          }
           if(rep && rep.date===key() && rep.failed && rep.failed.length && (!S.guardFail||S.guardFail.date!==rep.date)){
             S.guardFail={date:rep.date, ids:rep.failed}; save();
           }
