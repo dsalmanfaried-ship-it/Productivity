@@ -1,17 +1,26 @@
 {
-  "ranAt": "2026-12-31T13:32:09.847Z",
+  "ranAt": "2026-12-31T14:13:55.017Z",
   "updates": 0,
-  "commands": [],
+  "commands": [
+    "firestore:8Bfv2xCR9DN0twug4chyPLlPP5y2 +0",
+    "firestore:UdisxZtyZ7hSO0IFFKp0fOQYYbs2 +0",
+    "firestore:VZDiRyQbspXKGOPNfcVRHyyz3n13 +0",
+    "firestore:W1XM7jLQRFfqwJgR9kShqIRZDzf2 +0",
+    "firestore:b7eESSb0IqblaHr7jXSlhLF5izZ2 +0",
+    "firestore:hY9bgOaqMsVwYqRfYkTScAfiouh1 +0",
+    "firestore:qwdU8bKM5NZ2yJcQDJ3yRpfJZWL2 +0"
+  ],
   "errors": [
     "getChat: Bad Request: chat not found",
     "getUpdates: Conflict: can't use getUpdates method while webhook is active; use deleteWebhook to delete the webhook first"
   ],
   "total": 139,
   "ticked": 0,
-  "bot": "FORESTsolybot",
+  "bot": "Bulfadlbot",
   "botOk": true,
-  "webhook": "https://ghabaty-bot.dsalmanfaried.workers.dev/webhook",
+  "webhook": "https://bulfadl-bot.dsalmanfaried.workers.dev/?k=85642502-aee8-4f2d-9746-e09b56da11b0",
   "pending": 0,
   "webhookError": "",
-  "chatReachable": false
+  "chatReachable": false,
+  "users": 7
 }
