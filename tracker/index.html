@@ -3320,6 +3320,44 @@ if(b&&c){b.onclick=function(){c.style.display=(c.style.display==='none')?'':'non
 </script>
 
 <script>
+/* ---- جوانب المهام: ديني / حياتي / إضافي — عناوين ملوّنة بين البلوكات ---- */
+(function(){
+  var CSS='.sidelbl{display:flex;align-items:center;gap:7px;margin:16px 4px 8px;font:800 12.5px/1 var(--f);letter-spacing:0}'
+    +'.sidelbl i{width:7px;height:7px;border-radius:50%;display:block}'
+    +'.sidelbl.din{color:#ff9f9f}.sidelbl.din i{background:#ff6b6b}'
+    +'.sidelbl.hay{color:#bff0a2}.sidelbl.hay i{background:#9be07a}'
+    +'.sidelbl.add{color:var(--dim2)}.sidelbl.add i{background:var(--dim2)}';
+  var st=document.createElement('style'); st.textContent=CSS; document.head.appendChild(st);
+
+  function mk(cls,txt){
+    var d=document.createElement('div'); d.className='sidelbl '+cls; d.setAttribute('data-side',cls);
+    var i=document.createElement('i'); d.appendChild(i);
+    var s=document.createElement('span'); s.textContent=txt; d.appendChild(s);
+    return d;
+  }
+  function place(cls,txt,beforeEl){
+    if(!beforeEl||!beforeEl.parentNode) return;
+    var host=beforeEl.parentNode;
+    var cur=host.querySelector('.sidelbl[data-side="'+cls+'"]');
+    if(cur&&cur.nextSibling===beforeEl) return;
+    if(!cur) cur=mk(cls,txt);
+    host.insertBefore(cur,beforeEl);
+  }
+  function layout(){
+    try{
+      place('din','♥ الجانب الديني',document.getElementById('matnBar'));
+      place('hay','الجانب الحياتي',document.getElementById('tlist'));
+      place('add','الجانب الإضافي',document.getElementById('inbox'));
+    }catch(e){}
+  }
+  window.__layoutSides=layout;
+  layout();
+  setTimeout(layout,1200);
+  var mo=new MutationObserver(function(){ layout(); });
+  try{ mo.observe(document.querySelector('main')||document.body,{childList:true,subtree:false}); }catch(e){}
+})();
+</script>
+<script>
 /* ---- سحب اللي اتسجل من تليجرام: ملف الحالة في نفس المجلد ---- */
 (function(){
   function applyState(st){
