@@ -1,15 +1,7 @@
 {
-  "ranAt": "2026-12-31T14:13:55.017Z",
+  "ranAt": "2026-12-31T14:16:45.682Z",
   "updates": 0,
-  "commands": [
-    "firestore:8Bfv2xCR9DN0twug4chyPLlPP5y2 +0",
-    "firestore:UdisxZtyZ7hSO0IFFKp0fOQYYbs2 +0",
-    "firestore:VZDiRyQbspXKGOPNfcVRHyyz3n13 +0",
-    "firestore:W1XM7jLQRFfqwJgR9kShqIRZDzf2 +0",
-    "firestore:b7eESSb0IqblaHr7jXSlhLF5izZ2 +0",
-    "firestore:hY9bgOaqMsVwYqRfYkTScAfiouh1 +0",
-    "firestore:qwdU8bKM5NZ2yJcQDJ3yRpfJZWL2 +0"
-  ],
+  "commands": [],
   "errors": [
     "getChat: Bad Request: chat not found",
     "getUpdates: Conflict: can't use getUpdates method while webhook is active; use deleteWebhook to delete the webhook first"
@@ -22,5 +14,18 @@
   "pending": 0,
   "webhookError": "",
   "chatReachable": false,
-  "users": 7
+  "users": 7,
+  "collections": [
+    {
+      "name": "users",
+      "docs": 3,
+      "fields": [
+        "data",
+        "mod"
+      ],
+      "subcollections": [
+        "tracker"
+      ]
+    }
+  ]
 }
