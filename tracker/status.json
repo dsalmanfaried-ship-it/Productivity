@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-31T14:46:38.588Z",
+  "ranAt": "2026-12-31T14:50:23.382Z",
   "updates": 0,
   "commands": [],
   "errors": [
@@ -15,16 +15,21 @@
   "webhookError": "",
   "chatReachable": false,
   "users": 7,
+  "cleaned": [
+    "8Bfv2…P5y2",
+    "Udisx…Ybs2",
+    "VZDiR…3n13",
+    "W1XM7…Dzf2",
+    "b7eES…izZ2",
+    "hY9bg…ouh1",
+    "qwdU8…ZWL2"
+  ],
   "accounts": [
     {
       "id": "8Bfv2…P5y2",
       "hasBotData": true,
       "hasTracker": true,
-      "trackerFields": [
-        "doneIds",
-        "updatedAt",
-        "wirdDays"
-      ],
+      "trackerFields": [],
       "date": "",
       "done": 0,
       "wird": 0,
@@ -45,11 +50,7 @@
       "id": "Udisx…Ybs2",
       "hasBotData": true,
       "hasTracker": true,
-      "trackerFields": [
-        "doneIds",
-        "updatedAt",
-        "wirdDays"
-      ],
+      "trackerFields": [],
       "date": "",
       "done": 0,
       "wird": 0,
@@ -70,11 +71,7 @@
       "id": "VZDiR…3n13",
       "hasBotData": true,
       "hasTracker": true,
-      "trackerFields": [
-        "doneIds",
-        "updatedAt",
-        "wirdDays"
-      ],
+      "trackerFields": [],
       "date": "",
       "done": 0,
       "wird": 0,
@@ -95,11 +92,7 @@
       "id": "W1XM7…Dzf2",
       "hasBotData": true,
       "hasTracker": true,
-      "trackerFields": [
-        "doneIds",
-        "updatedAt",
-        "wirdDays"
-      ],
+      "trackerFields": [],
       "date": "",
       "done": 0,
       "wird": 0,
@@ -120,11 +113,7 @@
       "id": "b7eES…izZ2",
       "hasBotData": true,
       "hasTracker": true,
-      "trackerFields": [
-        "doneIds",
-        "updatedAt",
-        "wirdDays"
-      ],
+      "trackerFields": [],
       "date": "",
       "done": 0,
       "wird": 0,
@@ -145,11 +134,7 @@
       "id": "hY9bg…ouh1",
       "hasBotData": true,
       "hasTracker": true,
-      "trackerFields": [
-        "doneIds",
-        "updatedAt",
-        "wirdDays"
-      ],
+      "trackerFields": [],
       "date": "",
       "done": 0,
       "wird": 0,
@@ -170,11 +155,7 @@
       "id": "qwdU8…ZWL2",
       "hasBotData": true,
       "hasTracker": true,
-      "trackerFields": [
-        "doneIds",
-        "updatedAt",
-        "wirdDays"
-      ],
+      "trackerFields": [],
       "date": "",
       "done": 0,
       "wird": 0,
