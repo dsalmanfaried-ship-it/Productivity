@@ -2375,36 +2375,37 @@ if(b&&c){b.onclick=function(){c.style.display=(c.style.display==='none')?'':'non
     var leftMin=Math.max(0,TARGET_MIN-doneMin);
     var hpct=Math.round(doneMin/TARGET_MIN*100); if(hpct>100) hpct=100;
     function hrs(m){ if(m<60) return ar(m)+' د'; var h=m/60; var v=(Math.round(h*10)/10); return ar(String(v).replace('.', '٫'))+' س'; }
-    var filled=Math.round(hpct/10); var sq='';
-    for(var i=0;i<10;i++) sq+= i<filled ? '🟩' : '⬜';
     var sess=Math.ceil(leftMin/25);
     var dateTxt=(function(){ var d=new Date(); var mm=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر']; return ar(d.getDate())+' '+mm[d.getMonth()]; })();
 
     var stt=dayState(hpct,done.length,pend.length);
+    var dayPct = total? Math.round(done.length/total*100) : 0;
+    var filled = Math.round(dayPct/10); var sq='';
+    for(var i=0;i<10;i++) sq+= i<filled ? '🟩' : '⬜';
+    var a=S.adhkar||{}; var today=key();
+    var aM = a.d===today && !!a.m, aE = a.d===today && !!a.e;
+    var wDone=false; try{ wDone=!!(S.wird&&S.wird.days&&S.wird.days[today]); }catch(e){}
+    function mk(on,txt){ return txt+(on?' ✓':' —'); }
     var L=[];
     L.push((STATE_EMO[stt]||'✅')+' خطة د. سلمان — '+dateTxt);
-    L.push('🎯 '+hrs(doneMin)+' من '+hrs(TARGET_MIN)+' ('+ar(hpct)+'٪)');
+    L.push('🎯 '+ar(dayPct)+'٪');
     L.push(sq);
-    L.push('⏳ فاضل '+hrs(leftMin)+(leftMin?' (≈ '+ar(sess)+' جلسة)':''));
     L.push('');
     L.push('اللي خلصته');
     if(done.length){
-      done.slice(0,6).forEach(function(x){ L.push(ln(x)); });
-      if(done.length>6) L.push('و'+ar(done.length-6)+' كمان');
-    } else { L.push('لسه مفيش — أول مهمة وتبدأ'); }
+      done.slice(0,3).forEach(function(x){ L.push('• '+x.t+(x.s?' — '+x.s:'')); });
+      if(done.length>3) L.push('و'+ar(done.length-3)+' كمان');
+    } else { L.push('لسه مفيش'); }
     L.push('');
-    L.push('اللي عليك');
+    L.push(mk(aM,'أذكار الصباح')+' · '+mk(aE,'أذكار المساء')+' · '+mk(wDone,'الورد'));
     if(pend.length){
-      pend.slice(0,3).forEach(function(x){ L.push(ln({t:x.title,s:x.sec})); });
-      if(pend.length>3) L.push('و'+ar(pend.length-3)+' كمان');
-    } else { L.push('مفيش حاجة فاضلة — خلصت يومك'); }
-    L.push('');
-    var snd=startedNotDone();
-    if(snd) L.push('⏳ بدأت ومنتهتش: '+ar(snd)+(snd===1?' مهمة':' مهام'));
-    L.push('الأذكار: '+adh+' · التفسير: يوم '+ar(wirdDay)+' من ١٠٠ · فاضل '+ar(toRam)+' يوم لرمضان');
+      L.push('');
+      L.push('اللي عليك: '+pend[0].title+(pend.length>1?(' و'+ar(pend.length-1)+' كمان'):''));
+    }
     var cl=''; try{ cl=pickLine(stt); }catch(e){}
     if(cl){ L.push(''); L.push(cl); }
     L.push('');
+    L.push('⏳ '+hrs(doneMin)+' من '+hrs(TARGET_MIN));
     L.push('🤲 '+dua());
     var msg=L.join('\n');
     if(msg.length>3600) msg=msg.slice(0,3500)+'\n…';
@@ -2601,6 +2602,7 @@ if(b&&c){b.onclick=function(){c.style.display=(c.style.display==='none')?'':'non
     L.push('الحالة: '+state);
     L.push('');
     if(bl.n) L.push('المتراكم: '+ar(bl.n)+(bl.trend? ' — '+bl.trend : ''));
+    else L.push('المتراكم: مفيش — نضيف');
     var ex=nextExam();
     if(ex) L.push('أقرب امتحان: '+ex.t+' — '+ar(ex.d.getDate())+' '+m[ex.d.getMonth()]);
     var toRam=Math.max(0, Math.ceil((RAMADAN-new Date())/86400000));
@@ -2608,6 +2610,15 @@ if(b&&c){b.onclick=function(){c.style.display=(c.style.display==='none')?'':'non
     var subs=[]; try{ doneList().forEach(function(x){ if(x.s && subs.indexOf(x.s)<0) subs.push(x.s); }); }catch(e){}
     if(subs.length) L.push('النهاردة اشتغل في: '+subs.slice(0,3).join(' · '));
     L.push('');
+    /* جملة خفيفة بتتغير كل يوم، ومش بتتكلم عن أرقام */
+    var FUN=[
+      'البداية أصعب حاجة، والباقي بييجي لوحده.',
+      'لو المذاكرة سباق، هو لسه بيدفّي — بس بيدفّي بجد.',
+      'بيقول إنه ذاكر، والأرقام لسه مش موافقة — بس هي هتوافق.',
+      'يوم كده ويوم كده، المهم إنه رجع تاني.',
+      'مش كل يوم بيبقى يوم، بس كل يوم بيعدّ.'
+    ];
+    try{ var di=(new Date()).getDate()%FUN.length; L.push('😄 '+FUN[di]); }catch(e){}
     L.push('🤲 اللهم وفقه لما تحب وترضى، وبارك له في جده ووقته.');
     L.push('ملخص آلي من تطبيق المذاكرة.');
     return L.join('\n');
