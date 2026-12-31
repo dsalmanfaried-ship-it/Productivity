@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-31T21:03:46.119Z",
+  "ranAt": "2026-12-31T21:17:18.090Z",
   "updates": 0,
   "commands": [],
   "errors": [
@@ -14,32 +14,9 @@
   "pending": 0,
   "webhookError": "",
   "chatReachable": false,
-  "final": [
-    {
-      "kind": "daily",
-      "id": "7295215427",
-      "ok": true,
-      "messageId": 101,
-      "error": ""
-    },
-    {
-      "kind": "eod",
-      "id": "7295215427",
-      "ok": true,
-      "messageId": 102,
-      "error": ""
-    },
-    {
-      "kind": "guardian",
-      "id": "1303583632",
-      "ok": true,
-      "messageId": 103,
-      "error": ""
-    }
-  ],
   "now": {
     "date": "2026-12-31",
-    "minutes": 1383
+    "minutes": 1397
   },
   "nudgeDebug": {
     "tok": true,
@@ -50,5 +27,415 @@
       "lastI": 0
     }
   },
-  "users": 7
+  "users": 7,
+  "diff": [
+    {
+      "id": "8Bfv2…P5y2",
+      "before": {
+        "sessions": 1,
+        "coins": 0
+      },
+      "after": {
+        "sessions": 2,
+        "coins": 25
+      },
+      "twice": {
+        "sessions": 2,
+        "coins": 25
+      },
+      "newSession": {
+        "id": "tk1f10ua2",
+        "start": 1767225600000,
+        "end": 1767227100000,
+        "mins": 25,
+        "tag": "t1",
+        "species": "oak",
+        "ok": true,
+        "p": 1,
+        "bonus": false,
+        "coins": 25
+      }
+    },
+    {
+      "id": "Udisx…Ybs2",
+      "before": {
+        "sessions": 17,
+        "coins": 225
+      },
+      "after": {
+        "sessions": 18,
+        "coins": 250
+      },
+      "twice": {
+        "sessions": 18,
+        "coins": 250
+      },
+      "newSession": {
+        "id": "tk1f10ua2",
+        "start": 1767225600000,
+        "end": 1767227100000,
+        "mins": 25,
+        "tag": "t1",
+        "species": "pine",
+        "ok": true,
+        "p": 1,
+        "bonus": false,
+        "coins": 25
+      }
+    },
+    {
+      "id": "VZDiR…3n13",
+      "before": {
+        "sessions": 2,
+        "coins": 0
+      },
+      "after": {
+        "sessions": 3,
+        "coins": 25
+      },
+      "twice": {
+        "sessions": 3,
+        "coins": 25
+      },
+      "newSession": {
+        "id": "tk1f10ua2",
+        "start": 1767225600000,
+        "end": 1767227100000,
+        "mins": 25,
+        "tag": "t1",
+        "species": "oak",
+        "ok": true,
+        "p": 1,
+        "bonus": false,
+        "coins": 25
+      }
+    },
+    {
+      "id": "W1XM7…Dzf2",
+      "before": {
+        "sessions": 3,
+        "coins": 10
+      },
+      "after": {
+        "sessions": 4,
+        "coins": 35
+      },
+      "twice": {
+        "sessions": 4,
+        "coins": 35
+      },
+      "newSession": {
+        "id": "tk1f10ua2",
+        "start": 1767225600000,
+        "end": 1767227100000,
+        "mins": 25,
+        "tag": "t1",
+        "species": "oak",
+        "ok": true,
+        "p": 1,
+        "bonus": false,
+        "coins": 25
+      }
+    },
+    {
+      "id": "b7eES…izZ2",
+      "before": {
+        "sessions": 10,
+        "coins": 217
+      },
+      "after": {
+        "sessions": 11,
+        "coins": 242
+      },
+      "twice": {
+        "sessions": 11,
+        "coins": 242
+      },
+      "newSession": {
+        "id": "tk1f10ua2",
+        "start": 1767225600000,
+        "end": 1767227100000,
+        "mins": 25,
+        "tag": "t1",
+        "species": "pine",
+        "ok": true,
+        "p": 1,
+        "bonus": false,
+        "coins": 25
+      }
+    },
+    {
+      "id": "hY9bg…ouh1",
+      "before": {
+        "sessions": 6,
+        "coins": 0
+      },
+      "after": {
+        "sessions": 7,
+        "coins": 25
+      },
+      "twice": {
+        "sessions": 7,
+        "coins": 25
+      },
+      "newSession": {
+        "id": "tk1f10ua2",
+        "start": 1767225600000,
+        "end": 1767227100000,
+        "mins": 25,
+        "tag": "t1",
+        "species": "oak",
+        "ok": true,
+        "p": 1,
+        "bonus": false,
+        "coins": 25
+      }
+    },
+    {
+      "id": "qwdU8…ZWL2",
+      "before": {
+        "sessions": 28,
+        "coins": 75
+      },
+      "after": {
+        "sessions": 29,
+        "coins": 100
+      },
+      "twice": {
+        "sessions": 29,
+        "coins": 100
+      },
+      "newSession": {
+        "id": "tk1f10ua2",
+        "start": 1767225600000,
+        "end": 1767227100000,
+        "mins": 25,
+        "tag": "t1",
+        "species": "oak",
+        "ok": true,
+        "p": 1,
+        "bonus": false,
+        "coins": 25
+      }
+    }
+  ],
+  "cleaned": [
+    "8Bfv2…P5y2",
+    "Udisx…Ybs2",
+    "VZDiR…3n13",
+    "W1XM7…Dzf2",
+    "b7eES…izZ2",
+    "hY9bg…ouh1",
+    "qwdU8…ZWL2"
+  ],
+  "accounts": [
+    {
+      "id": "8Bfv2…P5y2",
+      "hasBotData": true,
+      "hasTracker": true,
+      "trackerFields": [],
+      "date": "",
+      "done": 0,
+      "wird": 0,
+      "botKeys": [
+        "sessions",
+        "tags",
+        "coins",
+        "unlocked",
+        "species",
+        "dur",
+        "mode",
+        "tag"
+      ],
+      "botCity": "cairo",
+      "botYasin": "10"
+    },
+    {
+      "id": "Udisx…Ybs2",
+      "hasBotData": true,
+      "hasTracker": true,
+      "trackerFields": [],
+      "date": "",
+      "done": 0,
+      "wird": 0,
+      "botKeys": [
+        "sessions",
+        "tags",
+        "coins",
+        "unlocked",
+        "species",
+        "dur",
+        "mode",
+        "tag"
+      ],
+      "botCity": "cairo",
+      "botYasin": "3"
+    },
+    {
+      "id": "VZDiR…3n13",
+      "hasBotData": true,
+      "hasTracker": true,
+      "trackerFields": [],
+      "date": "",
+      "done": 0,
+      "wird": 0,
+      "botKeys": [
+        "sessions",
+        "tags",
+        "coins",
+        "unlocked",
+        "species",
+        "dur",
+        "mode",
+        "tag"
+      ],
+      "botCity": "mansoura",
+      "botYasin": ""
+    },
+    {
+      "id": "W1XM7…Dzf2",
+      "hasBotData": true,
+      "hasTracker": true,
+      "trackerFields": [],
+      "date": "",
+      "done": 0,
+      "wird": 0,
+      "botKeys": [
+        "sessions",
+        "tags",
+        "coins",
+        "unlocked",
+        "species",
+        "dur",
+        "mode",
+        "tag"
+      ],
+      "botCity": "cairo",
+      "botYasin": "2"
+    },
+    {
+      "id": "b7eES…izZ2",
+      "hasBotData": true,
+      "hasTracker": true,
+      "trackerFields": [],
+      "date": "",
+      "done": 0,
+      "wird": 0,
+      "botKeys": [
+        "sessions",
+        "tags",
+        "coins",
+        "unlocked",
+        "species",
+        "dur",
+        "mode",
+        "tag"
+      ],
+      "botCity": "custom",
+      "botYasin": "10"
+    },
+    {
+      "id": "hY9bg…ouh1",
+      "hasBotData": true,
+      "hasTracker": true,
+      "trackerFields": [],
+      "date": "",
+      "done": 0,
+      "wird": 0,
+      "botKeys": [
+        "sessions",
+        "tags",
+        "coins",
+        "unlocked",
+        "species",
+        "dur",
+        "mode",
+        "tag"
+      ],
+      "botCity": "cairo",
+      "botYasin": "3"
+    },
+    {
+      "id": "qwdU8…ZWL2",
+      "hasBotData": true,
+      "hasTracker": true,
+      "trackerFields": [],
+      "date": "",
+      "done": 0,
+      "wird": 0,
+      "botKeys": [
+        "sessions",
+        "tags",
+        "coins",
+        "unlocked",
+        "species",
+        "dur",
+        "mode",
+        "tag"
+      ],
+      "botCity": "mansoura",
+      "botYasin": "10"
+    }
+  ],
+  "verdict": {
+    "sameAccount": true,
+    "botOnly": 0,
+    "trackerOnly": 0,
+    "both": [
+      "8Bfv2…P5y2",
+      "Udisx…Ybs2",
+      "VZDiR…3n13",
+      "W1XM7…Dzf2",
+      "b7eES…izZ2",
+      "hY9bg…ouh1",
+      "qwdU8…ZWL2"
+    ]
+  },
+  "collections": [
+    {
+      "name": "users",
+      "docs": 3,
+      "fields": [
+        "data",
+        "mod"
+      ],
+      "subcollections": [
+        "tracker"
+      ],
+      "shape": [
+        "data:string",
+        "mod:number",
+        "data.sessions[1]",
+        "data.tags[4]",
+        "data.coins:number",
+        "data.unlocked[1]",
+        "data.species:string",
+        "data.dur:number",
+        "data.mode:string",
+        "data.tag:string",
+        "data.sound:string",
+        "data.grace:number",
+        "data.qr:string",
+        "data.qpos{}",
+        "data.qpos.islam{}",
+        "data.qpos.islam.idx:number",
+        "data.qpos.islam.t:number",
+        "data.pray{}",
+        "data.pray.city:string",
+        "data.pray.method:string",
+        "data.pray.auto:string",
+        "data.pray.lat:number",
+        "data.pray.lng:number",
+        "data.autoDl:string",
+        "data.yasin{}",
+        "data.yasin.on:boolean",
+        "data.yasin.cur:number",
+        "data.yasin.t:number",
+        "data.yasin.last:number",
+        "data.yasin.auto:boolean",
+        "data.yasin.pick:number",
+        "data.brkLast:number"
+      ]
+    }
+  ]
 }
