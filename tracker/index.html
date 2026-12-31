@@ -583,6 +583,16 @@ body.is-offline .rampill{opacity:.55}
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="خطتي">
+<style>
+.audiorow{display:flex;align-items:center;gap:8px;width:100%;margin:0 0 10px;padding:11px 13px;border-radius:14px;border:1px solid var(--line);background:rgba(155,224,122,.07);color:#dff3d2;font:800 12px/1.35 var(--f);cursor:pointer;text-align:start}
+.audiorow svg{flex:0 0 auto;color:#c9f3a8}
+.audiorow span{flex:1 1 auto}
+#npBar{position:fixed;inset-inline:10px;bottom:calc(66px + env(safe-area-inset-bottom));z-index:69;display:none;align-items:center;gap:8px;padding:9px 11px;border-radius:14px;background:rgba(10,38,30,.97);border:1px solid rgba(155,224,122,.35);box-shadow:0 10px 26px rgba(0,0,0,.45);font:800 12px/1.2 var(--f);color:#e6f6dc}
+#npBar.on{display:flex}
+#npBar .npt{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#npBar .nps{border:0;border-radius:11px;padding:9px 12px;font:800 11.5px/1 var(--f);background:rgba(255,255,255,.1);color:#ffd9a8;cursor:pointer}
+body.lite #npBar{box-shadow:none}
+</style>
 </head>
 <body>
 <div class="app">
@@ -612,6 +622,10 @@ body.is-offline .rampill{opacity:.55}
   </div>
   <div id="gymBar"></div>
   <div id="engBar"></div>
+  <button class="audiorow" id="audioRow" type="button">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 6a9 9 0 0 1 0 12"/></svg>
+    <span>الصوتيات — الافتتاحية والآيات والخطوط الحمراء</span>
+  </button>
 
   <div id="inbox"></div>
   <section id="chalCard" class="chalcard" aria-label="تحدي اليوم"></section>
@@ -817,12 +831,10 @@ body.is-offline .rampill{opacity:.55}
 </div>
 <div class="modal" id="instModal">
   <div class="msheet">
-    <h3>تثبيت «خطتي» على شاشتك</h3>
-    <div class="sub">لو أيقونة «خطتي» موجودة على شاشتك خلاص، يبقى التطبيق متسطّب — افتحه من الأيقونة وخلاص.</div>
-    <div class="mstep"><div class="n">١</div><div><b>اتأكد إنك في كروم:</b> لو اللينك فاتح من واتساب أو تليجرام أو فيسبوك، دوس ⋮ فوق يمين ← «فتح في Chrome». المتصفحات دي جوه التطبيقات مش بتسمح بالتسطيب.</div></div>
-    <div class="mstep"><div class="n">٢</div><div><b>من كروم:</b> دوس زرار «تثبيت» اللي فوق. لو مش ظاهر: ⋮ ← «تثبيت التطبيق» (أو «إضافة إلى الشاشة الرئيسية») ← «تثبيت».</div></div>
-    <div class="mstep"><div class="n">٣</div><div><b>آيفون (Safari):</b> زرار المشاركة ← «إضافة إلى الشاشة الرئيسية» ← «إضافة».</div></div>
-    <div class="mstep"><div class="n">٤</div><div><b>بعد التسطيب:</b> افتح الأيقونة مرة واحدة بالنت، وبعدها بتفتح من غير نت.</div></div>
+    <h3>أيقونة «خطتي» على شاشتك</h3>
+    <div class="sub">بعد ما تحطها، بتفتح على طول من غير نت — وكل حاجة محفوظة على جهازك.</div>
+    <div class="mstep"><div class="n">١</div><div><b>من كروم:</b> دوس ⋮ ← «إضافة إلى الشاشة الرئيسية» ← «إضافة».</div></div>
+    <div class="mstep"><div class="n">٢</div><div><b>لو اللينك فاتح من واتساب أو تليجرام:</b> دوس ⋮ ← «فتح في Chrome» الأول.</div></div>
     <button class="mclose" id="instClose">تمام</button>
   </div>
 </div>
@@ -862,6 +874,52 @@ var VERSES=['./verse-ikhlas.mp3','./verse-asr.mp3','./verse-falaq.mp3','./verse-
    تراويح إسلام صبحي و«وأن ليس للإنسان إلا ما سعى» ثابتين في القائمة، مش في الدوران. */
 var ROT=['./verse-ikhlas.mp3','./verse-asr.mp3','./verse-falaq.mp3','./verse-quraysh.mp3','./verse-nasr.mp3','./verse-baqarah-268.mp3','./verse-baqarah-269.mp3'];
 var _verseAudio=null, _lastVerse=-1;
+/* ---- شريط «بيتشغل» + إيقاف واحد لكل الأصوات ---- */
+window.__NP=(function(){
+  var cur=null, stops={}, el=null, tx=null;
+  function ensure(){
+    if(el) return el;
+    el=document.createElement('div'); el.id='npBar';
+    tx=document.createElement('span'); tx.className='npt';
+    var b=document.createElement('button'); b.type='button'; b.className='nps'; b.textContent='إيقاف';
+    b.onclick=function(){ window.__NP.stop(); };
+    el.appendChild(tx); el.appendChild(b);
+    document.body.appendChild(el);
+    return el;
+  }
+  function session(name,state){
+    try{
+      if(!('mediaSession' in navigator)) return;
+      if(name) navigator.mediaSession.metadata=new MediaMetadata({title:name,artist:'خطة د. سلمان',album:'الصوتيات'});
+      navigator.mediaSession.playbackState=state||'none';
+    }catch(e){}
+  }
+  function set(id,name,fn){
+    ensure();
+    for(var k in stops){ if(k!==id){ try{ stops[k](); }catch(e){} } }
+    stops[id]=fn; cur=id;
+    tx.textContent='بيتشغل: '+(name||'');
+    el.classList.add('on');
+    session(name,'playing');
+  }
+  function clear(id){ if(id&&cur&&id!==cur) return; cur=null; if(el) el.classList.remove('on'); session(null,'none'); }
+  function stop(){
+    var id=cur, f=id?stops[id]:null;
+    cur=null; if(el) el.classList.remove('on'); session(null,'none');
+    try{ if(f) f(); }catch(e){}
+  }
+  try{
+    if('mediaSession' in navigator){
+      navigator.mediaSession.setActionHandler('pause',function(){ stop(); });
+      navigator.mediaSession.setActionHandler('stop',function(){ stop(); });
+    }
+  }catch(e){}
+  return {set:set,clear:clear,stop:stop};
+})();
+document.addEventListener('DOMContentLoaded',function(){
+  var r=document.getElementById('audioRow');
+  if(r) r.onclick=function(){ try{ showView('audio'); }catch(e){} };
+});
 function verseTick(){
   try{
     if(S.sound===false) return;
@@ -871,16 +929,40 @@ function verseTick(){
     var i=Math.floor(Math.random()*pool.length);
     if(pool.length>1 && i===_lastVerse) i=(i+1)%pool.length;
     _lastVerse=i;
-    if(!_verseAudio){ _verseAudio=new Audio(); _verseAudio.volume=0.55; }
+    if(!_verseAudio){ _verseAudio=new Audio(); _verseAudio.volume=0.55;
+      _verseAudio.addEventListener('ended',function(){ if(window.__NP) window.__NP.clear('auto'); }); }
     _verseAudio.pause(); _verseAudio.currentTime=0; _verseAudio.src=pool[i];
-    var pr=_verseAudio.play(); if(pr&&pr.catch) pr.catch(function(){});
+    var nm='آية قصيرة';
+    try{ if(window.__verseName) nm=window.__verseName(pool[i])||nm; }catch(e){}
+    if(window.__NP) window.__NP.set('auto',nm,function(){ try{ _verseAudio.pause(); _verseAudio.currentTime=0; }catch(e){} });
+    var pr=_verseAudio.play(); if(pr&&pr.catch) pr.catch(function(){ if(window.__NP) window.__NP.clear('auto'); });
   }catch(e){}
 }
 function customFor(secId,blkName){ return (S.custom||[]).filter(function(c){return c.sec===secId&&c.blk===blkName;}); }
+function copyText(txt,cb){
+  var done=function(ok){ try{ if(cb) cb(ok); }catch(e){} };
+  function legacy(){
+    try{
+      var ta=document.createElement('textarea'); ta.value=txt; ta.setAttribute('readonly','');
+      ta.style.cssText='position:fixed;top:-1000px;opacity:0';
+      document.body.appendChild(ta); ta.select(); try{ ta.setSelectionRange(0,txt.length); }catch(e){}
+      var ok=document.execCommand('copy'); document.body.removeChild(ta); return !!ok;
+    }catch(e){ return false; }
+  }
+  try{
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(function(){ done(true); },function(){ done(legacy()); });
+      return;
+    }
+  }catch(e){}
+  done(legacy());
+}
 function forestGo(name,min){
-  var m=min||25, txt='«'+name+'» — '+m+' دقيقة';
-  try{ if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(txt); }catch(e){}
-  try{ toast('الاسم والدقايق اتنسخوا — افتح فورست والصقهم'); }catch(e){}
+  var n=(name||'مهمة').replace(/\s+/g,' ').trim();
+  var m=parseInt(min,10);
+  var txt=(m>0)?(n+' — '+m+' دقيقة'):n;
+  try{ toast('اسم المهمة اتنسخ — الصقه في فورست'); }catch(e){}
+  copyText(txt,function(ok){ if(!ok){ try{ toast('انسخ اسم المهمة بنفسك والصقه في فورست'); }catch(e){} } });
   var ua=navigator.userAgent||'';
   var android=/Android/i.test(ua);
   var store=android
@@ -1153,7 +1235,7 @@ DATA.forEach(sec=>{
         });
         const fb=document.createElement("button"); fb.className="forestic"; fb.title="افتح في فورست";
         fb.innerHTML='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-6"/><path d="M12 16c4 0 7-2.6 7-6a4 4 0 0 0-2-3.4A4.5 4.5 0 0 0 12 2a4.5 4.5 0 0 0-5 4.6A4 4 0 0 0 5 10c0 3.4 3 6 7 6Z"/></svg>';
-        fb.onclick=(e)=>{e.stopPropagation(); forestGo(it.t, it.min||25);};
+        fb.onclick=(e)=>{e.stopPropagation(); forestGo(it.t, it.min);};
         row.appendChild(fb);
         body.appendChild(row); rowIndex[id]=row;
         leaves.push({id,kind:"check",el:row,sec:sec.id,title:it.t,dl:it.dl||"",weekly:it.weekly||null});
@@ -1363,7 +1445,7 @@ function renderToday(){
     var fbt=document.createElement("button"); fbt.type="button"; fbt.className="forestic"; fbt.title="افتح في فورست";
     fbt.style.cssText="margin-inline-start:auto;flex:0 0 auto";
     fbt.innerHTML='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-6"/><path d="M12 16c4 0 7-2.6 7-6a4 4 0 0 0-2-3.4A4.5 4.5 0 0 0 12 2a4.5 4.5 0 0 0-5 4.6A4 4 0 0 0 5 10c0 3.4 3 6 7 6Z"/></svg>';
-    fbt.onclick=function(ev){ ev.stopPropagation(); forestGo(x.title, x.min||25); };
+    fbt.onclick=function(ev){ ev.stopPropagation(); forestGo(x.title, x.min); };
     d.appendChild(fbt);
     d.onclick=()=>{showView("missions");const r=rowIndex[x.id];
       if(r){r.scrollIntoView({behavior:"smooth",block:"center"});
@@ -1942,7 +2024,7 @@ showView(S.view||"missions");
   var ICON='<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7Z"/></svg>';
   var STOP='<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
   function paintRow(i,on){ if(!rows[i])return; rows[i].classList.toggle('on',on); rows[i].querySelector('.pl').innerHTML=on?STOP:ICON; }
-  function stopAll(){ try{ if(a){a.pause(); a.currentTime=0;} }catch(e){} for(var i=0;i<rows.length;i++) paintRow(i,false); cur=-1; finishPanel(); }
+  function stopAll(){ try{ if(a){a.pause(); a.currentTime=0;} }catch(e){} for(var i=0;i<rows.length;i++) paintRow(i,false); cur=-1; finishPanel(); if(window.__NP) window.__NP.clear('red'); }
   function play(i){
     try{
       if(!a){ a=new Audio(); a.preload='none';
@@ -1953,6 +2035,7 @@ showView(S.view||"missions");
       a.src=RED[i].f; a.currentTime=0;
       var pr=a.play(); if(pr&&pr.catch) pr.catch(function(){ stopAll(); });
       cur=i; paintRow(i,true); openPanel(i);
+      if(window.__NP) window.__NP.set('red',RED[i].n,stopAll);
     }catch(e){ stopAll(); }
   }
   RED.forEach(function(it,i){
@@ -2054,10 +2137,11 @@ window.__TXV=(function(){
       'وَقَالَ رَبِّ أَوْزِعْنِي أَنْ أَشْكُرَ نِعْمَتَكَ الَّتِي أَنْعَمْتَ عَلَيَّ وَعَلَىٰ وَالِدَيَّ وَأَنْ أَعْمَلَ صَالِحًا تَرْضَاهُ وَأَدْخِلْنِي بِرَحْمَتِكَ فِي عِبَادِكَ الصَّالِحِينَ']
   };
   var a=null, rows=[], cur=-1, txo=[];
+  window.__verseName=function(f){ var k=String(f||'').replace('./',''); var m=NAMES[k]; return m?m[0]:''; };
   var ICON='<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7Z"/></svg>';
   var STOP='<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
   function paint(i,on){ if(!rows[i])return; rows[i].classList.toggle('on',on); rows[i].querySelector('.pl').innerHTML=on?STOP:ICON; }
-  function stopAll(){ try{ if(a){a.pause(); a.currentTime=0;} }catch(e){} rows.forEach(function(_,i){paint(i,false);}); for(var q=0;q<txo.length;q++){ if(txo[q]) window.__TXV.finish(txo[q]); } cur=-1; }
+  function stopAll(){ try{ if(a){a.pause(); a.currentTime=0;} }catch(e){} rows.forEach(function(_,i){paint(i,false);}); for(var q=0;q<txo.length;q++){ if(txo[q]) window.__TXV.finish(txo[q]); } cur=-1; if(window.__NP) window.__NP.clear('verse'); }
   function play(i){
     try{
       if(!a){ a=new Audio(); a.preload='none'; a.addEventListener('ended',stopAll); a.addEventListener('error',stopAll); }
@@ -2066,6 +2150,7 @@ window.__TXV=(function(){
       a.src=(typeof VERSES!=='undefined'?VERSES[i]:''); a.currentTime=0;
       var pr=a.play(); if(pr&&pr.catch) pr.catch(stopAll);
       cur=i; paint(i,true);
+      if(window.__NP){ var _n=rows[i].querySelector('.nm'); window.__NP.set('verse',(_n&&_n.textContent)||'آية',stopAll); }
       if(txo[i]) window.__TXV.open(txo[i], a);
     }catch(e){ stopAll(); }
   }
@@ -2798,6 +2883,17 @@ if(b&&c){b.onclick=function(){c.style.display=(c.style.display==='none')?'':'non
     b.textContent='افتح البوت على تليجرام';
     b.onclick=function(){ try{ location.href='https://t.me/Bulfadlbot'; }catch(e){} };
     row.appendChild(b); box.appendChild(row);
+    var tsr=document.createElement('div'); tsr.className='wrow'; tsr.style.marginTop='8px';
+    var tsb=document.createElement('button'); tsb.type='button'; tsb.textContent='جرّب الإرسال لتليجرام';
+    tsb.onclick=function(){
+      if(!fb.user){ toast('الإرسال لتليجرام محتاج تربط بحساب جوجل الأول'); return; }
+      tsb.disabled=true; tsb.textContent='بيتبعت…';
+      sendTest('daily',function(ok){
+        tsb.disabled=false; tsb.textContent='جرّب الإرسال لتليجرام';
+        toast(ok?'الطلب اتسجل — الرسالة توصل في أول دورة':'الطلب ما وصلش — اتأكد من النت وجرّب تاني');
+      });
+    };
+    tsr.appendChild(tsb); box.appendChild(tsr);
     if(!linked){
       var gwr=document.createElement('div'); gwr.className='wrow'; gwr.style.marginTop='8px';
       var gb=document.createElement('button'); gb.type='button'; gb.textContent='اربط بحساب جوجل';
@@ -2918,19 +3014,34 @@ if(b&&c){b.onclick=function(){c.style.display=(c.style.display==='none')?'':'non
     });
     if(kind!=='all'){
       var note=document.createElement('div'); note.className='sline'; note.style.marginTop='12px'; note.style.fontSize='11px';
-      if(fb.user){ note.style.color='#bff0a2'; note.textContent='اتبعتت ✅ — هتوصلك على تليجرام في أول دورة.'; }
-      else { note.textContent='دي معاينة بس — الإرسال بيتفعّل بعد ما تربط.'; }
-      body.appendChild(note);
-      if(fb.user){ try{ sendTest(kind); }catch(e){} }
+      if(fb.user){
+        note.textContent='بيتبعت…';
+        body.appendChild(note);
+        sendTest(kind,function(ok){
+          if(ok){ note.style.color='#bff0a2'; note.textContent='الطلب اتسجل — الرسالة توصل في أول دورة (٥ دقايق).'; }
+          else { note.style.color='#ffd9a8'; note.textContent='الطلب ما وصلش للسيرفر — اتأكد من النت وجرّب تاني.'; }
+        });
+      } else {
+        note.textContent='الإرسال لتليجرام محتاج تربط بحساب جوجل الأول.';
+        body.appendChild(note);
+      }
     }
     m.classList.add('show');
   }
-  function sendTest(kind){
-    if(!fb.user||!fb.db) return;
+  function sendTest(kind,cb){
+    if(!fb.user||!fb.db){ if(cb) cb(false); return; }
     try{
-      fb.db.collection('users').doc(fb.user.uid).collection('tracker').doc('state')
-        .set({ testSend:{ kind:kind, at:Date.now(), done:false } }, { merge:true }).catch(function(){});
-    }catch(e){}
+      var ref=fb.db.collection('users').doc(fb.user.uid).collection('tracker').doc('state');
+      ref.set({ testSend:{ kind:kind, at:Date.now(), done:false } }, { merge:true })
+        .then(function(){
+          /* نتأكد من السيرفر نفسه، مش من الكاش */
+          return ref.get({ source:'server' }).then(function(sn){
+            var d=(sn&&sn.data)?(sn.data()||{}):{}; var t=d.testSend;
+            if(cb) cb(!!(t&&t.at));
+          });
+        })
+        .catch(function(){ if(cb) cb(false); });
+    }catch(e){ if(cb) cb(false); }
   }
   window.__msgPreview=showPreview;
   function authErr(msg){ S.authErr=msg; try{save();}catch(e){} paint(); }
@@ -3260,7 +3371,8 @@ if(b&&c){b.onclick=function(){c.style.display=(c.style.display==='none')?'':'non
   phrases(IT.t).forEach(function(q){ var sp=document.createElement('span'); sp.className='ph'; sp.textContent=q+' '; panel.appendChild(sp); phs.push(sp); });
   host.appendChild(row); host.appendChild(panel);
 
-  function setOn(on){ row.classList.toggle('on',on); pl.innerHTML=on?STOP:ICON; if(on){ row.classList.add('open'); panel.classList.add('show'); } }
+  function setOn(on){ row.classList.toggle('on',on); pl.innerHTML=on?STOP:ICON; if(on){ row.classList.add('open'); panel.classList.add('show'); }
+    if(window.__NP){ if(on) window.__NP.set('sal',IT.n,function(){ try{ a.pause(); a.currentTime=0; }catch(e){} setOn(false); revealAll(); stopTimer(); }); else window.__NP.clear('sal'); } }
   function revealAll(){ for(var k=0;k<phs.length;k++) phs[k].classList.add('in'); }
   function stopTimer(){ if(timer){ clearInterval(timer); timer=null; } }
   function start(){
@@ -3311,7 +3423,8 @@ if(b&&c){b.onclick=function(){c.style.display=(c.style.display==='none')?'':'non
      t:'بسم الله، الحمد لله، والصلاة والسلام على رسول الله وعلى آله وصحبه ومن والاه، وأشهد أن لا إله إلا الله وحده لا شريك له، وأشهد أن محمدًا عبده ورسوله'}
   ];
   var idx = (S.greet===1)?1:0, a=null;
-  function setUI(on){ box.classList.toggle('playing',on); }
+  function setUI(on){ box.classList.toggle('playing',on);
+    try{ if(window.__NP){ if(on) window.__NP.set('greet',GREETS[idx].n,stop); else window.__NP.clear('greet'); } }catch(e){} }
   function paint(){
     if(tx) tx.textContent=GREETS[idx].t;
     if(picks){ picks.innerHTML='';
@@ -3344,6 +3457,7 @@ if(b&&c){b.onclick=function(){c.style.display=(c.style.display==='none')?'':'non
     if(a){ try{ a.pause(); a.currentTime=0; }catch(e){} }
     if(autoplay) play(); else setUI(false);
   }
+  box.onclick=function(ev){ var t=ev&&ev.target; if(t&&t.closest&&(t.closest('#greet')||t.closest('#greetPicks'))) return; try{ btn.onclick(); }catch(e){} };
   btn.onclick=function(){
     try{
       var el=ensure();
