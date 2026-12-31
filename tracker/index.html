@@ -125,6 +125,23 @@
   .cust{background:rgba(155,224,122,.06)}
   .cust .forestic{flex:0 0 auto;width:30px;height:30px;border-radius:10px;border:1px solid rgba(155,224,122,.3);
     background:rgba(155,224,122,.10);color:#c9f3a8;display:grid;place-items:center;font-size:13px;margin-top:1px}
+  .audiosec{margin:0 0 16px}
+  .asec-h{font-size:12px;font-weight:800;color:var(--dim);margin:14px 2px 8px;display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+  .asec-h small{font-size:10.5px;font-weight:700;color:var(--dim2)}
+  .redlist.shown{display:block}
+  .redcard{margin:0}
+  .redhead{width:100%;font:inherit;text-align:start;margin:0;cursor:pointer}
+  .redhead .chev{transition:transform .2s;flex:0 0 auto}
+  .redcard.open .redhead .chev{transform:rotate(180deg)}
+  .redlist{display:none;margin-top:8px;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+  .redcard.open .redlist{display:block}
+  .redrow{display:flex;align-items:center;gap:10px;padding:11px 13px;font-size:12.5px;color:var(--dim);font-weight:700;cursor:pointer}
+  .redrow+.redrow{border-top:1px solid var(--line)}
+  .redrow .pl{flex:0 0 auto;display:grid;place-items:center;width:26px;height:26px;border-radius:9px;background:rgba(155,224,122,.14);color:#c9f3a8}
+  .redrow.on .pl{background:var(--lime);color:var(--lime-ink)}
+  .redrow.on{color:#e9f6dd}
+  .redrow .nm{flex:1 1 auto;min-width:0}
+  .redrow .tm{font-size:10.5px;color:var(--dim2);font-weight:700}
   .srow.slink{text-decoration:none;color:var(--dim)}
   .srow.slink:active{background:rgba(255,255,255,.08)}
   .srow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:16px 0 0;padding:13px 14px;
@@ -303,8 +320,9 @@
     background:rgba(10,38,30,.94);border-top:1px solid var(--line);backdrop-filter:blur(14px);
     padding:6px 2px calc(6px + env(safe-area-inset-bottom))}
   .tab{flex:1 1 0;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;
-    color:var(--dim2);font-family:var(--f);font-size:11.5px;font-weight:700;padding:10px 2px 8px;transition:color .2s}
-  .tab svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+    color:var(--dim2);font-family:var(--f);font-size:9.5px;font-weight:700;padding:9px 0 7px;min-width:0;transition:color .2s}
+  .tab span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  .tab svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
   .tab.on{color:var(--lime)}
   .tab.on svg{filter:drop-shadow(0 0 8px rgba(155,224,122,.55))}
 
@@ -505,12 +523,8 @@ body.is-offline .rampill{opacity:.55}
 </header>
 
 <main class="view active" id="view-missions">
-  <div class="greet" id="greetBox">
-    <button class="gico" id="greet" aria-label="شغّل البداية"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 6a9 9 0 0 1 0 12"/></svg></button>
-    <span class="gtx" id="greetTx"></span>
-    <span class="gpicks" id="greetPicks"></span>
-  </div>
   <div id="lateBar"></div>
+
   <div id="inbox"></div>
   <section id="chalCard" class="chalcard" aria-label="تحدي اليوم"></section>
   <div id="nextup"></div>
@@ -532,11 +546,37 @@ body.is-offline .rampill{opacity:.55}
   <div id="sched"></div>
 </main>
 
+<main class="view" id="view-audio">
+  <div class="viewtitle"><h2>الصوتيات</h2></div>
+  <div class="audiosec">
+    <div class="asec-h">الافتتاحية</div>
+  <div class="greet" id="greetBox">
+    <button class="gico" id="greet" aria-label="شغّل البداية"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 6a9 9 0 0 1 0 12"/></svg></button>
+    <span class="gtx" id="greetTx"></span>
+    <span class="gpicks" id="greetPicks"></span>
+  </div>
+  </div>
+  <div class="audiosec">
+    <div class="asec-h">الآيات القصيرة <small>بتشتغل لوحدها بعد كل مهمة تخلصها</small></div>
+    <div class="redlist shown" id="verseList"></div>
+  </div>
+  <div class="audiosec">
+    <div class="asec-h">خمس خطوط حمراء — د. أحمد العربي</div>
+  <div class="redcard">
+    <button class="srow redhead" id="redHead" type="button" style="display:none">
+      <span>خطوط حمراء — د. أحمد العربي</span>
+      <svg class="chev" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+    </button>
+    <div class="redlist shown" id="redList"></div>
+  </div>
+  <label class="srow"><span>صوت قصير بعد ما تخلّص مهمة</span><input type="checkbox" id="sndToggle" checked></label>
+
+  </div>
+</main>
 <main class="view" id="view-progress">
   <div class="viewtitle"><h2>التقدّم</h2></div>
   <div class="statgrid" id="stats"></div>
   <div class="pcard" id="prog"></div>
-  <label class="srow"><span>صوت قصير بعد ما تخلّص مهمة</span><input type="checkbox" id="sndToggle" checked></label>
   <a class="srow slink" href="https://dsalmanfaried-ship-it.github.io/Productivity/legacy.html" target="_blank" rel="noopener">
     <span>غابتي — التطبيق القديم</span>
     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4 10 14"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>
@@ -609,6 +649,10 @@ body.is-offline .rampill{opacity:.55}
   <button class="tab" data-view="schedule">
     <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>
     <span>الجدول</span>
+  </button>
+  <button class="tab" data-view="audio">
+    <svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 6a9 9 0 0 1 0 12"/></svg>
+    <span>الصوتيات</span>
   </button>
   <button class="tab" data-view="progress">
     <svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
@@ -772,17 +816,12 @@ const DATA = [
       {t:"كورس المنهج كاملا (بدون المراجعة النهائية) ٢٠٢٧", p:"١١٪"},
       {t:"تأسيس الكيمياء ٢٠٢٧", p:"٣٥٪"}
     ]},
-    { label:"الكورس السنوي — إيه اللي جواه", items:[
-      {t:"الباب الأول — العناصر الانتقالية", ch:"شرح كامل + حل كتابه وكتاب مندليف", badge:"new"},
-      {t:"الباب الثاني — الكيمياء التحليلية", ch:"شرح كامل + حل الكتابين"},
-      {t:"الباب الثالث — الاتزان الكيميائي", ch:"شرح كامل + حل الكتابين"},
-      {t:"الباب الرابع — الكيمياء الكهربية", ch:"شرح كامل + حل الكتابين"},
-      {t:"الباب الخامس — الكيمياء العضوية", ch:"شرح كامل + حل الكتابين"},
-      {t:"حل كتاب د. عبدالله حبشي — الأبواب الخمسة", ch:"جوه الاشتراك"},
-      {t:"حل كتاب مندليف — الأبواب الخمسة", ch:"جوه الاشتراك"},
-      {t:"تيم دعم علمي للرد على الأسئلة", ch:"جوه الاشتراك"},
-      {t:"تدريبات ومتابعة طول السنة", ch:"من غير تجديد شهري"},
-      {t:"مش شامل المراجعة النهائية", ch:"الموقع بيقولها صريح", badge:"lock"}
+    { label:"الكورس السنوي — الأبواب", items:[
+      {t:"الباب الأول — العناصر الانتقالية", ch:"دروسه وامتحاناته ومراجعاته جوه حسابه", badge:"lock"},
+      {t:"الباب الثاني — الكيمياء التحليلية", ch:"دروسه وامتحاناته ومراجعاته جوه حسابه", badge:"lock"},
+      {t:"الباب الثالث — الاتزان الكيميائي", ch:"دروسه وامتحاناته ومراجعاته جوه حسابه", badge:"lock"},
+      {t:"الباب الرابع — الكيمياء الكهربية", ch:"دروسه وامتحاناته ومراجعاته جوه حسابه", badge:"lock"},
+      {t:"الباب الخامس — الكيمياء العضوية", ch:"دروسه وامتحاناته ومراجعاته جوه حسابه", badge:"lock"}
     ]}
   ]},
   { name:"عبدالله الحبشي — معسكر عالرابع", meta:"اختياري", upd:"٣١ ديسمبر · آخر قراءة من حسابه على المنصة", optional:true,
@@ -971,7 +1010,7 @@ const DATA = [
 </script>
 <script>
 const KEY="salman-tracker-v5";
-var VERSES=['./verse-ikhlas.mp3','./verse-asr.mp3','./verse-falaq.mp3','./verse-quraysh.mp3','./verse-nasr.mp3','./verse-nasr2.mp3','./verse-falaq2.mp3','./verse-mulk.mp3','./verse-dua.mp3']; var _verseAudio=null, _lastVerse=-1;
+var VERSES=['./verse-ikhlas.mp3','./verse-asr.mp3','./verse-falaq.mp3','./verse-quraysh.mp3','./verse-nasr.mp3','./verse-nasr2.mp3','./verse-falaq2.mp3','./verse-mulk.mp3']; var _verseAudio=null, _lastVerse=-1;
 function verseTick(){
   try{
     if(S.sound===false) return;
@@ -1214,6 +1253,10 @@ DATA.forEach(sec=>{
           if(on){toast("عاش! واحدة خلصت ✨");if(typeof markStreak==="function")markStreak();verseTick();}
           paint(); checkSection(sec); renderToday(); renderProgress();
         });
+        const fb=document.createElement("button"); fb.className="forestic"; fb.title="افتح في فورست";
+        fb.innerHTML='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-6"/><path d="M12 16c4 0 7-2.6 7-6a4 4 0 0 0-2-3.4A4.5 4.5 0 0 0 12 2a4.5 4.5 0 0 0-5 4.6A4 4 0 0 0 5 10c0 3.4 3 6 7 6Z"/></svg>';
+        fb.onclick=(e)=>{e.stopPropagation(); forestGo(it.t, it.min||25);};
+        row.appendChild(fb);
         body.appendChild(row); rowIndex[id]=row;
         leaves.push({id,kind:"check",el:row,sec:sec.id,title:it.t,dl:it.dl||"",weekly:it.weekly||null});
       });
@@ -1666,6 +1709,7 @@ function showView(name){
   const on=name==="subjects";
   if(sw)sw.style.display=on?"":"none"; if(ch)ch.style.display=on?"":"none";
   window.scrollTo({top:0,behavior:"auto"});
+  if(name!=="audio"){ if(window.__verseStop) window.__verseStop(); if(window.__redStop) window.__redStop(); }
   if(name==="schedule")renderSchedule();
   if(name==="progress"){paint();}
   if(name==="subjects")renderSubjects();
@@ -1925,6 +1969,90 @@ showView(S.view||"missions");
 })();
 </script>
 <script>
+(function(){
+  var head=document.getElementById('redHead'), host=document.getElementById('redList'), card=head?head.closest('.redcard'):null;
+  if(!head||!host||!card) return;
+  var RED=[
+    {f:'./red-faraid.mp3', n:'الفرائض', d:'١١ث'},
+    {f:'./red-athkar.mp3', n:'أذكار الصباح والمساء', d:'١٣ث'},
+    {f:'./red-ward.mp3',   n:'ورد القرآن', d:'٣٠ث'},
+    {f:'./red-witr.mp3',   n:'صلاة الوتر', d:'٤٤ث'},
+    {f:'./red-maasi.mp3',  n:'البعد عن المعاصي', d:'٣٩ث'},
+    {f:'./red-recap.mp3',  n:'الخمسة كلهم في مرة', d:'٢٣ث'},
+    {f:'./red-zaynab.mp3', n:'حبل زينب', d:'٢٩ث'},
+    {f:'./red-dua.mp3',    n:'الختام — الدعاء', d:'١٤ث'}
+  ];
+  var CHAIN={5:6};
+  var a=null, rows=[], cur=-1;
+  var ICON='<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7Z"/></svg>';
+  var STOP='<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
+  function paintRow(i,on){ if(!rows[i])return; rows[i].classList.toggle('on',on); rows[i].querySelector('.pl').innerHTML=on?STOP:ICON; }
+  function stopAll(){ try{ if(a){a.pause(); a.currentTime=0;} }catch(e){} for(var i=0;i<rows.length;i++) paintRow(i,false); cur=-1; }
+  function play(i){
+    try{
+      if(!a){ a=new Audio(); a.preload='none';
+        a.addEventListener('ended',function(){ var nx=CHAIN[cur]; if(typeof nx==='number'){ play(nx); } else { stopAll(); } });
+        a.addEventListener('error',function(){ stopAll(); }); }
+      if(cur===i && !a.paused){ stopAll(); return; }
+      stopAll();
+      a.src=RED[i].f; a.currentTime=0;
+      var pr=a.play(); if(pr&&pr.catch) pr.catch(function(){ stopAll(); });
+      cur=i; paintRow(i,true);
+    }catch(e){ stopAll(); }
+  }
+  RED.forEach(function(it,i){
+    var r=document.createElement('div'); r.className='redrow';
+    var p=document.createElement('span'); p.className='pl'; p.innerHTML=ICON;
+    var n=document.createElement('span'); n.className='nm'; n.textContent=it.n;
+    var t=document.createElement('span'); t.className='tm'; t.textContent=it.d;
+    r.appendChild(p); r.appendChild(n); r.appendChild(t);
+    r.onclick=function(){ play(i); };
+    host.appendChild(r); rows.push(r);
+  });
+  head.onclick=function(){ card.classList.toggle('open'); if(!card.classList.contains('open')) stopAll(); };
+  window.__redStop=stopAll;
+})();
+/* ---- short verses list on the audio screen ---- */
+(function(){
+  var host=document.getElementById('verseList'); if(!host) return;
+  var NAMES={
+    'verse-ikhlas.mp3':['سورة الإخلاص','محمد عبادة','١٥ث'],
+    'verse-asr.mp3':['سورة العصر','محمد عبادة','١٨ث'],
+    'verse-falaq.mp3':['سورة الفلق','محمد عبادة','٢٣ث'],
+    'verse-quraysh.mp3':['سورة قريش','محمد عبادة','٢٣ث'],
+    'verse-nasr.mp3':['سورة النصر','محمد عبادة','٢٨ث'],
+    'verse-nasr2.mp3':['سورة النصر','أحمد نصر','٢٥ث'],
+    'verse-falaq2.mp3':['سورة الفلق','أحمد نصر','٢٦ث'],
+    'verse-mulk.mp3':['الملك — أول ٨ آيات','أحمد نصر','٨ث']
+  };
+  var a=null, rows=[], cur=-1;
+  var ICON='<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7Z"/></svg>';
+  var STOP='<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
+  function paint(i,on){ if(!rows[i])return; rows[i].classList.toggle('on',on); rows[i].querySelector('.pl').innerHTML=on?STOP:ICON; }
+  function stopAll(){ try{ if(a){a.pause(); a.currentTime=0;} }catch(e){} rows.forEach(function(_,i){paint(i,false);}); cur=-1; }
+  function play(i){
+    try{
+      if(!a){ a=new Audio(); a.preload='none'; a.addEventListener('ended',stopAll); a.addEventListener('error',stopAll); }
+      if(cur===i && !a.paused){ stopAll(); return; }
+      stopAll(); if(window.__redStop) window.__redStop();
+      a.src=(typeof VERSES!=='undefined'?VERSES[i]:''); a.currentTime=0;
+      var pr=a.play(); if(pr&&pr.catch) pr.catch(stopAll);
+      cur=i; paint(i,true);
+    }catch(e){ stopAll(); }
+  }
+  window.__verseStop=stopAll;
+  (typeof VERSES!=='undefined'?VERSES:[]).forEach(function(f,i){
+    var key=f.replace('./','');
+    var meta=NAMES[key]||[key,'',''];
+    var r=document.createElement('div'); r.className='redrow';
+    var p=document.createElement('span'); p.className='pl'; p.innerHTML=ICON;
+    var n=document.createElement('span'); n.className='nm'; n.textContent=meta[0]+(meta[1]?' — '+meta[1]:'');
+    var t=document.createElement('span'); t.className='tm'; t.textContent=meta[2]||'';
+    r.appendChild(p); r.appendChild(n); r.appendChild(t);
+    r.onclick=function(){ play(i); };
+    host.appendChild(r); rows.push(r);
+  });
+})();
 (function(){var b=document.getElementById('bkToggle'),c=document.getElementById('backupCard');
 if(b&&c){b.onclick=function(){c.style.display=(c.style.display==='none')?'':'none';};}})();
 </script>

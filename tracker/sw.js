@@ -1,5 +1,5 @@
 /* خطة د. سلمان — offline shell */
-const CACHE = 'khotta-v11';
+const CACHE = 'khotta-v14';
 const ASSETS = [
   './',
   './index.html',
@@ -18,7 +18,14 @@ const ASSETS = [
   './verse-nasr2.mp3',
   './verse-falaq2.mp3',
   './verse-mulk.mp3',
-  './verse-dua.mp3'
+  './red-faraid.mp3',
+  './red-athkar.mp3',
+  './red-ward.mp3',
+  './red-witr.mp3',
+  './red-maasi.mp3',
+  './red-recap.mp3',
+  './red-zaynab.mp3',
+  './red-dua.mp3'
 ];
 
 self.addEventListener('install', (e) => {
