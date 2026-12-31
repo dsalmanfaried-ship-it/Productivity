@@ -2675,6 +2675,15 @@ if(b&&c){b.onclick=function(){c.style.display=(c.style.display==='none')?'':'non
     b.textContent='افتح البوت على تليجرام';
     b.onclick=function(){ try{ location.href='https://t.me/Bulfadlbot'; }catch(e){} };
     row.appendChild(b); box.appendChild(row);
+    if(!linked){
+      var gwr=document.createElement('div'); gwr.className='wrow'; gwr.style.marginTop='8px';
+      var gb=document.createElement('button'); gb.type='button'; gb.textContent='اربط بحساب جوجل';
+      gb.onclick=function(){ link(); };
+      gwr.appendChild(gb); box.appendChild(gwr);
+      var gsub=document.createElement('div'); gsub.className='sline'; gsub.style.fontSize='11px';
+      gsub.textContent='عشان بياناتك تتزامن مع البوت';
+      box.appendChild(gsub);
+    }
     box.appendChild(botBlock());
     if(linked){
       var del=document.createElement('button'); del.type='button'; del.className='srow'; del.style.marginTop='8px';
@@ -2689,11 +2698,7 @@ if(b&&c){b.onclick=function(){c.style.display=(c.style.display==='none')?'':'non
       var note=document.createElement('div'); note.className='sline'; note.style.fontSize='11px';
       note.textContent='التطبيق شغال عادي من غير الربط — كل حاجة بتتسجل على جهازك، واللي تبعته للبوت بيوصل هنا لوحده.';
       box.appendChild(note);
-      var opt=document.createElement('div'); opt.className='sline'; opt.style.fontSize='11px'; opt.style.opacity='.7';
-      var oa=document.createElement('a'); oa.href='#'; oa.textContent='ربط حساب جوجل (اختياري — مش محتاجه)';
-      oa.style.cssText='color:inherit;text-decoration:underline';
-      oa.onclick=function(ev){ ev.preventDefault(); link(); };
-      opt.appendChild(oa); box.appendChild(opt);
+
     }
     if(S.authErr){
       var er=document.createElement('div'); er.className='sline'; er.style.color='#ffd9a8'; er.textContent=S.authErr;
