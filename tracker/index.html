@@ -693,7 +693,7 @@ body.lite button,body.lite #npBar.on{animation:none;transition:none}
   <div class="toprow">
     <div class="brand"><i></i>خطة د. سلمان</div>
     <span id="offBadge" title="بيشتغل من غير نت"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>أوف لاين</span>
-    <button class="pill" id="instBtn" aria-label="ضيف اختصار على الشاشة" style="padding:7px 11px;font-size:11.5px;display:flex;align-items:center;gap:5px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#c9f3a8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg><span>ضيف اختصار</span></button>
+    <button class="pill" id="instBtn" aria-label="ضيف اختصار على الشاشة" style="display:none"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#c9f3a8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg><span>ضيف اختصار</span></button>
     <button class="pill" id="audBtn" aria-label="الصوتيات" style="padding:7px 10px;display:flex;align-items:center;gap:5px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#c9f3a8" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 6a9 9 0 0 1 0 12"/></svg></button>
     <button class="pill rampill" id="rampill"><span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#c9f3a8" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="display:block"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.6 6.6 0 0 0 9.8 9.8Z"/></svg></span><b id="rp-d">—</b><span style="font-size:11.5px">يوم لرمضان</span></button>
   </div>
@@ -725,10 +725,6 @@ body.lite button,body.lite #npBar.on{animation:none;transition:none}
   </div>
   <div id="gymBar"></div>
   <div id="engBar"></div>
-  <button class="audiorow" id="audioRow" type="button">
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 6a9 9 0 0 1 0 12"/></svg>
-    <span>الصوتيات — الافتتاحية والآيات والخطوط الحمراء</span>
-  </button>
 
   <div id="inbox"></div>
   <section id="chalCard" class="chalcard" aria-label="تحدي اليوم"></section>
@@ -1523,7 +1519,7 @@ function renderToday(){
     p.textContent=anyLeft?"مفيش حاجة مستحقة النهاردة — افتح أي مادة وكمّل اللي فاضل.":"خلصت كل حاجة النهاردة. ارتاح بقى 🌙";
     list.appendChild(p); return;
   }
-  items.slice(0,10).forEach(x=>{
+  items.slice(0,5).forEach(x=>{
     const d=document.createElement("div"); d.className="titem"+(x.kind==="late"?" late":"");
     d.__id=x.id;
     d.innerHTML='<span class="dot" style="background:'+x.color+'"></span><span><b></b> <span class="sp"></span><span class="when"></span></span>';
@@ -4450,6 +4446,9 @@ if(b&&c){b.onclick=function(){c.style.display=(c.style.display==='none')?'':'non
     grid.appendChild(b);
   });
   ms.appendChild(grid);
+  var inst=document.createElement('button'); inst.type='button'; inst.textContent='ضيف اختصار للشاشة';
+  inst.onclick=function(){ sheet.classList.remove('on'); var b=document.getElementById('instBtn'); if(b) b.click(); };
+  grid.appendChild(inst);
   var cl=document.createElement('button'); cl.className='mclose2'; cl.type='button'; cl.textContent='إغلاق';
   cl.onclick=function(){ sheet.classList.remove('on'); };
   ms.appendChild(cl);
@@ -4536,11 +4535,11 @@ if(b&&c){b.onclick=function(){c.style.display=(c.style.display==='none')?'':'non
   });
 
   function paint(){
-    var open = !(S.audioOpen===false);
+    var open = (S.audioOpen===true);
     host.classList.toggle('closed',!open);
     tg.textContent = open? 'اخفي':'اظهر';
   }
-  tg.onclick=function(){ S.audioOpen=(S.audioOpen===false); try{save();}catch(e){} paint(); };
+  tg.onclick=function(){ S.audioOpen=!(S.audioOpen===true); try{save();}catch(e){} paint(); };
   paint();
 })();
 </script>
