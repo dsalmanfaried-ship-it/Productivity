@@ -3748,16 +3748,18 @@ if(b&&c){b.onclick=function(){c.style.display=(c.style.display==='none')?'':'non
   window.__msgPreview=showPreview;
   function authErr(msg){ S.authErr=msg; try{save();}catch(e){} paint(); }
   function afterLink(){ S.sync={ok:Date.now(),pending:false}; S.authErr=''; try{save();}catch(e){} paint(); schedule(500); try{readBotData();}catch(e){} }
+  window.__authStep=function(m){ try{ S.authErr=String(m); save(); paint(); }catch(e){} };
   window.__nativeGoogleToken=function(t){
     try{
+      window.__authStep('وصل التوكن للتطبيق — بجرب فايربيز');
       loadFB().then(function(){
         var provider=new firebase.auth.GoogleAuthProvider();
         var cred=provider.credential(t);
-        return fb.auth.signInWithCredential(cred).then(afterLink).catch(function(e){
-          authErr('الربط ما اشتغلش: '+(((e&&e.code)||'خطأ'))+' — جرّب تاني.');
+        return fb.auth.signInWithCredential(cred).then(function(){ window.__authStep('الربط نجح'); afterLink(); }).catch(function(e){
+          window.__authStep('فايربيز رفض: '+(((e&&e.code)||'خطأ')));
         });
-      }).catch(function(){ authErr('الربط محتاج نت — جرّب تاني لما يكون فيه شبكة.'); });
-    }catch(e){ authErr('الربط ما اشتغلش — جرّب تاني.'); }
+      }).catch(function(){ window.__authStep('محتاج نت — فايربيز مش حمل'); });
+    }catch(e){ window.__authStep('خطأ في الصفحة: '+((e&&e.message)||'')); }
   };
   function link(){
     S.authErr=''; try{save();}catch(e){} paint();
