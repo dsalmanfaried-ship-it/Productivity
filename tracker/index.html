@@ -2331,6 +2331,31 @@ if(b&&c){b.onclick=function(){c.style.display=(c.style.display==='none')?'':'non
       return n;
     }catch(e){ return 0; }
   }
+  var STATE_POOLS={
+    none:['لسه اليوم في إيدك — أول مهمة بس وتبدأ.','مش لازم تبدأ بحاجة كبيرة، خمس دقايق وخلاص.','النهاردة لسه مفتوحة — ابدأ بواحدة صغيرة.'],
+    first:['أول واحدة نزلت — كمّل والدنيا هتفتح.','كده بدأت، والباقي أسهل من الأول.','أول خطوة أهم خطوة — كمّل.'],
+    weak:['مشيت شوية، كفاية إنك بدأت — زوّد واحدة.','شغل بسيط بس ماشي، متوقفش.','خطوة صغيرة النهاردة أحسن من ولا حاجة.'],
+    mid:['نص اليوم مشي — كمّل بنفس النفس.','ماشي في النص، خلّي الباقي أسهل.','إيقاعك حلو، حافظ عليه.'],
+    strong:['شغل محترم النهاردة — كمّل للنهاية.','قربت تقفل اليوم، متسيبهوش.','ماشي بسرعة كويسة، خلّيها للنهاية.'],
+    all:['قفلت النهاردة كله — يوم يتسجل.','خلّصت كل حاجة، ارتاح براحتك.','يوم كامل — اقفل النور وارتاح.']
+  };
+  var STATE_EMO={none:'☀️',first:'🌱',weak:'🌿',mid:'🌤️',strong:'🔥',all:'🏆'};
+  function pickLine(k){
+    var pool=STATE_POOLS[k]||STATE_POOLS.mid;
+    var last=(S.lastLine&&S.lastLine.k===k)?S.lastLine.i:-1;
+    var i=Math.floor(Math.random()*pool.length);
+    if(pool.length>1 && i===last) i=(i+1)%pool.length;
+    S.lastLine={k:k,i:i}; try{save();}catch(e){}
+    return pool[i];
+  }
+  function dayState(hpct,doneN,pendN){
+    if(pendN===0 && doneN>0) return 'all';
+    if(!doneN) return 'none';
+    if(doneN===1 && hpct<20) return 'first';
+    if(hpct>=60) return 'strong';
+    if(hpct>=25) return 'mid';
+    return 'weak';
+  }
   function buildDailyMessage(){
     var pend=[]; try{ pend=todayItems(); }catch(e){}
     var done=doneList();
@@ -2355,19 +2380,20 @@ if(b&&c){b.onclick=function(){c.style.display=(c.style.display==='none')?'':'non
     var sess=Math.ceil(leftMin/25);
     var dateTxt=(function(){ var d=new Date(); var mm=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر']; return ar(d.getDate())+' '+mm[d.getMonth()]; })();
 
+    var stt=dayState(hpct,done.length,pend.length);
     var L=[];
-    L.push('✅ خطة د. سلمان — '+dateTxt);
+    L.push((STATE_EMO[stt]||'✅')+' خطة د. سلمان — '+dateTxt);
     L.push('🎯 '+hrs(doneMin)+' من '+hrs(TARGET_MIN)+' ('+ar(hpct)+'٪)');
     L.push(sq);
     L.push('⏳ فاضل '+hrs(leftMin)+(leftMin?' (≈ '+ar(sess)+' جلسة)':''));
     L.push('');
-    L.push('🌳 اللي خلصته');
+    L.push('اللي خلصته');
     if(done.length){
       done.slice(0,6).forEach(function(x){ L.push(ln(x)); });
       if(done.length>6) L.push('و'+ar(done.length-6)+' كمان');
-    } else { L.push('🌱 لسه مفيش — أول مهمة وتبدأ'); }
+    } else { L.push('لسه مفيش — أول مهمة وتبدأ'); }
     L.push('');
-    L.push('📌 اللي عليك');
+    L.push('اللي عليك');
     if(pend.length){
       pend.slice(0,3).forEach(function(x){ L.push(ln({t:x.title,s:x.sec})); });
       if(pend.length>3) L.push('و'+ar(pend.length-3)+' كمان');
@@ -2375,9 +2401,8 @@ if(b&&c){b.onclick=function(){c.style.display=(c.style.display==='none')?'':'non
     L.push('');
     var snd=startedNotDone();
     if(snd) L.push('⏳ بدأت ومنتهتش: '+ar(snd)+(snd===1?' مهمة':' مهام'));
-    L.push('🕌 الأذكار: '+adh+' · 📖 التفسير: يوم '+ar(wirdDay)+' من ١٠٠');
-    L.push('🌙 فاضل '+ar(toRam)+' يوم لرمضان');
-    var cl=''; try{ cl=creativeLine(); }catch(e){}
+    L.push('الأذكار: '+adh+' · التفسير: يوم '+ar(wirdDay)+' من ١٠٠ · فاضل '+ar(toRam)+' يوم لرمضان');
+    var cl=''; try{ cl=pickLine(stt); }catch(e){}
     if(cl){ L.push(''); L.push(cl); }
     L.push('');
     L.push('🤲 '+dua());
