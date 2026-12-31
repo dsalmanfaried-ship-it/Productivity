@@ -593,6 +593,64 @@ body.is-offline .rampill{opacity:.55}
 #npBar .nps{border:0;border-radius:11px;padding:9px 12px;font:800 11.5px/1 var(--f);background:rgba(255,255,255,.1);color:#ffd9a8;cursor:pointer}
 body.lite #npBar{box-shadow:none}
 </style>
+<style>
+/* ===== polish: one rhythm, one radius scale, no default-looking controls ===== */
+:root{
+  --r-card:18px; --r-row:14px; --r-pill:999px;
+  --fs-cap:11px; --fs-sm:12px; --fs-md:13.5px; --fs-lg:15px;
+}
+*,*::before,*::after{box-sizing:border-box}
+button,input,select,textarea{font-family:var(--f)}
+button{-webkit-appearance:none;appearance:none;font-weight:800;cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
+img{max-width:100%;display:block}
+.sblock,.pcard,.stat,.subcard,.chalcard,.nextcard,.wirdcard,.adhcard,.redcard,.inboxcard,.srow,.msheet{border-radius:var(--r-card)}
+.sblock{padding:14px}
+.sh{display:flex;align-items:baseline;gap:8px;font-size:var(--fs-md);font-weight:800;line-height:1.5}
+.sh small{margin-inline-start:auto;font-size:var(--fs-cap);font-weight:700;color:var(--dim2)}
+.sline{font-size:var(--fs-sm);line-height:1.75;color:var(--dim)}
+.wrow button,.ctl button,.primary,.abtn,.mclose{min-height:44px;border-radius:var(--r-row);border:0;font-size:var(--fs-sm);font-weight:800}
+.wrow button{background:var(--lime);color:var(--lime-ink)}
+.wrow button.ghost{background:rgba(255,255,255,.07);color:#dff3d2;border:1px solid var(--line)}
+.wrow button.done{background:rgba(155,224,122,.18);color:#c9f3a8}
+.stat .v,.prow .vv,.cnt,.srow .sd,.redrow .tm{font-variant-numeric:tabular-nums}
+input[type=text],input[type=date],input[type=number],input[type=tel],select,textarea{
+  width:100%;min-height:44px;padding:10px 12px;border-radius:var(--r-row);
+  border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--txt);
+  font-family:var(--f);font-size:var(--fs-sm);font-weight:700
+}
+input::placeholder,textarea::placeholder{color:var(--dim2);font-weight:700}
+select{-webkit-appearance:none;appearance:none;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b3d3c2' stroke-width='2.4' stroke-linecap='round'><path d='m6 9 6 6 6-6'/></svg>");
+  background-repeat:no-repeat;background-position:left 12px center;background-size:16px;padding-inline-end:34px}
+input[type=checkbox]{-webkit-appearance:none;appearance:none;width:24px;height:24px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,.06);position:relative;flex:0 0 auto;margin:0;cursor:pointer}
+input[type=checkbox]:checked{background:var(--lime);border-color:var(--lime)}
+input[type=checkbox]:checked::after{content:"";position:absolute;inset:0;background:no-repeat center/14px url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2312351f' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'><path d='M20 6 9 17l-5-5'/></svg>")}
+summary{list-style:none;cursor:pointer}
+summary::-webkit-details-marker{display:none}
+details>summary::after{content:"";display:inline-block;width:7px;height:7px;margin-inline-start:8px;border-inline-end:2px solid var(--dim2);border-bottom:2px solid var(--dim2);transform:rotate(45deg) translateY(-2px);vertical-align:middle}
+details[open]>summary::after{transform:rotate(-135deg) translateY(-2px)}
+.tabbar{padding:8px 4px calc(8px + env(safe-area-inset-bottom))}
+.tab{padding:7px 0 5px;gap:4px}
+.tab svg{width:22px;height:22px}
+.tab span{font-size:10.5px;font-weight:800;letter-spacing:0}
+.sidelbl{margin:18px 4px 8px}
+.viewtitle{margin:14px 2px 8px}
+/* english loop */
+.engcard .engstat{margin-top:9px;font-size:var(--fs-sm);color:var(--dim2);line-height:1.6}
+.engmore{margin-top:4px}
+.englink{background:none;border:0;padding:2px 0;color:#c9f3a8;font:800 11.5px/1.5 var(--f);text-decoration:underline;text-underline-offset:3px}
+.engbody{display:flex;flex-direction:column;gap:10px}
+.engrow{border:1px solid var(--line);border-radius:var(--r-row);padding:10px;background:rgba(255,255,255,.04)}
+.engtop{display:flex;align-items:baseline;gap:8px;font-size:var(--fs-sm);min-width:0}
+.engtop b{font-weight:800;white-space:nowrap}
+.engtype{color:var(--dim2);font-size:var(--fs-cap);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.engsc{margin-inline-start:auto;font-weight:800;color:#c9f3a8;font-variant-numeric:tabular-nums;white-space:nowrap}
+.engimg img{margin-top:8px;border-radius:10px;max-height:170px;width:auto}
+.engset{display:flex;gap:8px;margin-top:8px;align-items:center}
+.engset input{max-width:120px}
+.engset button{min-height:40px;padding:0 16px;border-radius:12px;border:0;background:var(--lime);color:var(--lime-ink);font-weight:800}
+</style>
 </head>
 <body>
 <div class="app">
@@ -851,21 +909,7 @@ const arNum=n=>String(n).replace(/[0-9]/g,d=>"٠١٢٣٤٥٦٧٨٩"[+d]);
 
 const DATA = window.__DATA || [];
 
-/* Mtc 20/20 — ٢٠ يوم، سبت + ثلاثاء، من ٢ يناير */
-(function(){
-  const items=[]; let d=new Date(2027,0,2);
-  for(let i=1;i<=20;i++){
-    const dn = d.getDay()===6 ? "السبت" : "الثلاثاء";
-    const iso = d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
-    items.push({t:"يوم "+arNum(i)+" من 20/20", ch:dn, dl:iso, dlx:dn+" · "+d.toLocaleDateString("ar-EG",{day:"numeric",month:"long"})});
-    d = new Date(d.getTime() + (d.getDay()===6?3:4)*86400000);
-  }
-  DATA.find(s=>s.id==="eng").blocks.push({
-    name:"Mtc — مراجعة 20/20", meta:"٢٠ يوم · سبت وثلاثاء · ~١٠ أسابيع",
-    url:"https://mohammed-tawfeek.mtc-education.com/en-us/my-learning",
-    groups:[{label:"الخطة — التواريخ بتتحدّث لوحدها", items}]
-  });
-})();
+
 </script>
 <script>
 const KEY="salman-tracker-v5";
@@ -2255,12 +2299,13 @@ if(b&&c){b.onclick=function(){c.style.display=(c.style.display==='none')?'':'non
 })();
 </script>
 <script>
-/* ---- إنجليزي: يومين في الأسبوع، ٢٠–٣٠ دقيقة، نوع متغير ---- */
+/* ---- إنجليزي: يومين في الأسبوع، ٢٠–٣٠ دقيقة، نوع متغير + تصوير الشغل والدرجة (كله على الجهاز) ---- */
 (function(){
   var host=document.getElementById('engBar'); if(!host) return;
   function ar(n){ return String(n).replace(/[0-9]/g,function(x){return '٠١٢٣٤٥٦٧٨٩'[+x];}); }
   function pad(n){ return (n<10?'0':'')+n; }
   function key(d){ d=d||new Date(); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
+  var MONTHS=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
   var TYPES=[
     {n:'قطعة فهم من ملفات الاسترشادي', d:'٢٥ دقيقة'},
     {n:'موضوع التعبير — دور أول/تاني استرشادي', d:'٣٠ دقيقة'},
@@ -2274,12 +2319,124 @@ if(b&&c){b.onclick=function(){c.style.display=(c.style.display==='none')?'':'non
     return TYPES[Math.floor(day/2)%TYPES.length];
   }
   function done(){ return !!(S.eng && S.eng[key()]); }
+  function subs(){ if(!S.engSub||typeof S.engSub!=='object') S.engSub={}; return S.engSub; }
+  function todaySub(){ return subs()[key()]||null; }
+  function arDay(k){ var p=String(k).split('-'); return ar(+p[2])+' '+(MONTHS[+p[1]-1]||''); }
+
+  /* الصور: IndexedDB، بتتفتح بس لما يحتاجها */
+  var DB=null;
+  function db(){
+    if(DB) return Promise.resolve(DB);
+    if(!window.indexedDB) return Promise.reject(new Error('no-idb'));
+    return new Promise(function(res,rej){
+      var r=indexedDB.open('khotta-eng',1);
+      r.onupgradeneeded=function(){ var d=r.result; if(!d.objectStoreNames.contains('shots')) d.createObjectStore('shots'); };
+      r.onsuccess=function(){ DB=r.result; res(DB); };
+      r.onerror=function(){ rej(r.error); };
+    });
+  }
+  function putShot(k,v){ return db().then(function(d){ return new Promise(function(res,rej){ var tx=d.transaction('shots','readwrite'); tx.objectStore('shots').put(v,k); tx.oncomplete=function(){res(true);}; tx.onerror=function(){rej(tx.error);}; }); }); }
+  function getShot(k){ return db().then(function(d){ return new Promise(function(res){ var tx=d.transaction('shots','readonly'); var q=tx.objectStore('shots').get(k); q.onsuccess=function(){res(q.result||null);}; q.onerror=function(){res(null);}; }); }).catch(function(){ return null; }); }
+
+  function compress(file){
+    return new Promise(function(res){
+      try{
+        var fr=new FileReader();
+        fr.onload=function(){
+          var img=new Image();
+          img.onload=function(){
+            try{
+              var max=900, w=img.width||1, h=img.height||1, sc=Math.min(1,max/Math.max(w,h));
+              var c=document.createElement('canvas');
+              c.width=Math.max(1,Math.round(w*sc)); c.height=Math.max(1,Math.round(h*sc));
+              c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+              res(c.toDataURL('image/jpeg',0.65));
+            }catch(e){ res(null); }
+          };
+          img.onerror=function(){ res(null); };
+          img.src=fr.result;
+        };
+        fr.onerror=function(){ res(null); };
+        fr.readAsDataURL(file);
+      }catch(e){ res(null); }
+    });
+  }
+
+  var input=document.createElement('input');
+  input.type='file'; input.accept='image/*'; input.setAttribute('capture','environment');
+  input.style.display='none';
+  document.body.appendChild(input);
+  input.onchange=function(){
+    var f=input.files&&input.files[0]; input.value='';
+    if(!f) return;
+    var t=typeOfDay(), k=key();
+    compress(f).then(function(data){
+      if(data){ try{ putShot(k,data).catch(function(){}); }catch(e){} }
+      var rec=subs()[k]||{};
+      rec.at=Date.now(); rec.type=t.n;
+      if(rec.score===undefined) rec.score='';
+      subs()[k]=rec;
+      try{ save(); }catch(e){}
+      render();
+      try{
+        if(navigator.canShare && navigator.share && navigator.canShare({files:[f]})){
+          navigator.share({files:[f], text:'إنجليزي النهاردة — '+t.n}).catch(function(){});
+        } else {
+          toast('الصورة اتحفظت على جهازك — ابعتها في الشات وهنصححها');
+        }
+      }catch(e){}
+    });
+  };
+
+  function sheet(){
+    var m=document.getElementById('engSheet');
+    if(!m){
+      m=document.createElement('div'); m.id='engSheet'; m.className='modal';
+      var sh=document.createElement('div'); sh.className='msheet';
+      var h=document.createElement('h3'); h.textContent='الإنجليزي — آخر اللي بعتّه'; sh.appendChild(h);
+      var body=document.createElement('div'); body.id='engBody'; body.className='engbody'; sh.appendChild(body);
+      var cl=document.createElement('button'); cl.type='button'; cl.className='mclose'; cl.textContent='تمام';
+      cl.onclick=function(){ m.classList.remove('show'); };
+      sh.appendChild(cl); m.appendChild(sh); document.body.appendChild(m);
+      m.addEventListener('click',function(e){ if(e.target===m) m.classList.remove('show'); });
+    }
+    var body=m.querySelector('#engBody'); body.innerHTML='';
+    var list=Object.keys(subs()).sort().reverse().slice(0,6);
+    if(!list.length){
+      var e=document.createElement('div'); e.className='sline'; e.textContent='لسه مفيش حاجة مبعوتة.'; body.appendChild(e);
+    }
+    list.forEach(function(k,idx){
+      var rec=subs()[k]||{};
+      var row=document.createElement('div'); row.className='engrow';
+      var top=document.createElement('div'); top.className='engtop';
+      var d=document.createElement('b'); d.textContent=arDay(k); top.appendChild(d);
+      var ty=document.createElement('span'); ty.className='engtype'; ty.textContent=rec.type||''; top.appendChild(ty);
+      var sc=document.createElement('span'); sc.className='engsc';
+      sc.textContent=(rec.score!==''&&rec.score!=null)?('الدرجة '+ar(rec.score)):'مستني التصحيح';
+      top.appendChild(sc); row.appendChild(top);
+      var img=document.createElement('div'); img.className='engimg'; row.appendChild(img);
+      getShot(k).then(function(u){ if(u&&img){ var im=document.createElement('img'); im.src=u; im.alt=''; img.appendChild(im); } });
+      if(idx===0){
+        var er=document.createElement('div'); er.className='engset';
+        var inp=document.createElement('input'); inp.type='text'; inp.inputMode='numeric'; inp.placeholder='الدرجة'; inp.value=(rec.score==null?'':String(rec.score));
+        var sv=document.createElement('button'); sv.type='button'; sv.textContent='حفظ';
+        sv.onclick=function(){
+          var v=(inp.value||'').trim(); var r=subs()[k]||{}; r.score=v; subs()[k]=r;
+          try{ save(); }catch(e){} toast('اتحفظت'); render(); sheet();
+        };
+        er.appendChild(inp); er.appendChild(sv); row.appendChild(er);
+      }
+      body.appendChild(row);
+    });
+    m.classList.add('show');
+  }
+
   function render(){
-    var show = engDay() || done();
+    var show = engDay() || done() || todaySub();
     if(!show){ host.innerHTML=''; return; }
     host.innerHTML='';
-    var t=typeOfDay();
-    var c=document.createElement('div'); c.className='sblock'; c.style.padding='12px 14px';
+    var t=typeOfDay(), sub=todaySub();
+    var c=document.createElement('div'); c.className='sblock engcard';
     var h=document.createElement('div'); h.className='sh';
     h.innerHTML='<span>إنجليزي النهاردة</span><small>'+t.d+'</small>';
     var l=document.createElement('div'); l.className='sline'; l.textContent=t.n;
@@ -2288,7 +2445,19 @@ if(b&&c){b.onclick=function(){c.style.display=(c.style.display==='none')?'':'non
     var b=document.createElement('button'); b.type='button';
     b.className=done()?'done':''; b.textContent=done()?'تمّ':'خلّصته';
     b.onclick=function(){ S.eng=S.eng||{}; if(S.eng[key()]) delete S.eng[key()]; else S.eng[key()]=true; try{save();}catch(e){} render(); };
-    row.appendChild(b); c.appendChild(row);
+    row.appendChild(b);
+    var sb=document.createElement('button'); sb.type='button'; sb.className='ghost'; sb.textContent='صوّر شغلك';
+    sb.onclick=function(){ try{ input.click(); }catch(e){} };
+    row.appendChild(sb);
+    c.appendChild(row);
+    var st=document.createElement('div'); st.className='engstat';
+    st.textContent = sub ? ((sub.score!==''&&sub.score!=null)?('بعت شغلك النهاردة · الدرجة '+ar(sub.score)):'بعت شغلك النهاردة · مستني التصحيح')
+                         : 'لسه ما بعتّش شغل النهاردة';
+    c.appendChild(st);
+    var lr=document.createElement('div'); lr.className='engmore';
+    var ln=document.createElement('button'); ln.type='button'; ln.className='englink'; ln.textContent='آخر اللي بعتّه';
+    ln.onclick=sheet;
+    lr.appendChild(ln); c.appendChild(lr);
     host.appendChild(c);
   }
   window.__engRender=render;
@@ -2739,7 +2908,7 @@ if(b&&c){b.onclick=function(){c.style.display=(c.style.display==='none')?'':'non
     var ch=''; try{ ch=chosenType(); }catch(e){}
     return {date:key(), message:msg, messageEod:eod, open:pend.length, updatedAt:Date.now(),
       msgs:msgs, chosen:ch, msgTypes:msgTypes(),
-      studentChat: '8863897417',
+      studentChat: '7295215427',
       guardianOn: S.guardianOn!==false, guardians: gd.map(function(g){return g.id;}),
       guardianText: buildGuardianMessage(),
       wirdDays:(function(){ try{ var w=(S.wird&&S.wird.days)||{}; return Object.keys(w).filter(function(k){return !!w[k];}); }catch(e){ return []; } })(),
