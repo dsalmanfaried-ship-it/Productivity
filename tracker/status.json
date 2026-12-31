@@ -1,12 +1,13 @@
 {
-  "ranAt": "2026-12-31T22:24:01.738Z",
+  "ranAt": "2026-12-31T22:45:49.519Z",
   "users": 7,
   "states": 7,
   "sent": 0,
+  "nudges": 0,
+  "eod": 0,
   "guardian": 0,
   "commands": [],
   "errors": [
     "getUpdates: Conflict: can't use getUpdates method while webhook is active; use deleteWebhook to delete the webhook first"
-  ],
-  "eod": 0
+  ]
 }
