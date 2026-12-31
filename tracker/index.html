@@ -320,6 +320,58 @@
   .mclose{margin-top:16px;width:100%;border:0;border-radius:16px;padding:15px;font:800 15px/1 Cairo,sans-serif;color:#12351f;background:var(--lime);cursor:pointer}
   .warn{margin-top:12px;font-size:12px;line-height:1.85;color:#ffd9a8;background:rgba(255,180,80,.10);border:1px solid rgba(255,180,80,.25);border-radius:14px;padding:11px 13px}
   .prognote{font-size:11.5px;line-height:1.8;color:#9db3a8;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:11px 13px;margin:2px 0 14px}
+
+/* ============ v7: polish pass ============ */
+:root{
+  --f:"Noto Kufi Arabic","Cairo","Tajawal","Noto Naskh Arabic","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  --ease:cubic-bezier(.22,.9,.24,1);
+}
+body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;letter-spacing:0}
+.t{font-size:15px;line-height:1.75}
+.phead .ttl{font-size:15px;line-height:1.6}
+.titem b,.nextcard .tt{letter-spacing:0}
+.viewtitle h2{font-size:20px;letter-spacing:-.2px}
+.sechead h2{letter-spacing:-.2px}
+
+/* glassy header that gains an edge as you scroll */
+.top{background:linear-gradient(180deg,rgba(10,40,31,.94),rgba(10,40,31,.78));
+  backdrop-filter:blur(16px) saturate(150%);-webkit-backdrop-filter:blur(16px) saturate(150%);
+  border-bottom:1px solid transparent;transition:border-color .3s var(--ease),box-shadow .3s var(--ease),padding .3s var(--ease)}
+.top.scrolled{border-bottom-color:rgba(255,255,255,.09);box-shadow:0 12px 34px rgba(0,0,0,.32)}
+
+/* active tab gets a small marker, not just colour */
+.tab{position:relative}
+.tab.on::after{content:"";position:absolute;top:5px;width:20px;height:3px;border-radius:3px;background:var(--lime);
+  box-shadow:0 0 10px rgba(155,224,122,.75);animation:tabIn .32s var(--ease)}
+@keyframes tabIn{from{transform:scaleX(.2);opacity:0}to{transform:none;opacity:1}}
+
+/* ring glow + smoother number */
+.ringwrap svg circle:last-of-type{filter:drop-shadow(0 0 14px rgba(155,224,122,.30))}
+.ringwrap .pnum{font-variant-numeric:tabular-nums}
+
+/* cards lift slightly as they arrive */
+.js-reveal .sec.in{animation:riseIn .5s var(--ease) both}
+@keyframes riseIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+/* offline pill */
+#offBadge{display:none;align-items:center;gap:5px;font-size:10.5px;font-weight:800;color:#c9f3a8;
+  background:rgba(155,224,122,.16);border:1px solid rgba(155,224,122,.4);padding:5px 10px;border-radius:999px;white-space:nowrap}
+body.is-offline #offBadge{display:inline-flex;animation:riseIn .35s var(--ease)}
+body.is-offline .rampill{opacity:.55}
+
+/* roomier tap targets + calmer meta */
+.m span{font-size:11.5px;line-height:1.5}
+.item{padding-block:14px}
+.chip{padding:9px 16px}
+.mb{padding:10px 18px;font-size:13px}
+.tabbar{padding-bottom:calc(6px + env(safe-area-inset-bottom))}
+
+/* section jump chips feel like controls */
+.jump button{font-size:12.5px;padding:9px 13px}
+
+/* smoother view switch */
+.view.active{animation:viewIn .34s var(--ease)}
+@keyframes viewIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 </style>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
@@ -331,6 +383,7 @@
 <header class="top">
   <div class="toprow">
     <div class="brand"><i></i>خطة د. سلمان</div>
+    <span id="offBadge" title="بيشتغل من غير نت"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>أوف لاين</span>
     <button class="pill" id="instBtn" aria-label="تثبيت على الشاشة" style="padding:7px 11px;font-size:11.5px;display:flex;align-items:center;gap:5px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#c9f3a8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg><span>تثبيت</span></button>
     <button class="pill rampill" id="rampill"><span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#c9f3a8" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="display:block"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.6 6.6 0 0 0 9.8 9.8Z"/></svg></span><b id="rp-d">—</b><span style="font-size:11.5px">يوم لرمضان</span></button>
   </div>
@@ -385,7 +438,7 @@
   <div class="viewtitle"><h2>المواد</h2><span>اضغط على مادة تروح لمهامها</span></div>
   <div id="subs"></div>
   <footer>
-    العلامات والطي بيتحفظوا على الجهاز ده لوحده · مفيش أي اتصال بالنت<br>
+    العلامات والطي بيتحفظوا على الجهاز ده لوحده · وبيشتغل من غير نت<br>
     «فات موعده» بتتحسب من ساعة الموبايل · والجلسات الأسبوعية بتتجدّد لوحدها<br>
     <button class="reset" id="reset">مسح كل العلامات</button>
   </footer>
@@ -1476,6 +1529,57 @@ showView(S.view||"missions");
       S=Object.assign({done:{},hidden:{},closed:{},counter:0,filter:'all',view:'missions',streak:{days:{},last:''}},v);
       save(); msg.textContent='اترجعت نسختك ✓'; setTimeout(function(){location.reload();},700);
     }catch(e){ msg.textContent='النص ده مش نسخة صالحة. الصق النسخة كاملة زي ما نسختها.'; }
+  });
+})();
+</script>
+<script>
+/* ============ v7: shortcuts, offline state, reveal, haptics ============ */
+(function(){
+  document.documentElement.classList.add('js-reveal');
+
+  /* deep links from the home-screen shortcuts: ?view=missions|schedule|progress|subjects|ramadan */
+  try{
+    var qs=new URLSearchParams(location.search);
+    var v=qs.get('view');
+    if(v&&document.getElementById('view-'+v)){ showView(v); window.scrollTo({top:0,behavior:'instant'}); }
+  }catch(e){}
+
+  /* offline / online state, visible */
+  function net(){
+    var off=!navigator.onLine;
+    document.body.classList.toggle('is-offline',off);
+    if(off){ try{ toast('أوف لاين — كل حاجة شغالة من الجهاز'); }catch(e){} }
+  }
+  window.addEventListener('online',net); window.addEventListener('offline',net); net();
+
+  /* header edge on scroll */
+  var top=document.querySelector('.top'), last=0;
+  window.addEventListener('scroll',function(){
+    var y=window.scrollY||0;
+    if((y>6)!==(last>6)) top.classList.toggle('scrolled',y>6);
+    last=y;
+  },{passive:true});
+
+  /* reveal sections as they come into view */
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(es){
+      es.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); } });
+    },{rootMargin:'0px 0px -8% 0px',threshold:.04});
+    setTimeout(function(){ document.querySelectorAll('.sec').forEach(function(el){ io.observe(el); }); },60);
+  } else {
+    document.querySelectorAll('.sec').forEach(function(el){ el.classList.add('in'); });
+  }
+
+  /* light haptic on a tick, when the phone allows it */
+  var vib=function(){ try{ if(navigator.vibrate) navigator.vibrate(12); }catch(e){} };
+  document.addEventListener('click',function(ev){
+    var t=ev.target;
+    if(t&&t.closest&&t.closest('.item:not(.static), .mb, .nextcard .bigtick')) vib();
+  },{passive:true});
+
+  /* scroll to top when the tab changes */
+  document.querySelectorAll('.tab').forEach(function(b){
+    b.addEventListener('click',function(){ window.scrollTo({top:0,behavior:'smooth'}); });
   });
 })();
 </script>
