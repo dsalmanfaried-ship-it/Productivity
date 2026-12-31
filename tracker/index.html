@@ -3748,8 +3748,23 @@ if(b&&c){b.onclick=function(){c.style.display=(c.style.display==='none')?'':'non
   window.__msgPreview=showPreview;
   function authErr(msg){ S.authErr=msg; try{save();}catch(e){} paint(); }
   function afterLink(){ S.sync={ok:Date.now(),pending:false}; S.authErr=''; try{save();}catch(e){} paint(); schedule(500); try{readBotData();}catch(e){} }
+  window.__nativeGoogleToken=function(t){
+    try{
+      loadFB().then(function(){
+        var provider=new firebase.auth.GoogleAuthProvider();
+        var cred=provider.credential(t);
+        return fb.auth.signInWithCredential(cred).then(afterLink).catch(function(e){
+          authErr('الربط ما اشتغلش: '+(((e&&e.code)||'خطأ'))+' — جرّب تاني.');
+        });
+      }).catch(function(){ authErr('الربط محتاج نت — جرّب تاني لما يكون فيه شبكة.'); });
+    }catch(e){ authErr('الربط ما اشتغلش — جرّب تاني.'); }
+  };
   function link(){
     S.authErr=''; try{save();}catch(e){} paint();
+    /* جوه الـ APK: تسجيل الدخول بحساب جوجل بتاع الأندرويد بدل نافذة المتصفح */
+    if(window.AND && typeof window.AND.googleSignIn==='function'){
+      try{ window.AND.googleSignIn(); return; }catch(e){}
+    }
     loadFB().then(function(){
       if(fb.user){ afterLink(); return; }
       var provider=new firebase.auth.GoogleAuthProvider();
