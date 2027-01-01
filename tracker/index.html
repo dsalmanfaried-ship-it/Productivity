@@ -1945,7 +1945,29 @@ window.addEventListener("pagehide",function(){ try{ save(); }catch(e){} });
 window.addEventListener("pageshow",function(ev){ if(ev.persisted) softRefresh(); });
 window.addEventListener("focus",function(){ softRefresh(); });
 
+
+/* ---- ترحيل: عناوين كانت بأرقام هندية — العلامات تنتقل للعنوان الجديد ---- */
+function migrateTicks(){
+  try{
+    var IND="\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669";
+    var toInd=function(v){ return String(v).replace(/[0-9]/g,function(d){ return IND.charAt(+d); }); };
+    var suf=["","|\u062d\u0636\u0631\u062a","|\u0627\u0644\u0648\u0627\u062c\u0628","|\u062a\u0645"];
+    var moved=0;
+    (window.__DATA||[]).forEach(function(sec){ (sec.blocks||[]).forEach(function(b){ (b.groups||[]).forEach(function(g){ (g.items||[]).forEach(function(it){
+      if(!it||!it.t) return;
+      var nid=sec.id+"|"+b.name+"|"+g.label+"|"+it.t;
+      var lid=sec.id+"|"+b.name+"|"+g.label+"|"+toInd(it.t);
+      if(lid===nid) return;
+      suf.forEach(function(sx){
+        if(S.done[lid+sx]!==undefined && S.done[nid+sx]===undefined){ S.done[nid+sx]=S.done[lid+sx]; delete S.done[lid+sx]; moved++; }
+      });
+    });});});});
+    if(moved){ try{ save(); }catch(e){} }
+  }catch(e){}
+}
+
 /* ---------- init ---------- */
+migrateTicks();
 applyFilters(); paint(); renderToday(); tick();
 renderStreak(); renderNextUp();
 showView(S.view||"missions");
@@ -5147,6 +5169,7 @@ if(b&&c){b.onclick=function(){c.style.display=(c.style.display==='none')?'':'non
     try{
       if(st&&st.ticks){ for(var id in st.ticks){ if(!S.done[id]){ S.done[id]=true; n++; } } }
       if(st&&st.wird){ S.wird=S.wird||{start:'',days:{}}; S.wird.days=S.wird.days||{}; for(var d in st.wird){ if(!S.wird.days[d]){ S.wird.days[d]=st.wird[d]; n++; } } }
+      if(typeof migrateTicks==='function') migrateTicks();
       if(n){ save(); }
     }catch(e){}
     return n;
