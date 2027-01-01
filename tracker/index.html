@@ -3389,7 +3389,6 @@ if(b&&c){b.onclick=function(){c.style.display=(c.style.display==='none')?'':'non
     var L=[];
     var dayIdx=(function(){ var dd=new Date(); return Math.floor((dd-new Date(dd.getFullYear(),0,0))/86400000); })();
     var lay=dayIdx%5;
-    try{ if(window.__forceLay!=null) lay=window.__forceLay; }catch(e){}
     var cl=''; try{ cl=pickLine(stt); }catch(e){}
     var doneTxt=[]; done.slice(0,3).forEach(function(x){ doneTxt.push('• '+x.t+(x.s?' · '+x.s:'')); });
     if(done.length>3) doneTxt.push('• و'+ar(done.length-3)+' كمان');
@@ -3739,8 +3738,13 @@ if(b&&c){b.onclick=function(){c.style.display=(c.style.display==='none')?'':'non
     var curUnit=''; try{ curUnit=(pend[0]&&(pend[0].block||pend[0].s||pend[0].sec))||''; }catch(e){}
     if(!curUnit){ try{ curUnit=(S.lastUnit||''); }catch(e){} }
     var wardDone=false; try{ wardDone=!!(S.wird&&S.wird.days&&S.wird.days[key()]); }catch(e){}
+    var pctAll=0; try{
+      var all=[]; DATA.forEach(function(sc){ (sc.blocks||[]).forEach(function(bl){ (bl.items||[]).forEach(function(it){ all.push(it); }); }); });
+      var dn=all.filter(isDone).length; pctAll=all.length?Math.round(dn/all.length*100):0;
+    }catch(e){}
+    var nextUnit=''; try{ nextUnit=(pend[1]&&(pend[1].block||pend[1].s||pend[1].sec))||''; }catch(e){}
     return {date:key(), message:msg, messageEod:eod, open:pend.length, updatedAt:Date.now(),
-      currentUnit:String(curUnit||''), ward:wardDone,
+      currentUnit:String(curUnit||''), nextUnit:String(nextUnit||''), pct:pctAll, ward:wardDone,
       doneCount:(function(){ try{ return Object.keys(S.done||{}).filter(function(k){return !!S.done[k];}).length; }catch(e){ return 0; } })(),
       msgs:msgs, chosen:ch, msgTypes:msgTypes(),
       studentChat: '7295215427',
