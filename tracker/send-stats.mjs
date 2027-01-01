@@ -116,15 +116,17 @@ async function pollCommands() {
 if (BOT && !DRY) await pollCommands();
 
 // وقت عشوائي ثابت في اليوم: نفس اليوم = نفس الدقيقة، ويوم جديد = دقيقة تانية
-function windowFor(dateStr, from, to) {
-  let h = 7;
-  for (const c of String(dateStr)) h = (h * 31 + c.charCodeAt(0)) % 9973;
-  return from + (h % Math.max(1, to - from));
+function windowFor(dateStr, from, to, kind) {
+  const str = String(dateStr) + "|" + String(kind || "");
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  h ^= h >>> 13; h = Math.imul(h, 0x5bd1e995); h ^= h >>> 15;
+  return from + (Math.abs(h) % Math.max(1, to - from));
 }
 
 const SEND_AFTER = Number(process.env.SEND_AFTER_MIN || 0);
 const EOD_AFTER = Number(process.env.EOD_AFTER_MIN || 0);
-const GUARD_AFTER = Number(process.env.GUARD_AFTER_MIN || 21 * 60);
+const GUARD_AFTER = Number(process.env.GUARD_AFTER_MIN || 0);
 
 // ---- حالة المستخدم: الحقل الجديد جوه مستند المستخدم الأول، وبعده المستند القديم ----
 async function readUserState(userRef) {
@@ -741,7 +743,8 @@ for (const userRef of users) {
   for (const w of NUDGES) {
     if (!cfg.chatId || !state.nudgeText || !fresh) continue;
     if (state[w.marker] === state.date) continue;
-    if (!FORCE && (now.minutes < w.from || now.minutes > w.to)) continue;
+    const nudgeAt = windowFor(now.date, w.from, w.to, "nudge:" + w.id);
+    if (!FORCE && (now.minutes < nudgeAt || now.minutes > w.to)) continue;
     if (DRY) { note(`- would send ${w.id} nudge to ${cfg.chatId}`); continue; }
     const nudgeText = composeStudy(state, "nudge", w.id === "eve" ? 1 : 0);
     const r = await tg(USER_BOT, "sendMessage", { chat_id: cfg.chatId, text: nudgeText, disable_web_page_preview: true });
@@ -756,7 +759,7 @@ for (const userRef of users) {
 
   // ٢) الملخص اليومي: من ٧ لـ ٩ بالليل
   if (cfg.chatId && state.message && state.date && fresh && state.postedOn !== state.date) {
-    const dailyAt = SEND_AFTER || windowFor(now.date, 19 * 60, 21 * 60);
+    const dailyAt = SEND_AFTER || windowFor(now.date, 19 * 60, 21 * 60, "summary");
     if (FORCE || now.minutes >= dailyAt) {
       if (DRY) { note(`- would send (dry) type=${state.chosen || "stats"} to ${cfg.chatId}`); }
       else {
@@ -774,7 +777,7 @@ for (const userRef of users) {
 
   // ٣) رسالة آخر اليوم: بعد ٩:١٥ بالليل، ومش بتشتغل غير لما eodOn تبقى true
   if (process.env.EOD_ON !== "false" && cfg.chatId && state.messageEod && state.eodOn === true && fresh && state.eodPostedOn !== state.date) {
-    const eodAt = EOD_AFTER || windowFor(now.date, 21 * 60 + 15, 22 * 60 + 30);
+    const eodAt = EOD_AFTER || windowFor(now.date, 21 * 60 + 15, 22 * 60 + 30, "eod");
     if (FORCE || now.minutes >= eodAt) {
       if (DRY) { note(`- would send EOD to ${cfg.chatId}`); }
       else {
@@ -792,7 +795,7 @@ for (const userRef of users) {
   // ٣.٤) رسالة خفيفة لأهل البيت من فورست — رسالة مستقلة، مش جوه تقرير المتابعة
   if (state.funnyOn !== false && Array.isArray(state.guardians) && state.guardians.length
       && fresh && state.funPostedOn !== state.date) {
-    const funAt = process.env.FUN_AFTER_MIN ? Number(process.env.FUN_AFTER_MIN) : windowFor(now.date, 19 * 60 + 30, 20 * 60 + 45);
+    const funAt = process.env.FUN_AFTER_MIN ? Number(process.env.FUN_AFTER_MIN) : windowFor(now.date, 19 * 60 + 30, 20 * 60 + 45, "fun");
     if (FORCE || now.minutes >= funAt) {
       const body = composeFun(state);
       const ok = [], failed = [];
@@ -810,7 +813,8 @@ for (const userRef of users) {
   for (const w of ADH) {
     if (!cfg.chatId) continue;
     if (state[w.marker] === state.date && state.date) continue;
-    if (!FORCE && (now.minutes < w.from || now.minutes > w.to)) continue;
+    const adhAt = windowFor(now.date, w.from, w.to, "adh:" + w.id);
+    if (!FORCE && (now.minutes < adhAt || now.minutes > w.to)) continue;
     if (DRY) { note(`- would send ${w.id} adhkar to ${cfg.chatId}`); continue; }
     const adhBody = w.text + "\n\n🤲 " + pickDuaFresh(state, w.id === "adhM" ? "morning" : "evening");
     const r = await tg(USER_BOT, "sendMessage", { chat_id: cfg.chatId, text: adhBody, disable_web_page_preview: true });
@@ -833,7 +837,8 @@ for (const userRef of users) {
     for (const w of RAMS) {
       if (w.when && !w.when()) continue;
       if (state[w.marker] === now.date) continue;
-      if (!FORCE && (now.minutes < w.from || now.minutes > w.to)) continue;
+      const ramAt = windowFor(now.date, w.from, w.to, "ram:" + w.id);
+      if (!FORCE && (now.minutes < ramAt || now.minutes > w.to)) continue;
       if (DRY) { note(`- would send ramadan ${w.id} to ${cfg.chatId}`); continue; }
       const idxs = w.pool.map((_, i) => i);
       const body = w.pool[pickFreshIdx(state, "ram:" + w.id, idxs)];
@@ -842,7 +847,7 @@ for (const userRef of users) {
       else note(`- RAMADAN ${w.id} FAILED: ${r.status} ${r.desc}`);
     }
     const dayMap = { 1: 0, 15: 1, 20: 2, 30: 3 };
-    if (dayMap[ramN] !== undefined && state.ramDayOn !== now.date && (FORCE || (now.minutes >= 7 * 60 && now.minutes <= 8 * 60 + 30))) {
+    if (dayMap[ramN] !== undefined && state.ramDayOn !== now.date && (FORCE || (now.minutes >= windowFor(now.date, 7 * 60, 8 * 60 + 30, "ramday") && now.minutes <= 8 * 60 + 30))) {
       if (DRY) { note(`- would send ramadan day ${ramN}`); }
       else {
         const r = await tg(USER_BOT, "sendMessage", { chat_id: cfg.chatId, text: RAM.days[dayMap[ramN]], disable_web_page_preview: true, parse_mode: "HTML" });
@@ -854,7 +859,7 @@ for (const userRef of users) {
 
   // ٤) رسالة ولي الأمر: نسبة المذاكرة بس على شكل نجوم — كل مستقبل لوحده
   if (state.guardianOn !== false && state.guardianText && Array.isArray(state.guardians) && state.guardians.length
-      && fresh && state.guardPostedOn !== state.date && (FORCE || now.minutes >= GUARD_AFTER)) {
+      && fresh && state.guardPostedOn !== state.date && (FORCE || now.minutes >= (GUARD_AFTER || windowFor(now.date, 21 * 60, 22 * 60, "guard")))) {
     const ok = [], failed = [];
     for (const id of state.guardians) {
       if (DRY) { ok.push(String(id)); continue; }
