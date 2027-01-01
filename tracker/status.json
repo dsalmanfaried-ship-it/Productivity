@@ -1,9 +1,9 @@
 {
-  "ranAt": "2027-01-01T11:15:15.011Z",
+  "ranAt": "2027-01-01T11:26:40.464Z",
   "users": 7,
   "states": 7,
   "sent": 0,
-  "nudges": 0,
+  "nudges": 1,
   "eod": 0,
   "guardian": 0,
   "commands": [],
