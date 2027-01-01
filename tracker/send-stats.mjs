@@ -712,7 +712,7 @@ for (const userRef of users) {
   const cfg = await chatFor(userRef);
   const now = nowIn(cfg.tz);
   const fresh = state.date === now.date;
-  note(`- user ${userRef.id}: where=${where} date=${state.date} keys=${Object.keys(state).join(",") || "-"} field=${info.fieldExists ? "y[" + info.fieldKeys.join("/") + "]" : "n"} doc=${info.docExists ? "y[" + info.docKeys.join("/") + "]" : "n"} chat=${cfg.chatId ? "y" : "n"}`);
+  note(`- user ${userRef.id}: where=${where} date=${state.date} keys=${Object.keys(state).join(",") || "-"} field=${info.fieldExists ? "y[" + info.fieldKeys.join("/") + "]" : "n"} doc=${info.docExists ? "y[" + info.docKeys.join("/") + "]" : "n"} chat=${cfg.chatId ? "y" : "n"} guard=${Array.isArray(state.guardians) ? state.guardians.length : 0} guardLast=${state.guardianReport ? (state.guardianReport.ok.length + "ok/" + state.guardianReport.failed.length + "fail@" + state.guardianReport.date) : "-"} eodOn=${state.eodOn === true ? "y" : "n"} eodAt=${state.eodPostedOn || "-"} guardAt=${state.guardPostedOn || "-"} funAt=${state.funPostedOn || "-"}`);
 
   // معاينة: print = اطبع النسخ في اللوج من غير ما تبعت — أو study/eod/guard/all = ابعت
   const PREVRAW = (process.env.PREVIEW || "").trim();
