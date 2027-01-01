@@ -1958,6 +1958,114 @@ body.lite .view.active{ animation:none; }
   background:linear-gradient(90deg,rgba(155,224,122,.2),var(--lime),rgba(155,224,122,.2))}
 body.lite .tab.on svg{filter:none}
 </style>
+<style>
+/* ===== design pass 4: لغة تصميم واحدة ===== */
+:root{
+  --r-card:22px;
+  --ink:#f7f5ec;
+  --hair:rgba(255,255,255,.10);
+  --lift:0 12px 28px -16px rgba(0,0,0,.72), 0 2px 6px rgba(0,0,0,.20);
+  --lift2:0 22px 48px -26px rgba(0,0,0,.85);
+}
+body{font-size:15px;line-height:1.65}
+h2{letter-spacing:-.4px}
+
+/* ---------- الهيدر ---------- */
+.top{padding:12px 14px 9px;
+  background:linear-gradient(180deg,rgba(20,70,54,.98) 0%,rgba(13,48,37,.90) 70%,rgba(12,44,34,.72) 100%);
+  border-bottom:1px solid rgba(155,224,122,.16);
+  box-shadow:0 10px 26px -20px rgba(0,0,0,.95)}
+.brand{font-size:17px;font-weight:900;letter-spacing:-.45px}
+.brand i{width:9px;height:9px;box-shadow:0 0 0 3px rgba(155,224,122,.15),0 0 18px rgba(155,224,122,.9)}
+.salam{font-size:11.5px;font-weight:700;color:#9dc0ae;margin:3px 2px 1px;letter-spacing:.1px}
+.pill{background:rgba(255,255,255,.075);border:1px solid rgba(255,255,255,.10);
+  font-size:12.5px;padding:7px 12px;box-shadow:inset 0 1px 0 rgba(255,255,255,.07)}
+.rampill{background:linear-gradient(120deg,rgba(155,224,122,.30),rgba(232,196,106,.22));
+  border:1px solid rgba(155,224,122,.46);
+  box-shadow:0 8px 20px -12px rgba(155,224,122,.75),inset 0 1px 0 rgba(255,255,255,.14)}
+.rampill b{font-size:17px;font-weight:900;color:#f2ffe9}
+
+/* ---------- الهيرو ---------- */
+.hero{position:relative;margin:14px 14px 6px;padding:18px 16px 15px;border-radius:26px;overflow:hidden;
+  background:
+    radial-gradient(130% 150% at 100% 0%,rgba(155,224,122,.26) 0%,rgba(155,224,122,.06) 38%,transparent 62%),
+    linear-gradient(160deg,rgba(255,255,255,.085),rgba(255,255,255,.03) 55%,rgba(0,0,0,.16));
+  border:1px solid rgba(155,224,122,.24);
+  box-shadow:0 22px 44px -30px rgba(0,0,0,.95),inset 0 1px 0 rgba(255,255,255,.12)}
+.hero::before{content:'';position:absolute;top:-46px;left:-30px;width:190px;height:190px;border-radius:50%;
+  background:radial-gradient(circle,rgba(155,224,122,.16),transparent 68%);pointer-events:none}
+.hero .focal{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap}
+#todayNum{display:inline;font-size:48px;font-weight:900;line-height:.9;letter-spacing:-2.6px;color:#ffffff;
+  text-shadow:0 8px 22px rgba(0,0,0,.5)}
+.hero .focal span{font-size:13px;font-weight:800;color:#c3ddcd;letter-spacing:-.2px}
+.hero .herosub{font-size:12px;font-weight:600;color:#a6c6b5;margin-top:7px;line-height:1.5}
+.hero .streak{margin-top:9px}
+.ringwrap{width:112px;height:112px;filter:drop-shadow(0 10px 20px rgba(0,0,0,.4))}
+.ringwrap svg circle{stroke-width:9}
+.ringwrap .pnum{font-size:34px;font-weight:900}
+.ringwrap .pct small{font-size:9.5px;font-weight:700;color:#a9c8b8}
+
+/* ---------- عناوين الأقسام ---------- */
+.sidelbl{margin:22px 6px 10px;font-size:12.5px;font-weight:900;letter-spacing:.2px;gap:8px}
+.sidelbl::after{content:'';flex:1 1 auto;height:1px;margin-inline-start:4px;
+  background:linear-gradient(90deg,rgba(255,255,255,.18),rgba(255,255,255,0))}
+.sidelbl i{width:8px;height:8px;box-shadow:0 0 10px currentColor}
+
+/* ---------- كروت المواد ---------- */
+.subcard{position:relative;border-radius:22px;padding:15px 16px;
+  background:linear-gradient(155deg,rgba(255,255,255,.095),rgba(255,255,255,.032) 60%,rgba(0,0,0,.12));
+  border:1px solid rgba(255,255,255,.105);box-shadow:var(--lift);overflow:hidden}
+.subcard::before{content:'';position:absolute;top:12px;bottom:12px;right:0;width:4px;border-radius:4px 0 0 4px;
+  background:linear-gradient(180deg,var(--c),rgba(255,255,255,.06))}
+.subcard::after{content:'';position:absolute;top:-34px;right:-18px;width:96px;height:96px;border-radius:50%;
+  background:radial-gradient(circle,var(--c2,rgba(255,255,255,.08)),transparent 70%);pointer-events:none}
+.subcard .ico{width:48px;height:48px;border-radius:16px;
+  background:linear-gradient(160deg,var(--c2,rgba(255,255,255,.12)),rgba(255,255,255,.03));
+  border:1px solid rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.16)}
+.subcard .ico svg{width:23px;height:23px}
+.subcard .nm{font-size:16.5px;font-weight:900;letter-spacing:-.3px}
+.subcard .cnt{font-size:14px;font-weight:900;color:#eaf7e2;letter-spacing:-.4px}
+.subcard .bar{height:7px;background:rgba(0,0,0,.36);box-shadow:inset 0 1px 2px rgba(0,0,0,.45);margin-top:9px}
+
+/* ---------- المهام ---------- */
+.titem{border-radius:18px;padding:14px 15px;box-shadow:var(--lift);
+  background:linear-gradient(160deg,rgba(255,255,255,.075),rgba(255,255,255,.028))}
+.titem b{font-size:15px;font-weight:800;letter-spacing:-.2px}
+.titem .sp{font-size:12px;color:#b9d6c6;font-weight:700}
+.titem .when{font-size:11.5px;font-weight:600;letter-spacing:.1px}
+.viewtitle h2{font-size:26px;font-weight:900;letter-spacing:-.7px}
+.drawer{border-radius:20px;box-shadow:var(--lift);overflow:hidden}
+.drawerhead{font-size:14.5px;font-weight:900;padding:13px 15px}
+.adhcard,.wirdcard,.chalcard,.nextcard,.greet{border-radius:20px;box-shadow:var(--lift)}
+.addrow{border-radius:16px;font-weight:800}
+
+/* ---------- الشريط السفلي ---------- */
+.tabbar{left:10px;right:10px;bottom:calc(9px + env(safe-area-inset-bottom));border-radius:22px;
+  padding:7px 6px;background:rgba(9,33,26,.93);
+  -webkit-backdrop-filter:blur(18px) saturate(1.15);backdrop-filter:blur(18px) saturate(1.15);
+  border:1px solid rgba(255,255,255,.10);
+  box-shadow:0 18px 36px -20px rgba(0,0,0,.95),inset 0 1px 0 rgba(255,255,255,.08)}
+.tab{position:relative;border-radius:16px;padding:7px 4px 6px;gap:3px}
+.tab svg{width:22px;height:22px;opacity:.62}
+.tab span{font-size:10.5px;font-weight:800;opacity:.72}
+.tab.on{background:linear-gradient(180deg,rgba(155,224,122,.20),rgba(155,224,122,.05));
+  box-shadow:inset 0 0 0 1px rgba(155,224,122,.22)}
+.tab.on svg{opacity:1;filter:drop-shadow(0 0 9px rgba(155,224,122,.85))}
+.tab.on span{opacity:1;color:#eaffdf}
+.tab.on::before{display:none}
+body.lite .tabbar{background:rgba(9,33,26,.99)}
+
+/* ---------- عنوان الصفحة + البحث ---------- */
+.viewtitle{margin:20px 6px 12px}
+.viewtitle h2{position:relative;font-size:27px;font-weight:900;letter-spacing:-.8px;padding-bottom:9px;display:inline-block}
+.viewtitle h2::after{content:'';position:absolute;bottom:0;right:0;width:36px;height:3px;border-radius:3px;
+  background:linear-gradient(90deg,var(--lime),rgba(155,224,122,0))}
+.searchwrap input{background:rgba(0,0,0,.26);box-shadow:inset 0 1px 0 rgba(255,255,255,.05);
+  border:1px solid rgba(255,255,255,.09);font-size:14.5px;padding:13px 40px 13px 14px}
+.chip{background:rgba(0,0,0,.24);border:1px solid rgba(255,255,255,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
+.chip.on,.chip.active{background:linear-gradient(180deg,var(--lime),#7fd163);color:#12351f;border-color:transparent;
+  box-shadow:0 8px 18px -10px rgba(155,224,122,.9)}
+</style>
 <script>
 /* ---------- PWA: install prompt, offline shell, backup ---------- */
 (function(){
@@ -1989,7 +2097,21 @@ body.lite .tab.on svg{filter:none}
 
   if(location.protocol==='http:'||location.protocol==='https:'){
     if('serviceWorker' in navigator){
-      window.addEventListener('load',function(){ navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(function(){}); });
+      var swReloaded=false;
+      navigator.serviceWorker.addEventListener('controllerchange',function(){
+        if(swReloaded) return; swReloaded=true;
+        try{ if(sessionStorage.getItem('swReload')==='1') return; sessionStorage.setItem('swReload','1'); }catch(e){}
+        location.reload();
+      });
+      function swUpdate(){ navigator.serviceWorker.getRegistration().then(function(r){ if(r) r.update().catch(function(){}); }).catch(function(){}); }
+      window.addEventListener('load',function(){
+        navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).then(function(reg){
+          try{ reg.update(); }catch(e){}
+          setTimeout(swUpdate,4000);
+        }).catch(function(){});
+      });
+      document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible') swUpdate(); });
+      window.addEventListener('online',swUpdate);
     }
   }
 

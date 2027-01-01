@@ -1,5 +1,5 @@
 /* خطة د. سلمان — offline shell (shell-first, audio on demand) */
-const CACHE = 'khotta-v60';
+const CACHE = 'khotta-v61';
 
 /* Only what is needed to open the app. Audio is cached the first time it plays. */
 const SHELL = [
@@ -62,7 +62,7 @@ self.addEventListener('fetch', (e) => {
 
   if (req.mode === 'navigate') {
     e.respondWith(
-      fetch(req)
+      fetch(req, { cache: 'no-store' })
         .then((res) => {
           const copy = res.clone();
           caches.open(CACHE).then((c) => c.put('./index.html', copy)).catch(() => {});
