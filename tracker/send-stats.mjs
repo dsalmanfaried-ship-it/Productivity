@@ -4,16 +4,21 @@ import admin from "firebase-admin";
 
 const SA = process.env.FIREBASE_SERVICE_ACCOUNT;
 const BOT = process.env.TELEGRAM_BOT_TOKEN;
+/* بوت د. سلمان: رسايله الشخصية (تنبيهات + ملخص + آخر اليوم) */
+const USER_BOT = (process.env.BULFADIL_BOT_TOKEN || "").trim() || BOT;
+/* بوت المتابعة: رسايل أولياء الأمور فقط */
+const GUARD_BOT = (process.env.GUARDIAN_BOT_TOKEN || "").trim() || BOT;
 const FORCE = process.env.FORCE === "true";
 const DRY = process.env.DRY === "true";
 
 if (!SA) { console.error("FIREBASE_SERVICE_ACCOUNT is missing"); process.exit(1); }
 // ---- وضع التجربة: getChat + رسالة واحدة لشات محدد، وبعدها يقف ----
 const PROBE = (process.env.PROBE_CHAT || "").trim();
+const PROBE_BOT = (process.env.PROBE_BOT || "user").toLowerCase() === "guard" ? GUARD_BOT : USER_BOT;
 if (PROBE) {
-  if (!BOT) { console.error("PROBE FAIL: TELEGRAM_BOT_TOKEN is missing"); process.exit(1); }
+  if (!PROBE_BOT) { console.error("PROBE FAIL: bot token is missing"); process.exit(1); }
   const api = async (m, body) => {
-    const r = await fetch(`https://api.telegram.org/bot${BOT}/${m}`, {
+    const r = await fetch(`https://api.telegram.org/bot${PROBE_BOT}/${m}`, {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {})
     });
     const j = await r.json().catch(() => ({}));
@@ -44,12 +49,15 @@ note("");
 
 // فحص سريع: هل التوكن شغال؟ بينجح أو بيفشل، ومش بيبعت لحد
 if (process.env.SELFTEST === "true") {
-  if (!BOT) { console.error("SELFTEST FAIL: TELEGRAM_BOT_TOKEN is missing"); process.exit(1); }
-  const r = await fetch(`https://api.telegram.org/bot${BOT}/getMe`);
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok || !j.ok) { console.error("SELFTEST FAIL: " + (j.description || r.status)); process.exit(1); }
-  console.log("SELFTEST OK: bot @" + (j.result && j.result.username));
-  process.exit(0);
+  let bad = 0;
+  for (const [label, token] of [["user", USER_BOT], ["guard", GUARD_BOT]]) {
+    if (!token) { console.error("SELFTEST FAIL: " + label + " bot token is missing"); bad++; continue; }
+    const r = await fetch(`https://api.telegram.org/bot${token}/getMe`);
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.ok) { console.error("SELFTEST FAIL " + label + ": " + (j.description || r.status)); bad++; continue; }
+    console.log("SELFTEST OK " + label + ": @" + (j.result && j.result.username) + " (" + (j.result && j.result.first_name) + ")");
+  }
+  process.exit(bad ? 1 : 0);
 }
 
 function nowIn(tz) {
@@ -173,7 +181,7 @@ for (const userRef of users) {
     if (state[w.marker] === state.date) continue;
     if (!FORCE && (now.minutes < w.from || now.minutes > w.to)) continue;
     if (DRY) { note(`- would send ${w.id} nudge to ${cfg.chatId}`); continue; }
-    const r = await tg(BOT, "sendMessage", { chat_id: cfg.chatId, text: state.nudgeText, disable_web_page_preview: true });
+    const r = await tg(USER_BOT, "sendMessage", { chat_id: cfg.chatId, text: state.nudgeText, disable_web_page_preview: true });
     if (r.ok) {
       const patch = {}; patch[w.marker] = state.date; patch[w.marker + "At"] = Date.now();
       await markState(userRef, where, patch);
@@ -190,7 +198,7 @@ for (const userRef of users) {
       if (DRY) { note(`- would send (dry) type=${state.chosen || "stats"} to ${cfg.chatId}`); }
       else {
         const pick = state.chosen && state.msgs && state.msgs[state.chosen] ? state.msgs[state.chosen] : state.message;
-        const r = await tg(BOT, "sendMessage", { chat_id: cfg.chatId, text: pick, disable_web_page_preview: true });
+        const r = await tg(USER_BOT, "sendMessage", { chat_id: cfg.chatId, text: pick, disable_web_page_preview: true });
         if (r.ok) {
           await markState(userRef, where, { postedOn: state.date, postedType: state.chosen || "stats", postedAt: Date.now() });
           sent++; note(`- SENT to ${cfg.chatId}`);
@@ -207,7 +215,7 @@ for (const userRef of users) {
     if (FORCE || now.minutes >= eodAt) {
       if (DRY) { note(`- would send EOD to ${cfg.chatId}`); }
       else {
-        const r = await tg(BOT, "sendMessage", { chat_id: cfg.chatId, text: state.messageEod, disable_web_page_preview: true });
+        const r = await tg(USER_BOT, "sendMessage", { chat_id: cfg.chatId, text: state.messageEod, disable_web_page_preview: true });
         if (r.ok) {
           await markState(userRef, where, { eodPostedOn: state.date, eodPostedAt: Date.now() });
           eodSent++; note(`- EOD sent to ${cfg.chatId}`);
@@ -224,7 +232,7 @@ for (const userRef of users) {
     const ok = [], failed = [];
     for (const id of state.guardians) {
       if (DRY) { ok.push(String(id)); continue; }
-      const r = await tg(BOT, "sendMessage", { chat_id: String(id), text: state.guardianText });
+      const r = await tg(GUARD_BOT, "sendMessage", { chat_id: String(id), text: state.guardianText });
       if (r.ok) { ok.push(String(id)); guardSent++; note(`- guardian OK ${id}`); }
       else { failed.push(String(id)); note(`- guardian FAILED ${id}: ${r.status} ${r.desc}`); }
     }
