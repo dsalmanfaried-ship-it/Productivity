@@ -215,7 +215,15 @@ const PEP = [
   "المذاكرة في نفس الوقت كل يوم بتخلي المخ جاهز ⏰",
   "شيل المشتتات من على المكتب، وهتلاقي نفسك بتذاكر 📵",
   "خطة اليوم أهم من خطة الشهر 📝",
-  "لو فاتك يوم، متسيبش الأسبوع يفوت 🚀"
+  "لو فاتك يوم، متسيبش الأسبوع يفوت 🚀",
+  "ذاكر ٢٥ دقيقة وارتاح ٥ — الطريقة دي بتشتغل فعلًا ⏳",
+  "اكتب اللي فاهمه في ورقة، ده امتحان لنفسك 📝",
+  "لو المادة كبيرة، قسمها لأجزاء صغيرة 🧩",
+  "اللي بتذاكره النهاردة، هتلاقيه في دماغك وقت الامتحان 🧠",
+  "متذاكرش عشان حد، ذاكر عشان نفسك 💚",
+  "خد وقتك في الفهم، والحفظ هييجي لوحده 🤍",
+  "أول ١٠ دقايق أصعب حاجة، وبعدها الدنيا بتمشي 🚀",
+  "كل يوم بتخلص فيه حاجة، بتبقى أقرب 🌟"
 ];
 
 // جُمل بيتية مصرية خفيفة — رسالة مستقلة لأهل البيت
@@ -272,7 +280,17 @@ const FUN = [
   "الشاي بالنعناع للدكتور، والباقي يذاكر 😄",
   "حد يقفل النور في الأوضة التانية، توفير طاقة 🔌😄",
   "مفيش أغاني، فيه صوت قلم على ورق ✏️",
-  "الدكتور في محاضرة مع نفسه، ممنوع المقاطعة 🤫"
+  "الدكتور في محاضرة مع نفسه، ممنوع المقاطعة 🤫",
+  "الدكتور بيذاكر، فمين اللي هيغسل المواعين؟ 😄",
+  "حد يبعتله كوباية شاي من غير سكر، عشان التركيز 😄",
+  "في البيت واحد بيقرا، والباقي بيتفرج عليه 😄",
+  "لو سألتوه سؤال في المنهج، هيجاوب… غالبًا 😄",
+  "ممنوع الخروج النهاردة، الدكتور في معركة 📚😄",
+  "حد يجهّز فاكهة قبل ما يطلب 🤍🍉",
+  "التلفزيون على صوت واطي، والدكتور بيسمع كل حاجة 👂😄",
+  "حد يخبط قبل ما يدخل، ده مكتب مش غرفة 😄",
+  "المذاكرة محتاجة هواء، افتحوا الشباك 🪟",
+  "شوية دعاء للدكتور، ده أحسن من الشاي 🤲😄"
 ];
 // أدعية وآيات قصيرة، مقسّمة بمواضيع
 const DUAS = [
@@ -358,7 +376,53 @@ const DUAS = [
   { cat: "gratitude", t: "اللهم اجعلنا من عبادك الشاكرين الصابرين" },
   { cat: "child", t: "اللهم اجعله من العلماء العاملين الصالحين" },
   { cat: "success", t: "اللهم اجعل خطواتي كلها خيرًا" },
-  { cat: "steadfast", t: "اللهم اجعلني ممن يستمعون القول فيتبعون أحسنه" }
+  { cat: "steadfast", t: "اللهم اجعلني ممن يستمعون القول فيتبعون أحسنه" },
+  { cat: "morning", t: "اللهم إني أسألك في هذا الصباح علمًا نافعًا ورزقًا طيبًا" },
+  { cat: "morning", t: "أصبحنا على فطرة الإسلام، والحمد لله" },
+  { cat: "morning", t: "اللهم اجعل صباحي هذا بداية خير 🤍" },
+  { cat: "morning", t: "اللهم بك أصبحنا وبك نحيا، وعليك نتوكل" },
+  { cat: "morning", t: "اللهم إني أعوذ بك من الكسل وسوء الكِبَر" },
+  { cat: "morning", t: "اللهم ارزقني نشاطًا في يومي وبركة في وقتي" },
+  { cat: "evening", t: "اللهم إني أسألك في هذه الليلة عفوًا وعافية" },
+  { cat: "evening", t: "أمسينا على كلمة التوحيد، والحمد لله" },
+  { cat: "evening", t: "اللهم اجعل ليلتي هذه سكينة وطمأنينة" },
+  { cat: "evening", t: "اللهم إني أعوذ بك من شر ما في هذه الليلة" },
+  { cat: "evening", t: "اللهم ارزقني نومًا هادئًا وقلبًا مطمئنًا" },
+  { cat: "evening", t: "اللهم اختم يومي بمغفرة ورحمة 🤍" },
+  { cat: "study", t: "اللهم اجعل مذاكرتي سهلة، وفهمي حاضرًا" },
+  { cat: "study", t: "اللهم ارزقني صبرًا على المذاكرة وحلاوة في الفهم" },
+  { cat: "study", t: "اللهم لا تجعل تعبي يضيع، وبارك في وقتي" },
+  { cat: "study", t: "اللهم افتح عليّ فتوح العارفين" },
+  { cat: "strive", t: "﴿وَالَّذِينَ جَاهَدُوا فِينَا لَنَهْدِيَنَّهُمْ سُبُلَنَا﴾" },
+  { cat: "strive", t: "اللهم اجعل تعبي في ميزان حسناتي" },
+  { cat: "strive", t: "اللهم لا تضيّع عملًا صالحًا عملته" },
+  { cat: "knowledge", t: "﴿وَفَوْقَ كُلِّ ذِي عِلْمٍ عَلِيمٌ﴾" },
+  { cat: "knowledge", t: "﴿رَبَّنَا آتِنَا مِن لَّدُنكَ رَحْمَةً وَهَيِّئْ لَنَا مِنْ أَمْرِنَا رَشَدًا﴾" },
+  { cat: "knowledge", t: "اللهم اجعل فهمي نورًا في قلبي" },
+  { cat: "gratitude", t: "﴿وَمَا بِكُم مِّن نِّعْمَةٍ فَمِنَ اللَّهِ﴾" },
+  { cat: "gratitude", t: "الحمد لله على كل حال، وعلى ما أعطى وما منع" },
+  { cat: "gratitude", t: "اللهم اجعلني ممّن يشكرون في السرّاء والضرّاء" },
+  { cat: "success", t: "﴿رَبَّنَا أَفْرِغْ عَلَيْنَا صَبْرًا وَثَبِّتْ أَقْدَامَنَا﴾" },
+  { cat: "success", t: "اللهم وفّقني لما فيه خيري في الدنيا والآخرة" },
+  { cat: "success", t: "اللهم اجعل النجاح حليفي في كل خطوة" },
+  { cat: "steadfast", t: "﴿وَلَا تَحْزَنْ إِنَّ اللَّهَ مَعَنَا﴾" },
+  { cat: "steadfast", t: "اللهم أفرغ على قلبي صبرًا" },
+  { cat: "steadfast", t: "اللهم اجعلني ثابتًا عند الشدائد" },
+  { cat: "child", t: "اللهم اجعله في حفظك ورعايتك دائمًا" },
+  { cat: "child", t: "اللهم ارزقه الصحة والعافية وطول العمر على طاعتك" },
+  { cat: "child", t: "اللهم اجعله من المتفوقين النافعين لدينهم وأمتهم" },
+  { cat: "morning", t: "اللهم اجعل أول النهار بركة، وآخره راحة" },
+  { cat: "morning", t: "اللهم ارزقني في يومي هذا خيرًا وأكفني شره" },
+  { cat: "morning", t: "اللهم إني أسألك علمًا وعملًا وهدىً وتقى" },
+  { cat: "morning", t: "أصبحت أستودعك يومي، فاحفظه لي 🤍" },
+  { cat: "morning", t: "اللهم اجعلني في هذا اليوم من الذاكرين الشاكرين" },
+  { cat: "morning", t: "اللهم يسّر لي أمري في هذا اليوم" },
+  { cat: "evening", t: "اللهم اجعل آخر يومي خيرًا من أوله" },
+  { cat: "evening", t: "أمسيت أستودعك ليلي، فاحفظه لي 🤍" },
+  { cat: "evening", t: "اللهم إني أسألك رحمة تهدي بها قلبي" },
+  { cat: "evening", t: "اللهم ارزقني ليلة هادئة وفجرًا مطمئنًا" },
+  { cat: "evening", t: "اللهم اغفر لي ما فعلت في يومي هذا" },
+  { cat: "evening", t: "اللهم اجعلني من المستغفرين بالأسحار" }
 ];
 
 function pickVariant(n, seed) { return ((seed % n) + n) % n; }
@@ -391,6 +455,16 @@ function pickFresh(st, kind, n) { const a = []; for (let i = 0; i < n; i++) a.pu
 function pickDuaFresh(st, cat) {
   const idx = DUAS.map((d, i) => (d.cat === cat ? i : -1)).filter((i) => i >= 0);
   return DUAS[pickFreshIdx(st, "dua:" + cat, idx.length ? idx : DUAS.map((d, i) => i))].t;
+}
+function pickCatBag(st, kind, cats) {
+  const store = (st._recent = st._recent || {});
+  const key = "bag:" + kind;
+  let bag = Array.isArray(store[key]) ? store[key].filter((c) => cats.indexOf(c) >= 0) : [];
+  if (!bag.length) bag = cats.slice();
+  const pick = bag.splice(Math.floor(Math.random() * bag.length), 1)[0];
+  store[key] = bag;
+  RECENT_DIRTY = true;
+  return pick;
 }
 function pickPepFresh(st) { return PEP[pickFresh(st, "pep", PEP.length)]; }
 function pickFunFresh(st) { return FUN[pickFresh(st, "fun", FUN.length)]; }
@@ -473,7 +547,17 @@ const SAY = [
   "خد ٥ دقايق تلخيص في آخر كل محاضرة",
   "اللي بيتكتب بإيدك، بيفضل معاك أطول",
   "الجهد اللي مش بتشوف نتيجته دلوقتي، بيبان بعدين",
-  "المذاكرة الصغيرة كل يوم، أقوى من المذاكرة الكبيرة قبل الامتحان"
+  "المذاكرة الصغيرة كل يوم، أقوى من المذاكرة الكبيرة قبل الامتحان",
+  "القليل الدائم خير من الكثير المنقطع",
+  "من جدّ وجد، ومن زرع حصد",
+  "العلم نور، والجهل ظلمة",
+  "الوقت كالسيف إن لم تقطعه قطعك",
+  "الصبر مفتاح الفرج",
+  "خير الأعمال ما دام ولو كان قليلًا",
+  "النجاح مجموع خطوات صغيرة متكررة",
+  "اللي بيتعلم النهاردة، بيعرف بكرة",
+  "التعب ساعة، والنتيجة سنين",
+  "اطلب العلم من المهد إلى اللحد"
 ];
 function pickSayFresh(st) { return "📜 " + SAY[pickFresh(st, "say", SAY.length)]; }
 
@@ -506,7 +590,17 @@ const BAL = [
   "لو تعبت، صلّي ركعتين وارجع — القلب بيهدى 🕌",
   "قوم امشي شوية في الهوا، وارجع بدماغ صافية 🍃",
   "الرزق بيد الله، والسعي عليك — اعمل وسيب الباقي 🤲",
-  "خليك صادق في كلامك، ولو على نفسك 🤝"
+  "خليك صادق في كلامك، ولو على نفسك 🤝",
+  "صلّي الفجر في وقتها، وشوف بركة يومك 🤍",
+  "قرآن قبل المذاكرة — القلب بيهدى والعقل بيصفّى 📖",
+  "ساعد أهلك في البيت، ولو حاجة صغيرة 🤍",
+  "الصدق في الشغل عبادة، والكذب بيضيّع البركة 🤝",
+  "خد حق عينك من النوم، مفيش نجاح من غير صحة 💚",
+  "اتكلم مع أهلك كل يوم شوية، ده بر 🤍",
+  "اطلب العلم النافع، وانفع بيه الناس 🌱",
+  "خليك محترم في الخلاف، ده من العلم 🤝",
+  "الدعاء قبل الامتحان وبعده — الاتنين عبادة 🤲",
+  "يوم فيه صلاة في وقتها = يوم مبارك 🕌"
 ];
 function pickBalFresh(st) { return BAL[pickFresh(st, "bal", BAL.length)]; }
 
@@ -515,7 +609,7 @@ function pickBalFresh(st) { return BAL[pickFresh(st, "bal", BAL.length)]; }
 function composeStudy(st, kind, slot) {
   const base = composeStudyBase(st, kind, slot);
   const r = Math.random();
-  const line = r < 0.40 ? emoPick() + " " + pickPepFresh(st) : r < 0.72 ? "🌿 " + pickBalFresh(st) : pickSayFresh(st);
+  const line = r < 0.10 ? "🤲 " + pickDuaFresh(st, "study") : r < 0.46 ? emoPick() + " " + pickPepFresh(st) : r < 0.74 ? "🌿 " + pickBalFresh(st) : pickSayFresh(st);
   return base + "\n" + line + (Math.random() < 0.5 ? " " + emoPick() : "");
 }
 
@@ -531,19 +625,20 @@ function composeEod(st, slot) {
   const ward = st.ward === true;
   const unit = st.currentUnit || "مذاكرة";
   const v = pickFresh(st, "shape:eod", 12);
+  const dcat = pickCatBag(st, "eoddua", ["success", "steadfast", "knowledge", "gratitude", "strive"]);
   const w = ward ? "🤍 الورد: تمام ✅" : "🤍 الورد: لسه ⏳";
-  if (v === 0) return ["🌙 <b>تقييم اليوم</b> 🗓", "✅ خلصت <b>" + arNum(done) + "</b> مهمة · ⏳ فاضل <b>" + arNum(open) + "</b>", w, pct >= 60 ? "👏 يوم كويس، كمّل كده 💪" : "🌱 بكرة أحسن، ابدأ بدري 🚀", "🤲 " + pickDuaFresh(st, "success")].join("\n");
-  if (v === 1) return ["⭐ <b>خلاصة النهاردة</b>", "📊 نسبة يومك: <b>٪" + arNum(pct) + "</b>", "📚 آخر حاجة: " + unit, ward ? "✅ الورد متغطي — تحفة 🌿" : "🤍 الورد لسه — دقيقتين وتخلصه"].join("\n");
-  if (v === 2) return ["🏁 <b>قفلنا اليوم</b> 🔒", "✅ " + arNum(done) + " خلصوا · ⏳ " + arNum(open) + " عليهم الدور", ward ? "🌿 الورد تمام" : "🌱 الورد لسه", "🎯 أول حاجة بكرة: " + unit, "🤲 " + pickDuaFresh(st, "steadfast")].join("\n");
-  if (v === 3) return ["📋 <b>تقرير آخر اليوم</b>", "• خلصت: " + arNum(done) + " ✅", "• فاضل: " + arNum(open) + " ⏳", "• النسبة: ٪" + arNum(pct) + " 📈", ward ? "• الورد: تمام 🤍" : "• الورد: لسه 🤍"].join("\n");
-  if (v === 4) return ["📊 <b>يومك في سطر</b>", bar10(pct) + " <b>٪" + arNum(pct) + "</b>", "✅ " + arNum(done) + " · ⏳ " + arNum(open) + " · " + (ward ? "🤍 ورد تمام" : "🤍 ورد لسه"), "📖 " + pickDuaFresh(st, "knowledge")].join("\n");
-  if (v === 5) return ["🤲 <b>قبل ما تنام</b> 🌙", "الحمد لله على كل حال 🙏", "📊 النهاردة: ٪" + arNum(pct) + " · ✅ " + arNum(done) + " · ⏳ " + arNum(open), ward ? "🤍 ووردك تمام، ما شاء الله ✅" : "🤍 ووردك لسه — تقدر تلحقه دلوقتي ⏳", "🌿 " + pickDuaFresh(st, "gratitude")].join("\n");
-  if (v === 6) return ["🏅 <b>نتيجة النهاردة</b>", "التقدير: " + stars5(pct), "📚 " + unit + " 📖", ward ? "✅ الورد تم" : "⏳ الورد لسه", "🤲 " + pickDuaFresh(st, "strive")].join("\n");
-  if (v === 7) return ["🌿 <b>خلصت يومك</b> 🕌", "📈 النسبة: ٪" + arNum(pct) + " · ✅ " + arNum(done) + " · ⏳ " + arNum(open), "🎯 أول حاجة بكرة: " + unit, "🤲 " + pickDuaFresh(st, "steadfast")].join("\n");
-  if (v === 8) return ["🌙 <b>آخر اليوم</b>", "خلصت " + arNum(done) + " · فاضل " + arNum(open) + " 📊", "التقدير: " + stars5(pct), "🤲 " + pickDuaFresh(st, "success")].join("\n");
-  if (v === 9) return ["📖 <b>آية وتقرير</b>", "﴿وَأَن لَّيْسَ لِلْإِنسَانِ إِلَّا مَا سَعَى﴾", "٪" + arNum(pct) + " · ✅ " + arNum(done) + " · ⏳ " + arNum(open), "🌿 " + pickDuaFresh(st, "gratitude")].join("\n");
-  if (v === 10) return ["🕌 <b>قبل النوم</b> 🌙", "الحمد لله على يومك 🙏", "٪" + arNum(pct) + " · " + (ward ? "الورد تم ✅" : "الورد لسه ⏳"), "🤲 " + pickDuaFresh(st, "knowledge")].join("\n");
-  return ["🏁 <b>قفل اليوم</b> 🔒", barSq(pct) + " ٪" + arNum(pct), "✅ " + arNum(done) + " · ⏳ " + arNum(open), "🎯 بكرة: " + unit, "🤲 " + pickDuaFresh(st, "success")].join("\n");
+  if (v === 0) return ["🌙 <b>تقييم اليوم</b> 🗓", "✅ خلصت <b>" + arNum(done) + "</b> مهمة · ⏳ فاضل <b>" + arNum(open) + "</b>", w, pct >= 60 ? "👏 يوم كويس، كمّل كده 💪" : "🌱 بكرة أحسن، ابدأ بدري 🚀", "🤲 " + pickDuaFresh(st, dcat)].join("\n");
+  if (v === 1) return ["⭐ <b>خلاصة النهاردة</b>", "📊 نسبة يومك: <b>٪" + arNum(pct) + "</b>", "📚 آخر حاجة: " + unit, ward ? "✅ الورد متغطي — تحفة 🌿" : "🤍 الورد لسه — دقيقتين وتخلصه", "🤲 " + pickDuaFresh(st, dcat)].join("\n");
+  if (v === 2) return ["🏁 <b>قفلنا اليوم</b> 🔒", "✅ " + arNum(done) + " خلصوا · ⏳ " + arNum(open) + " عليهم الدور", ward ? "🌿 الورد تمام" : "🌱 الورد لسه", "🎯 أول حاجة بكرة: " + unit, "🤲 " + pickDuaFresh(st, dcat)].join("\n");
+  if (v === 3) return ["📋 <b>تقرير آخر اليوم</b>", "• خلصت: " + arNum(done) + " ✅", "• فاضل: " + arNum(open) + " ⏳", "• النسبة: ٪" + arNum(pct) + " 📈", ward ? "• الورد: تمام 🤍" : "• الورد: لسه 🤍", "🤲 " + pickDuaFresh(st, dcat)].join("\n");
+  if (v === 4) return ["📊 <b>يومك في سطر</b>", bar10(pct) + " <b>٪" + arNum(pct) + "</b>", "✅ " + arNum(done) + " · ⏳ " + arNum(open) + " · " + (ward ? "🤍 ورد تمام" : "🤍 ورد لسه"), "📖 " + pickDuaFresh(st, dcat)].join("\n");
+  if (v === 5) return ["🤲 <b>قبل ما تنام</b> 🌙", "الحمد لله على كل حال 🙏", "📊 النهاردة: ٪" + arNum(pct) + " · ✅ " + arNum(done) + " · ⏳ " + arNum(open), ward ? "🤍 ووردك تمام، ما شاء الله ✅" : "🤍 ووردك لسه — تقدر تلحقه دلوقتي ⏳", "🌿 " + pickDuaFresh(st, dcat)].join("\n");
+  if (v === 6) return ["🏅 <b>نتيجة النهاردة</b>", "التقدير: " + stars5(pct), "📚 " + unit + " 📖", ward ? "✅ الورد تم" : "⏳ الورد لسه", "🤲 " + pickDuaFresh(st, dcat)].join("\n");
+  if (v === 7) return ["🌿 <b>خلصت يومك</b> 🕌", "📈 النسبة: ٪" + arNum(pct) + " · ✅ " + arNum(done) + " · ⏳ " + arNum(open), "🎯 أول حاجة بكرة: " + unit, "🤲 " + pickDuaFresh(st, dcat)].join("\n");
+  if (v === 8) return ["🌙 <b>آخر اليوم</b>", "خلصت " + arNum(done) + " · فاضل " + arNum(open) + " 📊", "التقدير: " + stars5(pct), "🤲 " + pickDuaFresh(st, dcat)].join("\n");
+  if (v === 9) return ["📖 <b>آية وتقرير</b>", "﴿وَأَن لَّيْسَ لِلْإِنسَانِ إِلَّا مَا سَعَى﴾", "٪" + arNum(pct) + " · ✅ " + arNum(done) + " · ⏳ " + arNum(open), "🌿 " + pickDuaFresh(st, dcat)].join("\n");
+  if (v === 10) return ["🕌 <b>قبل النوم</b> 🌙", "الحمد لله على يومك 🙏", "٪" + arNum(pct) + " · " + (ward ? "الورد تم ✅" : "الورد لسه ⏳"), "🤲 " + pickDuaFresh(st, dcat)].join("\n");
+  return ["🏁 <b>قفل اليوم</b> 🔒", barSq(pct) + " ٪" + arNum(pct), "✅ " + arNum(done) + " · ⏳ " + arNum(open), "🎯 بكرة: " + unit, "🤲 " + pickDuaFresh(st, dcat)].join("\n");
 }
 
 // رسالة ولي الأمر (من فورست) — ١٢ شكل، رسمية ومحترمة، من غير سطر الورد
@@ -717,7 +812,8 @@ for (const userRef of users) {
     if (state[w.marker] === state.date && state.date) continue;
     if (!FORCE && (now.minutes < w.from || now.minutes > w.to)) continue;
     if (DRY) { note(`- would send ${w.id} adhkar to ${cfg.chatId}`); continue; }
-    const r = await tg(USER_BOT, "sendMessage", { chat_id: cfg.chatId, text: w.text, disable_web_page_preview: true });
+    const adhBody = w.text + "\n\n🤲 " + pickDuaFresh(state, w.id === "adhM" ? "morning" : "evening");
+    const r = await tg(USER_BOT, "sendMessage", { chat_id: cfg.chatId, text: adhBody, disable_web_page_preview: true });
     if (r.ok) { await markState(userRef, where, { [w.marker]: state.date || now.date }); adhSent++; note(`- ADH ${w.id} (د. سلمان) sent to ${cfg.chatId}`); }
     else note(`- ADH ${w.id} FAILED: ${r.status} ${r.desc}`);
   }
