@@ -740,6 +740,7 @@ body.lite button,body.lite #npBar.on{animation:none;transition:none}
       <div class="focal"><b id="todayNum">—</b><span>باقي عليك النهارده</span></div>
       <div class="herosub" id="herosub">—</div>
         <div class="herosub" id="wirdLeft" style="display:none">وورد النهارده لسه</div>
+        <div class="herosub" id="studyLine" style="display:none"></div>
       <div class="streak" id="streak" style="display:none"></div>
     </div>
   </section>
@@ -1730,6 +1731,7 @@ function renderSubjects(){
 
 /* ---------- ramadan ---------- */
 function tick(){
+  try{ paintStudyLine(); }catch(e){}
   const now=new Date();
   let ms=RAMADAN-now; if(ms<0)ms=0;
   /* عدد الأيام التقويمية الباقية — مش الأيام الكاملة اللي عدّت */
@@ -1972,6 +1974,23 @@ window.addEventListener("focus",function(){ softRefresh(); });
 
 
 /* ---- ترحيل: عناوين كانت بأرقام هندية — العلامات تنتقل للعنوان الجديد ---- */
+function durWords(m){
+  m=Math.max(0,Math.round(Number(m||0))); var h=Math.floor(m/60), mm=m%60;
+  var hs=h===1?'ساعة':h===2?'ساعتين':h>2?(h+' ساعات'):'';
+  if(!h) return mm+' دقيقة';
+  if(!mm) return hs;
+  return hs+' و'+mm+' دقيقة';
+}
+function paintStudyLine(){
+  try{
+    var el=document.getElementById('studyLine'); if(!el) return;
+    var st=S.study||{}, goal=Number(st.goal||0);
+    if(!goal){ el.style.display='none'; return; }
+    el.style.display='';
+    var min=Number(st.min||0);
+    el.textContent='مذاكرة: '+durWords(min)+' من '+durWords(goal)+(goal<960?' · الهدف الكبير 16 ساعة':'');
+  }catch(e){}
+}
 function migrateTicks(){
   try{
     var IND="\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669";
@@ -5361,6 +5380,7 @@ if(b&&c){b.onclick=function(){c.style.display=(c.style.display==='none')?'':'non
             if(Array.isArray(d.wirdDays)){ S.wird=S.wird||{start:'',days:{}}; S.wird.days=S.wird.days||{}; d.wirdDays.forEach(function(k){ if(k&&!S.wird.days[k]){ S.wird.days[k]=16; n++; } }); }
             try{ mergeDhikr(d); }catch(e){}
           }
+          try{ if(d){ S.study={min:Number(d.studyMinToday||0), goal:Number(d.studyGoalMin||0), on:String(d.studyGoalOn||'')}; } }catch(e){}
           S.tg={at:Date.now(),last:new Date().toLocaleTimeString('ar-EG-u-nu-latn',{hour:'2-digit',minute:'2-digit',hour12:true}),n:n};
           if(n){ try{ save(); }catch(e){} try{ paint(); }catch(e){} try{ renderToday(); }catch(e){} try{ renderProgress(); }catch(e){} try{ if(window.__wird) window.__wird.render(); }catch(e){} }
           if(manual&&typeof toast==='function') toast(n?('اتسجل '+n+' حاجة من تليجرام ✅'):'كله متسجل خلاص ✅');
