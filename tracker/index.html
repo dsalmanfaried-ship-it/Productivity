@@ -5345,6 +5345,23 @@ if(b&&c){b.onclick=function(){c.style.display=(c.style.display==='none')?'':'non
     return n;
   }
   window.__tgPull=function(manual){
+    /* لو مسجّل دخول: اقرا من السحابة مباشرة (نفس المستند اللي البوت بيقرا منه) بدل الملف الثابت */
+    try{
+      if(fb.user && fb.db){
+        readState().then(function(d){
+          var n=0;
+          if(d){
+            if(Array.isArray(d.doneIds)){ d.doneIds.forEach(function(id){ if(id&&!S.done[id]){ S.done[id]=true; n++; } }); }
+            if(Array.isArray(d.wirdDays)){ S.wird=S.wird||{start:'',days:{}}; S.wird.days=S.wird.days||{}; d.wirdDays.forEach(function(k){ if(k&&!S.wird.days[k]){ S.wird.days[k]=16; n++; } }); }
+            try{ mergeDhikr(d); }catch(e){}
+          }
+          S.tg={at:Date.now(),last:new Date().toLocaleTimeString('ar-EG-u-nu-latn',{hour:'2-digit',minute:'2-digit',hour12:true}),n:n};
+          if(n){ try{ save(); }catch(e){} try{ paint(); }catch(e){} try{ renderToday(); }catch(e){} try{ renderProgress(); }catch(e){} try{ if(window.__wird) window.__wird.render(); }catch(e){} }
+          if(manual&&typeof toast==='function') toast(n?('اتسجل '+n+' حاجة من تليجرام ✅'):'كله متسجل خلاص ✅');
+        }).catch(function(){});
+        return;
+      }
+    }catch(e){}
     try{
       fetch('./state.json?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.json():null; }).then(function(st){
         if(!st){ if(manual&&typeof toast==='function') toast('لسه مفيش حاجة متسجلة'); return; }
