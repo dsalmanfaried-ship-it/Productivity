@@ -25,6 +25,10 @@ on:
         description: "نص رسالة التجربة"
         type: string
         default: ""
+      probe_bot:
+        description: "مين يبعت رسالة التجربة: user (بوت د. سلمان) أو guard (بوت المتابعة)"
+        type: string
+        default: "user"
 
 permissions:
   contents: write
@@ -57,6 +61,9 @@ jobs:
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          BULFADIL_BOT_TOKEN: ${{ secrets.BULFADIL_BOT_TOKEN }}
+          GUARDIAN_BOT_TOKEN: ${{ secrets.GUARDIAN_BOT_TOKEN }}
+          PROBE_BOT: ${{ inputs.probe_bot }}
           FORCE: ${{ inputs.force }}
           DRY: ${{ inputs.dry }}
           SELFTEST: ${{ inputs.selftest }}
