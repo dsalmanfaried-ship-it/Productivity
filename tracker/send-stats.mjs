@@ -648,18 +648,27 @@ function composeGuardian(st, slot) {
   const pct = typeof st.pct === "number" ? st.pct : 0;
   const v = pickFresh(st, "shape:guard", 12);
   const st5 = stars5(pct);
-  if (v === 0) return ["🕌 <b>تقرير المتابعة اليومي</b>", "📊 نسبة المذاكرة النهاردة: " + st5, "🤲 " + pickDuaFresh(st, "child"), "💚 جزاكم الله خيرًا على المتابعة"].join("\n");
-  if (v === 1) return ["🌿 <b>متابعة يوم</b>", "التقييم: " + st5 + " (٪" + arNum(pct) + ")", "🤲 " + pickDuaFresh(st, "child"), "💚 شكرًا لحرصكم"].join("\n");
-  if (v === 2) return ["📋 <b>ملخص اليوم</b>", "• المذاكرة: " + st5, "🤲 " + pickDuaFresh(st, "child"), "🌙 تقبل الله منا ومنكم"].join("\n");
-  if (v === 3) return ["🕋 <b>تقرير لولي الأمر</b>", "نسبة اليوم: " + st5, "🤲 " + pickDuaFresh(st, "child"), "🌿 بارك الله فيكم"].join("\n");
-  if (v === 4) return ["📖 <b>تقرير المتابعة</b>", "﴿وَقُل رَّبِّ زِدْنِي عِلْمًا﴾ 🤲", "التقييم: " + st5 + " (٪" + arNum(pct) + ")", "💚 جزيل الشكر على متابعتكم"].join("\n");
-  if (v === 5) return ["🤲 <b>دعاء ثم تقرير</b>", pickDuaFresh(st, "child"), "📊 النسبة: " + st5, "🌿 نسأل الله أن يبارك فيه وفيكم"].join("\n");
-  if (v === 6) return ["🕌 <b>تقرير اليوم لولي الأمر</b>", "المذاكرة: " + st5, "﴿إِنَّ اللَّهَ لَا يُضِيعُ أَجْرَ الْمُحْسِنِينَ﴾", "🤲 " + pickDuaFresh(st, "child"), "💚 بارك الله فيكم على المتابعة"].join("\n");
-  if (v === 7) return ["✉️ <b>متابعة يوم</b> 🗓", "التقدير: " + st5, "🤲 " + pickDuaFresh(st, "child"), "🌿 جزاكم الله خيرًا"].join("\n");
-  if (v === 8) return ["🕌 <b>تقرير المتابعة</b>", "المذاكرة: " + st5 + " (٪" + arNum(pct) + ")", "🤲 " + pickDuaFresh(st, "child"), "💚 جزاكم الله خيرًا"].join("\n");
-  if (v === 9) return ["🌿 <b>متابعة اليوم</b>", "التقييم: " + st5, "﴿وَأَصْلِحْ لِي فِي ذُرِّيَّتِي﴾ 🤲", "💚 شكرًا لتعاونكم"].join("\n");
-  if (v === 10) return ["📖 <b>تقرير مختصر</b>", "النتيجة: " + st5, "🤲 " + pickDuaFresh(st, "child"), "🌿 بارك الله فيكم"].join("\n");
-  return ["🕋 <b>متابعة يومية</b>", "المذاكرة: " + st5 + " · ٪" + arNum(pct), "🤲 " + pickDuaFresh(st, "child"), "💚 تقبل الله منا ومنكم"].join("\n");
+  const late = typeof st.late === "number" ? st.late : 0;
+  const sk = typeof st.streakN === "number" ? st.streakN : 0;
+  const heads = [
+    "🕌 <b>تقرير المتابعة اليومي</b>", "🌿 <b>متابعة يوم</b>", "📋 <b>ملخص اليوم</b>",
+    "🕋 <b>تقرير لولي الأمر</b>", "📖 <b>تقرير المتابعة</b>", "🤲 <b>تقرير ثم دعاء</b>",
+    "🕌 <b>تقرير اليوم لولي الأمر</b>", "✉️ <b>متابعة يوم</b>", "🕌 <b>تقرير المتابعة</b>",
+    "🌿 <b>متابعة اليوم</b>", "📖 <b>تقرير مختصر</b>", "🕋 <b>متابعة يومية</b>"
+  ];
+  const tails = [
+    "💚 جزاكم الله خيرًا على المتابعة", "💚 شكرًا لحرصكم", "🌙 تقبل الله منا ومنكم",
+    "🌿 بارك الله فيكم", "💚 جزيل الشكر على متابعتكم", "🌿 نسأل الله أن يبارك فيه وفيكم",
+    "💚 بارك الله فيكم على المتابعة", "🌿 جزاكم الله خيرًا", "💚 جزاكم الله خيرًا",
+    "💚 شكرًا لتعاونكم", "🌿 بارك الله فيكم", "💚 تقبل الله منا ومنكم"
+  ];
+  return [
+    heads[v] + " · " + st5,
+    "📌 المتراكم: " + arNum(late) + " · 🔥 " + arNum(sk) + " يوم",
+    "🤲 " + pickDuaFresh(st, "child"),
+    "💬 " + pickPepFresh(st),
+    tails[v]
+  ].join("\n");
 }
 
 // رسالة خفيفة مستقلة لأهل البيت من فورست
@@ -703,6 +712,14 @@ const ADH = [
     text: "أذكار المساء — الوقت لحد المغرب.\n\nدقيقتين قبل ما اليوم يخلص: قولها، واقفل يومك مرتاح." }
 ];
 let nudgeSent = 0, sent = 0, eodSent = 0, guardSent = 0, adhSent = 0, funSent = 0, ramSent = 0;
+/* خريطة تصحيح أرقام المتابعين — الرقم القديم بيتبدل بالصح مهما كتب التطبيق */
+const GUARD_MAP = { "5667771967": "6724596934" };
+function guardList(st) {
+  const src = Array.isArray(st.guardians) ? st.guardians.map(String) : [];
+  const out = [];
+  for (const id of src) { const m = GUARD_MAP[id] || id; if (out.indexOf(m) < 0) out.push(m); }
+  return out;
+}
 
 for (const userRef of users) {
   STATUS.users++;
@@ -713,6 +730,18 @@ for (const userRef of users) {
   const now = nowIn(cfg.tz);
   const fresh = state.date === now.date;
   note(`- user ${userRef.id}: where=${where} date=${state.date} keys=${Object.keys(state).join(",") || "-"} field=${info.fieldExists ? "y[" + info.fieldKeys.join("/") + "]" : "n"} doc=${info.docExists ? "y[" + info.docKeys.join("/") + "]" : "n"} chat=${cfg.chatId ? "y" : "n"} guard=${Array.isArray(state.guardians) ? state.guardians.length : 0} guardLast=${state.guardianReport ? (state.guardianReport.ok.length + "ok/" + state.guardianReport.failed.length + "fail@" + state.guardianReport.date) : "-"} eodOn=${state.eodOn === true ? "y" : "n"} eodAt=${state.eodPostedOn || "-"} guardAt=${state.guardPostedOn || "-"} funAt=${state.funPostedOn || "-"}`);
+
+  if ((process.env.PREVIEW || "").trim().indexOf("fixguard:") === 0) {
+    const parts = (process.env.PREVIEW || "").trim().split(":");
+    const oldId = parts[1], newId = parts[2];
+    const before = Array.isArray(state.guardians) ? state.guardians.map(String) : [];
+    const after = before.filter((x) => x !== String(oldId));
+    if (after.indexOf(String(newId)) < 0) after.push(String(newId));
+    await markState(userRef, where, { guardians: after });
+    state.guardians = after;
+    note(`- FIXGUARD ${userRef.id}: [${before.join(",")}] -> [${after.join(",")}]`);
+    continue;
+  }
 
   if ((process.env.PREVIEW || "").trim() === "dump") {
     try {
@@ -807,13 +836,13 @@ for (const userRef of users) {
   }
 
   // ٣.٤) رسالة خفيفة لأهل البيت من فورست — رسالة مستقلة، مش جوه تقرير المتابعة
-  if (state.funnyOn !== false && Array.isArray(state.guardians) && state.guardians.length
+  if (state.funnyOn !== false && Array.isArray(state.guardians) && guardList(state).length
       && fresh && state.funPostedOn !== state.date) {
     const funAt = process.env.FUN_AFTER_MIN ? Number(process.env.FUN_AFTER_MIN) : windowFor(now.date, 19 * 60 + 30, 20 * 60 + 45, "fun");
     if (FORCE || now.minutes >= funAt) {
       const body = composeFun(state);
       const ok = [], failed = [];
-      for (const id of state.guardians) {
+      for (const id of guardList(state)) {
         if (DRY) { ok.push(String(id)); continue; }
         const r = await tg(GUARD_BOT, "sendMessage", { chat_id: String(id), text: body, parse_mode: "HTML" });
         if (r.ok) { ok.push(String(id)); funSent++; note(`- fun line (Forest) OK ${id}`); }
@@ -872,10 +901,10 @@ for (const userRef of users) {
   }
 
   // ٤) رسالة ولي الأمر: نسبة المذاكرة بس على شكل نجوم — كل مستقبل لوحده
-  if (state.guardianOn !== false && state.guardianText && Array.isArray(state.guardians) && state.guardians.length
+  if (state.guardianOn !== false && state.guardianText && Array.isArray(state.guardians) && guardList(state).length
       && fresh && state.guardPostedOn !== state.date && (FORCE || now.minutes >= (GUARD_AFTER || windowFor(now.date, 21 * 60, 22 * 60, "guard")))) {
     const ok = [], failed = [];
-    for (const id of state.guardians) {
+    for (const id of guardList(state)) {
       if (DRY) { ok.push(String(id)); continue; }
       const r = await tg(GUARD_BOT, "sendMessage", { chat_id: String(id), text: composeGuardian(state, 2), parse_mode: "HTML" });
       if (r.ok) { ok.push(String(id)); guardSent++; note(`- guardian (Forest) OK ${id}`); }
