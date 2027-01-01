@@ -163,7 +163,7 @@ for (const userRef of users) {
   const cfg = await chatFor(userRef);
   const now = nowIn(cfg.tz);
   const fresh = state.date === now.date;
-  note(`- user ${userRef.id}: date=${state.date} chosen=${state.chosen || "?"} posted=${state.postedOn || "-"}`);
+  note(`- user ${userRef.id}: where=${where} date=${state.date} chosen=${state.chosen || "?"} posted=${state.postedOn || "-"} keys=${Object.keys(state).join(",")} nudge=${state.nudgeText?"y":"n"} chat=${cfg.chatId?"y":"n"} eod=${state.messageEod?"y":"n"} guard=${Array.isArray(state.guardians)?state.guardians.length:0}`);
 
   // ١) تنبيهات النص: ١ الظهر و٦ المغرب — كل واحد مرة واحدة في اليوم
   for (const w of NUDGES) {
