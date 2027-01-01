@@ -155,6 +155,19 @@ async function chatFor(userRef) {
   } catch (e) { return {}; }
 }
 
+// سطر المذاكرة من حالة المتتبع نفسها — نفس الأرقام اللي في التطبيق
+function arNum(n) { return String(n).replace(/[0-9]/g, (x) => "٠١٢٣٤٥٦٧٨٩"[+x]); }
+function studyLine(st) {
+  if (!st) return "";
+  const bits = [];
+  if (typeof st.open === "number") bits.push("مستحق النهاردة: " + arNum(st.open));
+  if (typeof st.doneCount === "number") bits.push("خلصت: " + arNum(st.doneCount));
+  if (st.currentUnit) bits.push("الوحدة: " + st.currentUnit);
+  if (st.ward === true) bits.push("ورد النهاردة: تمام");
+  else if (st.ward === false) bits.push("ورد النهاردة: لسه");
+  return bits.join(" · ");
+}
+
 const users = await db.collection("users").listDocuments();
 
 // مسار واحد لكل مستخدم: قائمة المستخدمين مرة، وقراءة الحالة والإعدادات مرة — بدل ٤ رحلات لكل مستخدم
@@ -187,7 +200,9 @@ for (const userRef of users) {
     if (state[w.marker] === state.date) continue;
     if (!FORCE && (now.minutes < w.from || now.minutes > w.to)) continue;
     if (DRY) { note(`- would send ${w.id} nudge to ${cfg.chatId}`); continue; }
-    const r = await tg(USER_BOT, "sendMessage", { chat_id: cfg.chatId, text: state.nudgeText, disable_web_page_preview: true });
+    const line = studyLine(state);
+    const nudgeText = [state.nudgeText, line].filter(Boolean).join("\n\n");
+    const r = await tg(USER_BOT, "sendMessage", { chat_id: cfg.chatId, text: nudgeText, disable_web_page_preview: true });
     if (r.ok) {
       const patch = {}; patch[w.marker] = state.date; patch[w.marker + "At"] = Date.now();
       await markState(userRef, where, patch);
