@@ -1,0 +1,429 @@
+// يبعت ملخص اليوم اللي التطبيق جهزه — من GitHub Actions، مش من المتصفح.
+// الأسرار من GitHub Secrets فقط: FIREBASE_SERVICE_ACCOUNT + TELEGRAM_BOT_TOKEN.
+import admin from "firebase-admin";
+
+const SA = process.env.FIREBASE_SERVICE_ACCOUNT;
+const BOT = process.env.TELEGRAM_BOT_TOKEN;
+/* بوت د. سلمان: رسايله الشخصية (تنبيهات + ملخص + آخر اليوم) */
+const USER_BOT = (process.env.BULFADIL_BOT_TOKEN || "").trim() || BOT;
+/* بوت المتابعة: رسايل أولياء الأمور فقط */
+const GUARD_BOT = (process.env.GUARDIAN_BOT_TOKEN || "").trim() || BOT;
+const FORCE = process.env.FORCE === "true";
+const DRY = process.env.DRY === "true";
+
+if (!SA) { console.error("FIREBASE_SERVICE_ACCOUNT is missing"); process.exit(1); }
+// ---- وضع التجربة: getChat + رسالة واحدة لشات محدد، وبعدها يقف ----
+const PROBE = (process.env.PROBE_CHAT || "").trim();
+const PROBE_BOT = (process.env.PROBE_BOT || "user").toLowerCase() === "guard" ? GUARD_BOT : USER_BOT;
+if (PROBE) {
+  if (!PROBE_BOT) { console.error("PROBE FAIL: bot token is missing"); process.exit(1); }
+  const api = async (m, body) => {
+    const r = await fetch(`https://api.telegram.org/bot${PROBE_BOT}/${m}`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {})
+    });
+    const j = await r.json().catch(() => ({}));
+    return { ok: r.ok && j.ok === true, status: r.status, j };
+  };
+  const g = await api("getChat", { chat_id: PROBE });
+  if (!g.ok) { console.error("PROBE getChat FAILED " + g.status + " " + (g.j.description || "")); process.exit(2); }
+  console.log("PROBE getChat OK id=" + g.j.result.id + " type=" + g.j.result.type +
+    " name=" + (g.j.result.first_name || "") + " @" + (g.j.result.username || "-"));
+  const text = process.env.PROBE_TEXT || "";
+  if (text) {
+    const m = await api("sendMessage", { chat_id: PROBE, text });
+    if (!m.ok) { console.error("PROBE send FAILED " + m.status + " " + (m.j.description || "")); process.exit(3); }
+    console.log("PROBE sent OK message_id=" + m.j.result.message_id + " chat=" + m.j.result.chat.id);
+  }
+  process.exit(0);
+}
+admin.initializeApp({ credential: admin.credential.cert(JSON.parse(SA)) });
+const db = admin.firestore();
+
+// ملخص على صفحة التشغيل — يتقري من غير لوجز
+import { appendFileSync } from "node:fs";
+const SUM = process.env.GITHUB_STEP_SUMMARY;
+const lines = [];
+function note(x) { lines.push(x); if (SUM) { try { appendFileSync(SUM, x + "\n"); } catch (e) {} } }
+note("## tracker-stats run");
+note("");
+
+// فحص سريع: هل التوكن شغال؟ بينجح أو بيفشل، ومش بيبعت لحد
+if (process.env.SELFTEST === "true") {
+  let bad = 0;
+  for (const [label, token] of [["user", USER_BOT], ["guard", GUARD_BOT]]) {
+    if (!token) { console.error("SELFTEST FAIL: " + label + " bot token is missing"); bad++; continue; }
+    const r = await fetch(`https://api.telegram.org/bot${token}/getMe`);
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.ok) { console.error("SELFTEST FAIL " + label + ": " + (j.description || r.status)); bad++; continue; }
+    console.log("SELFTEST OK " + label + ": @" + (j.result && j.result.username) + " (" + (j.result && j.result.first_name) + ")");
+    note(`- selftest ${label}: @${(j.result && j.result.username) || "?"} — ${(j.result && j.result.first_name) || "?"}`);
+  }
+  process.exit(bad ? 1 : 0);
+}
+
+function nowIn(tz) {
+  let zone = tz || "Africa/Cairo";
+  try { new Intl.DateTimeFormat("en", { timeZone: zone }); } catch (e) { zone = "Africa/Cairo"; }
+  const p = new Intl.DateTimeFormat("en-GB", {
+    timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+  }).formatToParts(new Date());
+  const g = t => p.find(x => x.type === t).value;
+  return { date: `${g("year")}-${g("month")}-${g("day")}`, minutes: +g("hour") * 60 + +g("minute") };
+}
+
+async function tg(token, method, body) {
+  const res = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body)
+  });
+  const j = await res.json().catch(() => ({}));
+  return { ok: res.ok && j.ok === true, status: res.status, desc: j.description || "" };
+}
+
+// ---- أوامر تليجرام: «ذاكرت» أو «تم» بتتسجل في نفس المخزن ----
+// ملاحظة: البوت عليه webhook من الـ Worker، فـ getUpdates بيرجع Conflict دايمًا.
+// ده ضجيج مش عطل — الـ Worker هو اللي بيستقبل ردوده. البعت هنا شغال عادي.
+const STATUS = { ranAt: new Date().toISOString(), users: 0, states: 0, sent: 0, nudges: 0, eod: 0, guardian: 0, commands: [], errors: [] };
+
+async function pollCommands() {
+  try {
+    const metaRef = db.collection("meta").doc("tg");
+    const meta = await metaRef.get();
+    const offset = meta.exists ? (meta.data().offset || 0) : 0;
+    const res = await fetch(`https://api.telegram.org/bot${BOT}/getUpdates?timeout=0&offset=${offset}`);
+    const j = await res.json().catch(() => ({}));
+    if (!j.ok || !Array.isArray(j.result)) { STATUS.errors.push("getUpdates: " + (j.description || res.status)); return; }
+    let max = offset;
+    for (const u of j.result) {
+      max = Math.max(max, u.update_id + 1);
+      const msg = u.message || u.channel_post;
+      if (!msg || !msg.text) continue;
+      const chatId = String(msg.chat.id);
+      const txt = String(msg.text).trim();
+      const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo" }).format(new Date());
+      if (/^(ذاكرت|تم|خلصت|ذاكرت النهاردة)$/.test(txt)) {
+        await db.collection("telegram").doc(chatId).set({ lastTick: today, lastText: txt, updatedAt: Date.now() }, { merge: true });
+        STATUS.commands.push(chatId + ":" + txt);
+        await tg(BOT, "sendMessage", { chat_id: chatId, text: "تم تسجيلها ✅ — " + today });
+      }
+    }
+    await metaRef.set({ offset: max }, { merge: true });
+  } catch (e) { STATUS.errors.push("poll: " + e.message); }
+}
+if (BOT && !DRY) await pollCommands();
+
+// وقت عشوائي ثابت في اليوم: نفس اليوم = نفس الدقيقة، ويوم جديد = دقيقة تانية
+function windowFor(dateStr, from, to) {
+  let h = 7;
+  for (const c of String(dateStr)) h = (h * 31 + c.charCodeAt(0)) % 9973;
+  return from + (h % Math.max(1, to - from));
+}
+
+const SEND_AFTER = Number(process.env.SEND_AFTER_MIN || 0);
+const EOD_AFTER = Number(process.env.EOD_AFTER_MIN || 0);
+const GUARD_AFTER = Number(process.env.GUARD_AFTER_MIN || 21 * 60);
+
+// ---- حالة المستخدم: الحقل الجديد جوه مستند المستخدم الأول، وبعده المستند القديم ----
+async function readUserState(userRef) {
+  const info = { fieldExists:false, fieldKeys:[], docExists:false, docKeys:[] };
+  try {
+    const snap = await userRef.get();
+    const d = snap && snap.exists ? (snap.data() || {}) : {};
+    if (d.tracker && typeof d.tracker === "object") { info.fieldExists = true; info.fieldKeys = Object.keys(d.tracker); }
+    if (d.tracker && typeof d.tracker === "object" && d.tracker.date) return { state: d.tracker, where: "field", info };
+  } catch (e) { STATUS.errors.push("read: " + e.message); }
+  try {
+    const st = await userRef.collection("tracker").doc("state").get();
+    if (st.exists) { info.docExists = true; const dd = st.data() || {}; info.docKeys = Object.keys(dd); return { state: dd, where: "doc", info }; }
+  } catch (e) { STATUS.errors.push("read2: " + e.message); }
+  return { state: null, where: "none", info };
+}
+
+// العلامة بتتكتب في نفس المكان اللي قريت منه — عشان مفيش بعت مكرر
+async function markState(userRef, where, patch) {
+  try {
+    if (where === "field") { await userRef.set({ tracker: patch }, { merge: true }); return; }
+    await userRef.collection("tracker").doc("state").set(patch, { merge: true });
+  } catch (e) { STATUS.errors.push("mark: " + e.message); }
+}
+
+async function chatFor(userRef) {
+  try {
+    const set = await userRef.collection("settings").doc("reminders").get();
+    return set.exists ? (set.data() || {}) : {};
+  } catch (e) { return {}; }
+}
+
+// مكتبة القوالب: ٤ عائلات × ٤ نسخ = ١٦ شكل، كلهم في نفس الروح اللي عجبته
+function pickVariant(n, seed) { return ((seed % n) + n) % n; }
+function bar10(pct) { const f = Math.max(0, Math.min(10, Math.round(pct / 10))); return "▰".repeat(f) + "▱".repeat(10 - f); }
+function barSq(pct) { const f = Math.max(0, Math.min(8, Math.round(pct / 12.5))); return "■".repeat(f) + "□".repeat(8 - f); }
+
+function composeStudy(st, kind, slot) {
+  const d = new Date();
+  const dayIdx = Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 86400000);
+  const open = typeof st.open === "number" ? st.open : 0;
+  const done = typeof st.doneCount === "number" ? st.doneCount : 0;
+  const pct = typeof st.pct === "number" ? st.pct : 0;
+  const ward = st.ward === true;
+  const unit = st.currentUnit || "مفيش مادة محددة";
+  const next = st.nextUnit || "";
+  const total = open + done;
+  const ramDays = Math.max(0, Math.ceil((new Date("2027-02-08T00:00:00+02:00") - d) / 86400000));
+  const wA = ward ? "🤍 الورد: تمام ✅" : "🤍 الورد: لسه ⏳";
+  const wB = ward ? "🌿 الورد متغطي ✅" : "🌱 الورد مستني ⏳";
+  const seed = dayIdx * 3 + (slot || 0);
+  const fam = pickVariant(4, dayIdx + (slot || 0));
+
+  if (fam === 0) {                        // شريط تقدّم
+    const v = pickVariant(4, seed);
+    if (v === 0) return ["📊 <b>يومك</b> 🗓", bar10(pct) + " <b>٪" + arNum(pct) + "</b>", "✅ خلصت " + arNum(done) + " · ⏳ فاضل " + arNum(open), wA, "🌙 رمضان فاضل " + arNum(ramDays) + " يوم 🌟"].join("\n");
+    if (v === 1) return ["🚀 <b>خط الشغل النهاردة</b>", barSq(pct) + " ٪" + arNum(pct) + " 💪", "✅ " + arNum(done) + " خلصوا · ⏳ " + arNum(open) + " فاضلين", wB, "🎯 خد واحدة كمان وخلاص"].join("\n");
+    if (v === 2) return ["🎯 <b>٪" + arNum(pct) + "</b> من يومك خلص 🔥", bar10(pct), "⏳ فاضل " + arNum(open) + " مهمة" + (ward ? " · 🤍 والورد تمام" : " · 🤍 والورد لسه"), "👏 كمّل بنفس النَفَس"].join("\n");
+    return ["⏱ <b>وضعك دلوقتي</b> 📈", "✅ خلصت <b>" + arNum(done) + "</b> · ⏳ فاضل <b>" + arNum(open) + "</b>", bar10(pct) + " ٪" + arNum(pct) + " ✨", wA].join("\n");
+  }
+  if (fam === 1) {                        // خطة مرقّمة
+    const v = pickVariant(4, seed);
+    const third = ward ? "مراجعة خفيفة 📖" : "الورد 🤍";
+    if (v === 0) return ["🎯 <b>خطة النهاردة</b> 📋", "١. " + unit + " 📚", next ? "٢. " + next + " 📝" : "", (next ? "٣. " : "٢. ") + third, "💡 <i>ابدأ بالأصعب وأنت فايق</i>"].filter(Boolean).join("\n");
+    if (v === 1) return ["🏁 <b>ابدأ من هنا</b> 👇", "• " + unit + " 📚", next ? "• " + next + " 📝" : "", "• " + third, "🐢 خدها واحدة واحدة، مش لازم تخلص كل حاجة دلوقتي."].filter(Boolean).join("\n");
+    if (v === 2) return ["📌 <b>اللي عليك النهاردة</b> 🗒", "١) " + unit + " 📚", next ? "٢) " + next + " 📝" : "", (next ? "٣) " : "٢) ") + third, "⚡ لو خلصت أول واحدة قبل ما تقوم، اليوم كسب."].filter(Boolean).join("\n");
+    return ["🧭 <b>ترتيب مقترح</b>", "📚 " + unit + " ← ابدأ بيها", next ? "📝 " + next + " ← بعدها" : "", "🤍 " + third + " ← واقفل بسرعة", "⏳ ٢٥ دقيقة تركيز وبس"].filter(Boolean).join("\n");
+  }
+  if (fam === 2) {                        // ودّي قصير
+    const v = pickVariant(4, seed);
+    if (v === 0) return ["☀️ صباح الفلاحة يا دكتور", "النهاردة " + arNum(open) + " مهمة 📚" + (ward ? " والورد خلص 🤍" : " والورد لسه 🤍") + ".", "🚀 ابدأ بواحدة صغيرة، والباقي هيمشي لوحده 💪"].join("\n");
+    if (v === 1) return ["🌿 يا دكتور", "فاضل " + arNum(open) + " مهمة بس ⏳، و" + (ward ? "الورد تمام 🤍" : "الورد مستنيك 🤍") + ".", "⚡ نص ساعة وهتبقى في النص 💪"].join("\n");
+    if (v === 2) return ["🙂 إزيك يا دكتور", "خلّي أول حاجة النهاردة " + unit + " 📚.", "🎯 لو خلصتها، الباقي هيبان سهل ✨"].join("\n");
+    return ["🌙 مساء الخير يا دكتور", "يومك " + arNum(pct) + "٪ 📊 — مش وحش خالص 👏", ward ? "🤍 الورد متغطي، فاضل بس المهام ✅" : "⏳ فاضل شوية مهام والورد 🤍", "🌜 خطوة كمان وتقفل يومك مرتاح 😌", "🤲 " + pickDua("evening", seed)].join("\n");
+  }
+  // ديني + دراسي
+  const v = pickVariant(4, seed);
+  const adh = (d.getHours() < 12) ? "🕌 <b>أذكار الصباح</b> ☀️ — الوقت لحد الظهر" : "🕌 <b>أذكار المساء</b> 🌙 — الوقت لحد المغرب";
+  if (v === 0) return [adh, wA, "📚 مذاكرة: " + arNum(open) + " مهمة · " + unit, "⏳ ٤٥ دقيقة كفاية تبدأ 🚀"].join("\n");
+  if (v === 1) return [adh, "📖 وردك النهاردة: " + (ward ? "خلص ✅" : "لسه ⏳"), "🎯 " + unit + (next ? " وبعدها " + next : "") + " 📚", "🌿 ابدأ بالديني، وبعده المذاكرة هتبقى أخف 💚"].join("\n");
+  if (v === 2) return ["🌿 <b>قبل ما تبدأ</b> 🕌", "اقرا أذكارك الأول — " + (ward ? "ووردك تمام ✅" : "ووردك لسه ⏳"), "📚 بعدها: " + unit, "📖 ﴿وَقُل رَّبِّ زِدْنِي عِلْمًا﴾"].join("\n");
+  return [adh, "🔸 فاضل: " + arNum(open) + " مهمة ⏳ · " + arNum(pct) + "٪ من يومك 📊", "🔸 الوحدة: " + unit + " 📚", "🤲 " + pickDua("study", seed), "💚 ربنا يوفقك"].join("\n");
+}
+
+// أدعية قصيرة ثابتة، مقسّمة بمواضيع
+const DUAS = [
+  { cat: "study", t: "﴿رَّبِّ زِدْنِي عِلْمًا﴾" },
+  { cat: "study", t: "اللهم انفعني بما علّمتني، وعلّمني ما ينفعني" },
+  { cat: "study", t: "اللهم لا سهلَ إلا ما جعلته سهلًا" },
+  { cat: "study", t: "اللهم إني أسألك فهمًا كفهم الأنبياء" },
+  { cat: "study", t: "اللهم بارك لي في وقتي وذهني" },
+  { cat: "child", t: "﴿رَبِّ هَبْ لِي مِنَ الصَّالِحِينَ﴾" },
+  { cat: "child", t: "﴿رَبَّنَا هَبْ لَنَا مِنْ أَزْوَاجِنَا وَذُرِّيَّاتِنَا قُرَّةَ أَعْيُنٍ﴾" },
+  { cat: "child", t: "اللهم اجعله من أهل القرآن، وبارك له في علمه" },
+  { cat: "child", t: "اللهم احفظه ووفّقه، واجعل دراسته باب خير له" },
+  { cat: "child", t: "اللهم إني أسألك له التوفيق والسداد" },
+  { cat: "steadfast", t: "يا مقلّب القلوب ثبّت قلبي على دينك" },
+  { cat: "steadfast", t: "اللهم إني أعوذ بك من الهمّ والحزن" },
+  { cat: "steadfast", t: "اللهم اجعل العمل خالصًا لوجهك الكريم" },
+  { cat: "success", t: "اللهم وفّقني لما تحب وترضى" },
+  { cat: "success", t: "اللهم إني أسألك التوفيق والسداد في أمري" },
+  { cat: "success", t: "﴿وَقُل رَّبِّ زِدْنِي عِلْمًا﴾" },
+  { cat: "morning", t: "أصبحنا وأصبح الملك لله، والحمد لله" },
+  { cat: "morning", t: "اللهم بك أصبحنا، وبك أمسينا، وبك نحيا" },
+  { cat: "evening", t: "أمسينا وأمسى الملك لله، والحمد لله" },
+  { cat: "evening", t: "اللهم إني أسألك خير هذه الليلة وخير ما فيها" }
+];
+function pickDua(cat, seed) {
+  const pool = DUAS.filter((d) => d.cat === cat);
+  const list = pool.length ? pool : DUAS;
+  return list[((seed % list.length) + list.length) % list.length].t;
+}
+
+// تقييم آخر اليوم (من فورست) — ٤ نسخ
+function composeEod(st, slot) {
+  const d = new Date();
+  const dayIdx = Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 86400000);
+  const open = typeof st.open === "number" ? st.open : 0;
+  const done = typeof st.doneCount === "number" ? st.doneCount : 0;
+  const pct = typeof st.pct === "number" ? st.pct : 0;
+  const ward = st.ward === true;
+  const unit = st.currentUnit || "مذاكرة";
+  const v = pickVariant(4, dayIdx + (slot || 0));
+  if (v === 0) return ["🌙 <b>تقييم اليوم</b> 🗓", "✅ خلصت <b>" + arNum(done) + "</b> مهمة · ⏳ فاضل <b>" + arNum(open) + "</b>", ward ? "🤍 الورد: تمام ✅" : "🤍 الورد: لسه ⏳", pct >= 60 ? "👏 يوم كويس، كمّل كده 💪" : "🌱 بكرة أحسن، ابدأ بدري 🚀", "🤲 " + pickDua("success", slot || 0)].join("\n");
+  if (v === 1) return ["⭐ <b>خلاصة النهاردة</b>", "📊 نسبة يومك: <b>٪" + arNum(pct) + "</b>", "📚 آخر حاجة: " + unit, ward ? "✅ الورد متغطي — تحفة 🌿" : "🤍 الورد لسه — دقيقتين وتخلصه", "😴 ارتاح، وبكرة نكمل 🌙"].join("\n");
+  if (v === 2) return ["🏁 <b>قفلنا اليوم</b> 🔒", "✅ " + arNum(done) + " خلصوا · ⏳ " + arNum(open) + " عليهم الدور", ward ? "🌿 الورد تمام" : "🌱 الورد لسه", "🎯 أول حاجة بكرة: " + unit, "🤲 " + pickDua("steadfast", slot || 0), "🌙 تصبح على خير يا دكتور 😌"].join("\n");
+  return ["📋 <b>تقرير آخر اليوم</b>", "• خلصت: " + arNum(done) + " ✅", "• فاضل: " + arNum(open) + " ⏳", "• النسبة: ٪" + arNum(pct) + " 📈", ward ? "• الورد: تمام 🤍" : "• الورد: لسه 🤍", "💚 يومك مش وحش، شوية تركيز بكرة ويبقى أحسن 🚀"].join("\n");
+}
+
+// رسالة ولي الأمر (من فورست) — ٤ نسخ، بنبرة محترمة
+function stars5(pct) {
+  const f = Math.max(0, Math.min(5, Math.round(pct / 20)));
+  return "⭐".repeat(f) + "☆".repeat(5 - f);
+}
+function composeGuardian(st, slot) {
+  const d = new Date();
+  const dayIdx = Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 86400000);
+  const pct = typeof st.pct === "number" ? st.pct : 0;
+  const ward = st.ward === true;
+  const v = pickVariant(4, dayIdx + (slot || 0));
+  const st5 = stars5(pct);
+  if (v === 0) return ["🕌 <b>تقرير المتابعة اليومي</b>", "📊 نسبة المذاكرة النهاردة: " + st5, ward ? "🤍 الورد: تم ✅" : "🤍 الورد: لم يتم بعد", "🤲 " + pickDua("child", slot || 0), "💚 جزاكم الله خيرًا على المتابعة"].join("\n");
+  if (v === 1) return ["🌿 <b>متابعة يوم</b>", "التقييم: " + st5 + " (٪" + arNum(pct) + ")", ward ? "✅ الورد تم" : "⏳ الورد لم يتم", "🤲 " + pickDua("child", (slot || 0) + 1), "💚 شكرًا لحرصكم"].join("\n");
+  if (v === 2) return ["📋 <b>ملخص اليوم</b>", "• المذاكرة: " + st5, "• الورد: " + (ward ? "تم ✅" : "لم يتم ⏳"), "🤲 " + pickDua("child", (slot || 0) + 2), "🌙 تقبل الله منا ومنكم"].join("\n");
+  return ["🕋 <b>تقرير لولي الأمر</b>", "نسبة اليوم: " + st5, ward ? "والورد تم بحمد الله 🤍" : "والورد لم يتم بعد 🤍", "🤲 " + pickDua("child", (slot || 0) + 3), "🌿 بارك الله فيكم"].join("\n");
+}
+
+// سطر المذاكرة من حالة المتتبع نفسها — نفس الأرقام اللي في التطبيق
+function arNum(n) { return String(n).replace(/[0-9]/g, (x) => "٠١٢٣٤٥٦٧٨٩"[+x]); }
+function studyLine(st) {
+  if (!st) return "";
+  const bits = [];
+  if (typeof st.open === "number") bits.push("مستحق النهاردة: " + arNum(st.open));
+  if (typeof st.doneCount === "number") bits.push("خلصت: " + arNum(st.doneCount));
+  if (st.currentUnit) bits.push("الوحدة: " + st.currentUnit);
+  if (st.ward === true) bits.push("ورد النهاردة: تمام");
+  else if (st.ward === false) bits.push("ورد النهاردة: لسه");
+  return bits.join(" · ");
+}
+
+// مين البوت اللي بيبعت كل نوع — بيتطبع في ملخص التشغيل
+try {
+  for (const [label, token] of [["user", USER_BOT], ["guard", GUARD_BOT]]) {
+    if (!token) { note(`- bot ${label}: (token missing)`); continue; }
+    const r = await fetch(`https://api.telegram.org/bot${token}/getMe`);
+    const j = await r.json().catch(() => ({}));
+    note(`- bot ${label}: @${(j.result && j.result.username) || "?"} — ${(j.result && j.result.first_name) || "?"}`);
+  }
+} catch (e) {}
+
+const users = await db.collection("users").listDocuments();
+
+// مسار واحد لكل مستخدم: قائمة المستخدمين مرة، وقراءة الحالة والإعدادات مرة — بدل ٤ رحلات لكل مستخدم
+const NUDGES = [
+  { id: "mid", marker: "midPostedOn", from: Number(process.env.MID_FROM_MIN || 13 * 60), to: Number(process.env.MID_TO_MIN || 13 * 60 + 30) },
+  { id: "eve", marker: "evePostedOn", from: Number(process.env.EVE_FROM_MIN || 18 * 60), to: Number(process.env.EVE_TO_MIN || 18 * 60 + 30) }
+];
+
+const ADH = [
+  { id: "adhM", marker: "adhMPostedOn", from: 6 * 60 + 15, to: 9 * 60,
+    text: "أذكار الصباح — الوقت من ٦ الصبح لحد الظهر.\n\nخد دقيقتين، قولها وخلاص، وبعدها ابدأ يومك. اللي فاتك منها النهاردة مش هيوقف حاجة." },
+  { id: "adhE", marker: "adhEPostedOn", from: 18 * 60, to: 21 * 60,
+    text: "أذكار المساء — الوقت لحد المغرب.\n\nدقيقتين قبل ما اليوم يخلص: قولها، واقفل يومك مرتاح." }
+];
+let nudgeSent = 0, sent = 0, eodSent = 0, guardSent = 0, adhSent = 0;
+
+for (const userRef of users) {
+  STATUS.users++;
+  const { state, where, info } = await readUserState(userRef);
+  if (!state) { note(`- user ${userRef.id}: no tracker state`); continue; }
+  STATUS.states++;
+  const cfg = await chatFor(userRef);
+  const now = nowIn(cfg.tz);
+  const fresh = state.date === now.date;
+  note(`- user ${userRef.id}: where=${where} date=${state.date} keys=${Object.keys(state).join(",") || "-"} field=${info.fieldExists ? "y[" + info.fieldKeys.join("/") + "]" : "n"} doc=${info.docExists ? "y[" + info.docKeys.join("/") + "]" : "n"} chat=${cfg.chatId ? "y" : "n"}`);
+
+  // معاينة: ابعت رسالة واحدة بشكلها النهائي وبعدها قف
+  const PREV = (process.env.PREVIEW || "").trim();
+  if (PREV && PREV !== "false" && cfg.chatId) {
+    const [kindRaw, nRaw] = PREV.split(":");
+    const kind = ["study", "eod", "guard", "all"].includes(kindRaw) ? kindRaw : "study";
+    const n = Math.max(1, Math.min(4, Number(nRaw) || 1));
+    const tok = kind === "study" ? USER_BOT : GUARD_BOT;
+    const jobs = [];
+    if (kind === "all") { jobs.push(["study", USER_BOT, composeStudy(state, "preview", 0)], ["eod", GUARD_BOT, composeEod(state, 0)], ["guard", GUARD_BOT, composeGuardian(state, 0)]); }
+    else { for (let i = 0; i < n; i++) jobs.push([kind, kind === "study" ? USER_BOT : GUARD_BOT, kind === "study" ? composeStudy(state, "preview", i) : kind === "eod" ? composeEod(state, i) : composeGuardian(state, i)]); }
+    for (const [k, t, body] of jobs) {
+      const r = await tg(t, "sendMessage", { chat_id: cfg.chatId, text: body, disable_web_page_preview: true, parse_mode: "HTML" });
+      note(r.ok ? "- PREVIEW " + k + " sent" : "- PREVIEW " + k + " FAILED: " + r.status + " " + r.desc);
+      await new Promise((r2) => setTimeout(r2, 1200));
+    }
+    process.exit(0);
+  }
+
+  // ١) تنبيهات النص: ١ الظهر و٦ المغرب — كل واحد مرة واحدة في اليوم
+  for (const w of NUDGES) {
+    if (!cfg.chatId || !state.nudgeText || !fresh) continue;
+    if (state[w.marker] === state.date) continue;
+    if (!FORCE && (now.minutes < w.from || now.minutes > w.to)) continue;
+    if (DRY) { note(`- would send ${w.id} nudge to ${cfg.chatId}`); continue; }
+    const nudgeText = composeStudy(state, "nudge", w.id === "eve" ? 1 : 0);
+    const r = await tg(USER_BOT, "sendMessage", { chat_id: cfg.chatId, text: nudgeText, disable_web_page_preview: true });
+    if (r.ok) {
+      const patch = {}; patch[w.marker] = state.date; patch[w.marker + "At"] = Date.now();
+      await markState(userRef, where, patch);
+      nudgeSent++; note(`- NUDGE ${w.id} (د. سلمان) sent to ${cfg.chatId}`);
+    } else {
+      note(`- NUDGE ${w.id} FAILED to ${cfg.chatId}: ${r.status} ${r.desc}`);
+    }
+  }
+
+  // ٢) الملخص اليومي: من ٧ لـ ٩ بالليل
+  if (cfg.chatId && state.message && state.date && fresh && state.postedOn !== state.date) {
+    const dailyAt = SEND_AFTER || windowFor(now.date, 19 * 60, 21 * 60);
+    if (FORCE || now.minutes >= dailyAt) {
+      if (DRY) { note(`- would send (dry) type=${state.chosen || "stats"} to ${cfg.chatId}`); }
+      else {
+        const pick = composeStudy(state, "summary", 2);
+        const r = await tg(USER_BOT, "sendMessage", { chat_id: cfg.chatId, text: pick, disable_web_page_preview: true });
+        if (r.ok) {
+          await markState(userRef, where, { postedOn: state.date, postedType: state.chosen || "stats", postedAt: Date.now() });
+          sent++; note(`- SUMMARY (د. سلمان) sent to ${cfg.chatId}`);
+        } else {
+          note(`- FAILED to ${cfg.chatId}: ${r.status} ${r.desc}`);
+        }
+      }
+    }
+  }
+
+  // ٣) رسالة آخر اليوم: بعد ٩:١٥ بالليل، ومش بتشتغل غير لما eodOn تبقى true
+  if (process.env.EOD_ON !== "false" && cfg.chatId && state.messageEod && state.eodOn === true && fresh && state.eodPostedOn !== state.date) {
+    const eodAt = EOD_AFTER || windowFor(now.date, 21 * 60 + 15, 22 * 60 + 30);
+    if (FORCE || now.minutes >= eodAt) {
+      if (DRY) { note(`- would send EOD to ${cfg.chatId}`); }
+      else {
+        const r = await tg(GUARD_BOT, "sendMessage", { chat_id: cfg.chatId, text: composeEod(state, 1), disable_web_page_preview: true, parse_mode: "HTML" });   /* تقييم آخر اليوم من فورست */
+        if (r.ok) {
+          await markState(userRef, where, { eodPostedOn: state.date, eodPostedAt: Date.now() });
+          eodSent++; note(`- EOD (Forest) sent to ${cfg.chatId}`);
+        } else {
+          note(`- EOD FAILED to ${cfg.chatId}: ${r.status} ${r.desc}`);
+        }
+      }
+    }
+  }
+
+  // ٣.٥) أذكار الصباح والمساء من بوت د. سلمان — مش مربوطة بحالة المتتبع
+  for (const w of ADH) {
+    if (!cfg.chatId) continue;
+    if (state[w.marker] === state.date && state.date) continue;
+    if (!FORCE && (now.minutes < w.from || now.minutes > w.to)) continue;
+    if (DRY) { note(`- would send ${w.id} adhkar to ${cfg.chatId}`); continue; }
+    const r = await tg(USER_BOT, "sendMessage", { chat_id: cfg.chatId, text: w.text, disable_web_page_preview: true });
+    if (r.ok) { await markState(userRef, where, { [w.marker]: state.date || now.date }); adhSent++; note(`- ADH ${w.id} (د. سلمان) sent to ${cfg.chatId}`); }
+    else note(`- ADH ${w.id} FAILED: ${r.status} ${r.desc}`);
+  }
+
+  // ٤) رسالة ولي الأمر: نسبة المذاكرة بس على شكل نجوم — كل مستقبل لوحده
+  if (state.guardianOn !== false && state.guardianText && Array.isArray(state.guardians) && state.guardians.length
+      && fresh && state.guardPostedOn !== state.date && (FORCE || now.minutes >= GUARD_AFTER)) {
+    const ok = [], failed = [];
+    for (const id of state.guardians) {
+      if (DRY) { ok.push(String(id)); continue; }
+      const r = await tg(GUARD_BOT, "sendMessage", { chat_id: String(id), text: composeGuardian(state, 2), parse_mode: "HTML" });
+      if (r.ok) { ok.push(String(id)); guardSent++; note(`- guardian (Forest) OK ${id}`); }
+      else { failed.push(String(id)); note(`- guardian FAILED ${id}: ${r.status} ${r.desc}`); }
+    }
+    if (!DRY) await markState(userRef, where, { guardPostedOn: state.date, guardianReport: { date: state.date, ok, failed } });
+  }
+}
+
+console.log(`done. nudges: ${nudgeSent}, summaries sent: ${sent}, end-of-day sent: ${eodSent}, guardian sent: ${guardSent}, adhkar sent: ${adhSent}`);
+STATUS.sent = sent; STATUS.nudges = nudgeSent; STATUS.eod = eodSent; STATUS.guardian = guardSent; STATUS.adhkar = adhSent;
+try {
+  const { writeFileSync } = await import("node:fs");
+  writeFileSync("tracker/status.json", JSON.stringify(STATUS, null, 2));
+} catch (e) {}
+note("");
+note("```json");
+note(JSON.stringify(STATUS));
+note("```");
+note("");
+note(`**totals**: nudges ${nudgeSent}, summaries ${sent}, end-of-day ${eodSent}, guardian ${guardSent}`);
