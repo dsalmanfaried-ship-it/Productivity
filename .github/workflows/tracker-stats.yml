@@ -25,6 +25,10 @@ on:
         description: "نص رسالة التجربة"
         type: string
         default: ""
+      preview:
+        description: "معاينة: عدد الرسايل (١-٤) بشكلها النهائي وبعدها قف — سيبه فاضي للتشغيل العادي"
+        type: string
+        default: ""
       probe_bot:
         description: "مين يبعت رسالة التجربة: user (بوت د. سلمان) أو guard (بوت المتابعة)"
         type: string
@@ -64,6 +68,7 @@ jobs:
           BULFADIL_BOT_TOKEN: ${{ secrets.BULFADIL_BOT_TOKEN }}
           GUARDIAN_BOT_TOKEN: ${{ secrets.GUARDIAN_BOT_TOKEN }}
           PROBE_BOT: ${{ inputs.probe_bot }}
+          PREVIEW: ${{ inputs.preview }}
           FORCE: ${{ inputs.force }}
           DRY: ${{ inputs.dry }}
           SELFTEST: ${{ inputs.selftest }}
