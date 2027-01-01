@@ -1868,6 +1868,46 @@ renderStreak(); renderNextUp();
 showView(S.view||"missions");
 </script>
 <script>
+<style>
+/* ===== polish pass 2: إيقاع واحد، تباين أهدى، حواف أنضف ===== */
+:root{
+  --r-lg:20px; --r-md:15px; --r-sm:11px;
+  --line:rgba(255,255,255,.085);
+  --dim2:#a6c3b4;
+  --shadow-soft:0 4px 14px rgba(0,0,0,.12);
+}
+body{ line-height:1.78; -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility; }
+h1,h2,h3{ letter-spacing:-.2px; font-weight:900; }
+.viewtitle h2{ font-size:20px; letter-spacing:-.3px; }
+.viewtitle{ padding:6px 4px 10px; }
+main.view{ padding-top:6px; padding-inline:12px; }
+.cnt,.stat .v,#todayNum,.prow .vv,.subcard .cnt{ font-variant-numeric:tabular-nums; letter-spacing:-.2px; }
+.titem,.subcard,.pcard,.srow,.aqrow,.redcard,.adhcard,.greet,.stat{
+  border-radius:var(--r-lg);
+  border:1px solid var(--line);
+  background:linear-gradient(180deg,rgba(255,255,255,.072),rgba(255,255,255,.045));
+  box-shadow:var(--shadow-soft);
+}
+.titem{ padding:13px 15px; }
+.subcard{ padding:14px 15px; }
+.pcard{ padding:16px; }
+button,.tab,.chip,.pill,.abtn,.mclose,.primary{
+  transition:transform .16s cubic-bezier(.2,.8,.3,1), background .2s ease, color .2s ease, border-color .2s ease, box-shadow .2s ease;
+}
+button:active,.chip:active,.pill:active,.abtn:active,.tab:active{ transform:scale(.97); }
+button:focus-visible,.chip:focus-visible,.tab:focus-visible{ outline:2px solid rgba(155,224,122,.55); outline-offset:2px; }
+.primary,.abtn.yes{ border-radius:var(--r-md); box-shadow:0 6px 18px rgba(155,224,122,.22); }
+.tab svg{ opacity:.72; transition:opacity .2s ease, transform .2s ease; }
+.tab.on svg{ opacity:1; transform:translateY(-1px); }
+.tab{ position:relative; }
+.tab.on::after{ content:''; position:absolute; bottom:6px; width:4px; height:4px; border-radius:50%; background:var(--lime); opacity:.9; }
+@keyframes vIn{ from{opacity:.6; transform:translateY(4px)} to{opacity:1; transform:none} }
+.view.active{ animation:vIn .18s ease both; }
+body.lite .view.active{ animation:none; }
+@media (prefers-reduced-motion: reduce){ .view.active{ animation:none } button:active,.chip:active,.pill:active,.abtn:active,.tab:active{ transform:none } }
+#audioQuick{ margin-top:14px; }
+#nextup{ margin-top:14px; }
+</style>
 /* ---------- PWA: install prompt, offline shell, backup ---------- */
 (function(){
   var deferred=null;
