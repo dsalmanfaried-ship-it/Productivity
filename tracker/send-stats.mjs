@@ -156,6 +156,44 @@ async function chatFor(userRef) {
   } catch (e) { return {}; }
 }
 
+// قوالب الرسايل المعتمدة (٣، ٤، ٥، ٦) — بتتبدل باليوم
+function composeStudy(st, kind) {
+  const d = new Date();
+  const dayIdx = Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 86400000);
+  const t = dayIdx % 4;
+  const open = typeof st.open === "number" ? st.open : 0;
+  const done = typeof st.doneCount === "number" ? st.doneCount : 0;
+  const pct = typeof st.pct === "number" ? st.pct : 0;
+  const ward = st.ward === true;
+  const unit = st.currentUnit || "مفيش مادة محددة";
+  const next = st.nextUnit || "";
+  const total = open + done;
+  const ramDays = Math.max(0, Math.ceil((new Date("2027-02-08T00:00:00+02:00") - d) / 86400000));
+  const filled = Math.max(0, Math.min(10, Math.round(pct / 10)));
+  const bar = "▰".repeat(filled) + "▱".repeat(10 - filled);
+  const wardLine = ward ? "🤍 الورد: تمام" : "🤍 الورد: لسه";
+  if (t === 0) {
+    return ["📊 <b>يومك</b>", bar + " <b>٪" + arNum(pct) + "</b>",
+      "خلصت " + arNum(done) + " من " + arNum(total), wardLine,
+      "🌙 رمضان فاضل " + arNum(ramDays) + " يوم"].join("\n");
+  }
+  if (t === 1) {
+    const lines = ["🎯 <b>خطة النهاردة</b>", "١. " + unit];
+    if (next) lines.push("٢. " + next);
+    lines.push((next ? "٣. " : "٢. ") + (ward ? "مراجعة خفيفة" : "الورد"));
+    lines.push("<i>ابدأ بالأصعب وأنت فايق</i>");
+    return lines.join("\n");
+  }
+  if (t === 2) {
+    return ["صباح الفلاحة يا دكتور ☀️",
+      "النهاردة " + arNum(open) + " مهمة" + (ward ? " والورد خلص" : " والورد لسه") + ".",
+      "ابدأ بواحدة صغيرة، والباقي هيمشي لوحده 💪"].join("\n");
+  }
+  return ["🕌 <b>أذكار الصباح</b> — الوقت لحد الظهر",
+    wardLine, "📚 مذاكرة: " + arNum(open) + " مهمة · " + unit,
+    "⏳ ٤٥ دقيقة كفاية تبدأ"].join("\n");
+}
+
 // سطر المذاكرة من حالة المتتبع نفسها — نفس الأرقام اللي في التطبيق
 function arNum(n) { return String(n).replace(/[0-9]/g, (x) => "٠١٢٣٤٥٦٧٨٩"[+x]); }
 function studyLine(st) {
@@ -205,14 +243,21 @@ for (const userRef of users) {
   const fresh = state.date === now.date;
   note(`- user ${userRef.id}: where=${where} date=${state.date} keys=${Object.keys(state).join(",") || "-"} field=${info.fieldExists ? "y[" + info.fieldKeys.join("/") + "]" : "n"} doc=${info.docExists ? "y[" + info.docKeys.join("/") + "]" : "n"} chat=${cfg.chatId ? "y" : "n"}`);
 
+  // معاينة: ابعت رسالة واحدة بشكلها النهائي وبعدها قف
+  if (process.env.PREVIEW === "true" && cfg.chatId) {
+    const body = composeStudy(state, "preview");
+    const r = await tg(USER_BOT, "sendMessage", { chat_id: cfg.chatId, text: body, disable_web_page_preview: true, parse_mode: "HTML" });
+    note(r.ok ? "- PREVIEW sent to " + cfg.chatId : "- PREVIEW FAILED: " + r.status + " " + r.desc);
+    process.exit(0);
+  }
+
   // ١) تنبيهات النص: ١ الظهر و٦ المغرب — كل واحد مرة واحدة في اليوم
   for (const w of NUDGES) {
     if (!cfg.chatId || !state.nudgeText || !fresh) continue;
     if (state[w.marker] === state.date) continue;
     if (!FORCE && (now.minutes < w.from || now.minutes > w.to)) continue;
     if (DRY) { note(`- would send ${w.id} nudge to ${cfg.chatId}`); continue; }
-    const line = studyLine(state);
-    const nudgeText = [state.nudgeText, line].filter(Boolean).join("\n\n");
+    const nudgeText = composeStudy(state, "nudge");
     const r = await tg(USER_BOT, "sendMessage", { chat_id: cfg.chatId, text: nudgeText, disable_web_page_preview: true });
     if (r.ok) {
       const patch = {}; patch[w.marker] = state.date; patch[w.marker + "At"] = Date.now();
@@ -229,7 +274,7 @@ for (const userRef of users) {
     if (FORCE || now.minutes >= dailyAt) {
       if (DRY) { note(`- would send (dry) type=${state.chosen || "stats"} to ${cfg.chatId}`); }
       else {
-        const pick = state.chosen && state.msgs && state.msgs[state.chosen] ? state.msgs[state.chosen] : state.message;
+        const pick = composeStudy(state, "summary");
         const r = await tg(USER_BOT, "sendMessage", { chat_id: cfg.chatId, text: pick, disable_web_page_preview: true });
         if (r.ok) {
           await markState(userRef, where, { postedOn: state.date, postedType: state.chosen || "stats", postedAt: Date.now() });
