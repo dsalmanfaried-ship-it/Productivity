@@ -70,7 +70,7 @@ jobs:
           PROBE_BOT: ${{ inputs.probe_bot }}
           PREVIEW: ${{ inputs.preview }}
           FORCE: ${{ inputs.force }}
-          DRY: ${{ inputs.dry }}
+          DRY: ${{ inputs.dry || 'true' }}   # الرسايل بقت من الـ Worker — ده احتياطي بس
           SELFTEST: ${{ inputs.selftest }}
           PROBE_CHAT: ${{ inputs.probe_chat }}
           PROBE_TEXT: ${{ inputs.probe_text }}
