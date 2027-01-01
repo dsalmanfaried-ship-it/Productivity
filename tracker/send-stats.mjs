@@ -56,6 +56,7 @@ if (process.env.SELFTEST === "true") {
     const j = await r.json().catch(() => ({}));
     if (!r.ok || !j.ok) { console.error("SELFTEST FAIL " + label + ": " + (j.description || r.status)); bad++; continue; }
     console.log("SELFTEST OK " + label + ": @" + (j.result && j.result.username) + " (" + (j.result && j.result.first_name) + ")");
+    note(`- selftest ${label}: @${(j.result && j.result.username) || "?"} — ${(j.result && j.result.first_name) || "?"}`);
   }
   process.exit(bad ? 1 : 0);
 }
