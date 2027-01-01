@@ -3910,7 +3910,6 @@ if(b&&c){b.onclick=function(){c.style.display=(c.style.display==='none')?'':'non
             var got=0;
             d.doneIds.forEach(function(id){ if(id&&!S.done[id]){ S.done[id]=true; got++; } });
             if(Array.isArray(d.wirdDays)){ S.wird=S.wird||{start:'',days:{}}; S.wird.days=S.wird.days||{}; d.wirdDays.forEach(function(k){ if(k&&!S.wird.days[k]){ S.wird.days[k]=16; got++; } }); }
-      mergeDhikr(d);
             mergeDhikr(d);
             if(got){ save(); try{paint();}catch(e){} try{renderToday();}catch(e){} try{renderProgress();}catch(e){} try{ if(window.__wird) window.__wird.render(); }catch(e){} }
           }
@@ -5529,7 +5528,7 @@ if(b&&c){b.onclick=function(){c.style.display=(c.style.display==='none')?'':'non
 <script>
 /* ================= صفحة التحليل: أرقام من اللي اتعلّم على التطبيق ================= */
 (function(){
-  var SUBJ={ar:'عربي',chem:'كيمياء',phy:'فيزياء',eng:'إنجليزي',bio:'أحياء وجيولوجيا',wal:'وليد عبد الشافي'};
+  var SUBJ={ar:'عربي',chem:'كيمياء',phy:'فيزياء',eng:'إنجليزي',bio:'أحياء وعلوم الأرض',wal:'وليد عبد الشافي'};
   function pad(n){ return (n<10?'0':'')+n; }
   function dkey(d){ d=d||new Date(); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
   function back(n){ var d=new Date(); d.setDate(d.getDate()-n); return dkey(d); }
