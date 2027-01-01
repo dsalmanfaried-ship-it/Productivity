@@ -4948,6 +4948,19 @@ if(b&&c){b.onclick=function(){c.style.display=(c.style.display==='none')?'':'non
     grid.appendChild(b);
   });
   ms.appendChild(grid);
+  var pin=document.createElement('button'); pin.type='button'; pin.id='pwaBtn'; pin.textContent='ثبّت التطبيق على الشاشة';
+  pin.onclick=function(){
+    sheet.classList.remove('on');
+    var ev=window.__installPrompt;
+    if(ev && ev.prompt){
+      try{ ev.prompt(); }catch(e){}
+      window.__installPrompt=null;
+      try{ toast('اختار «تثبيت» من الرسالة اللي فوق'); }catch(e){}
+      return;
+    }
+    try{ toast('من قائمة كروم (⋮) اختار «إضافة إلى الشاشة الرئيسية»'); }catch(e){}
+  };
+  grid.appendChild(pin);
   var inst=document.createElement('button'); inst.type='button'; inst.textContent='ضيف اختصار للشاشة';
   inst.onclick=function(){ sheet.classList.remove('on'); var b=document.getElementById('instBtn'); if(b) b.click(); };
   grid.appendChild(inst);
@@ -4993,6 +5006,18 @@ if(b&&c){b.onclick=function(){c.style.display=(c.style.display==='none')?'':'non
 })();
 </script>
 <script>
+/* ---- تثبيت التطبيق: نلتقط دعوة المتصفح ونستعملها من زرار «ثبّت التطبيق» ---- */
+(function(){
+  window.addEventListener('beforeinstallprompt',function(e){
+    e.preventDefault();
+    window.__installPrompt=e;
+    try{ var b=document.getElementById('pwaBtn'); if(b) b.textContent='ثبّت التطبيق على الشاشة ✓'; }catch(x){}
+  });
+  window.addEventListener('appinstalled',function(){
+    window.__installPrompt=null;
+    try{ toast('اتثبّت — افتحه من الشاشة الرئيسية 🤍'); }catch(x){}
+  });
+})();
 /* ---- زرار الصوت في الهيدر: كتم/تشغيل للمصدر الوحيد ---- */
 (function(){
   var btn=document.getElementById('audBtn'); if(!btn) return;
