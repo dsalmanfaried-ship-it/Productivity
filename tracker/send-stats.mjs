@@ -1,6 +1,7 @@
 // يبعت ملخص اليوم اللي التطبيق جهزه — من GitHub Actions، مش من المتصفح.
 // الأسرار من GitHub Secrets فقط: FIREBASE_SERVICE_ACCOUNT + TELEGRAM_BOT_TOKEN.
 import admin from "firebase-admin";
+import { RAM, ramDay } from "./ramadan.mjs";
 
 const SA = process.env.FIREBASE_SERVICE_ACCOUNT;
 const BOT = process.env.TELEGRAM_BOT_TOKEN;
@@ -203,7 +204,18 @@ const PEP = [
   "إنت أحسن من امبارح، ده كفاية للنهاردة ✨",
   "المنهج بيخلص بالتكرار مش بالحماس 🔁",
   "ما حدش بيحاول ويجيب صفر",
-  "خير العلم بعد الدين الطب"
+  "خير العلم بعد الدين الطب",
+  "خد نفس عميق، وابدأ من أول سطر 📖",
+  "النهاردة أحسن من امبارح، وبكرة أحسن من النهاردة 📈",
+  "لو خلصت مهمة واحدة صح، إنت كسبت اليوم ✅",
+  "التركيز مهارة بتتعلّم بالتكرار 🧠",
+  "اللي بيخطط قبل ما يذاكر، بيوفر نص الوقت 🗒",
+  "بلاش تذاكر وأنت جعان أو نعسان — نضّم الأول 💚",
+  "ابدأ باللي بتكرهه، والباقي هيبقى سهل 😄",
+  "المذاكرة في نفس الوقت كل يوم بتخلي المخ جاهز ⏰",
+  "شيل المشتتات من على المكتب، وهتلاقي نفسك بتذاكر 📵",
+  "خطة اليوم أهم من خطة الشهر 📝",
+  "لو فاتك يوم، متسيبش الأسبوع يفوت 🚀"
 ];
 
 // جُمل بيتية مصرية خفيفة — رسالة مستقلة لأهل البيت
@@ -251,7 +263,16 @@ const FUN = [
   "سيبوه يقفل الباب، ده مش زعل… ده تركيز 🚪",
   "المذاكرة عايزة أكل خفيف، مش وليمة 🥗😄",
   "حد يبص على الساعة، عشان الوقت بيجري ⏰",
-  "لو لقيتوه بيبص في السقف، ده بيفكر… غالبًا 😄"
+  "لو لقيتوه بيبص في السقف، ده بيفكر… غالبًا 😄",
+  "حد يفتكر إن في حد بيذاكر في البيت ده؟ 😄",
+  "الواي فاي شغال، والمذاكرة شغالة… تعاونوا 🤝",
+  "شوية سكوت، فيه فصل جوه البيت 📚",
+  "اللي بيجيب سناكس للدكتور، له دعوة حلوة 🤲😄",
+  "بلاش نفتح مواضيع دلوقتي، الدكتور في العمق 🕳😄",
+  "الشاي بالنعناع للدكتور، والباقي يذاكر 😄",
+  "حد يقفل النور في الأوضة التانية، توفير طاقة 🔌😄",
+  "مفيش أغاني، فيه صوت قلم على ورق ✏️",
+  "الدكتور في محاضرة مع نفسه، ممنوع المقاطعة 🤫"
 ];
 // أدعية وآيات قصيرة، مقسّمة بمواضيع
 const DUAS = [
@@ -331,7 +352,13 @@ const DUAS = [
   { cat: "evening", t: "أمسينا وأمسى الملك لله، والحمد لله" },
   { cat: "evening", t: "اللهم إني أسألك خير هذه الليلة وخير ما فيها" },
   { cat: "evening", t: "اللهم اجعل ليلتي هذه راحة وسكينة" },
-  { cat: "evening", t: "اللهم اجعل نومي راحة لجسدي وقلبي" }
+  { cat: "evening", t: "اللهم اجعل نومي راحة لجسدي وقلبي" },
+  { cat: "knowledge", t: "اللهم اجعل العلم النافع رفيقي في طريقي" },
+  { cat: "strive", t: "اللهم لا تحرمنا أجر ما عملنا" },
+  { cat: "gratitude", t: "اللهم اجعلنا من عبادك الشاكرين الصابرين" },
+  { cat: "child", t: "اللهم اجعله من العلماء العاملين الصالحين" },
+  { cat: "success", t: "اللهم اجعل خطواتي كلها خيرًا" },
+  { cat: "steadfast", t: "اللهم اجعلني ممن يستمعون القول فيتبعون أحسنه" }
 ];
 
 function pickVariant(n, seed) { return ((seed % n) + n) % n; }
@@ -454,10 +481,41 @@ function pickSayFresh(st) { return "📜 " + SAY[pickFresh(st, "say", SAY.length
 const EMO = ["💬", "🔥", "💪", "🌟", "⚡", "🌿", "🎯", "🚀", "✨", "🙌", "🌱", "🫶", "🧠", "📚", "🏅", "🌤", "💚", "🕊", "🍀", "⭐", "🌈", "🤍", "👏", "🎉"];
 function emoPick() { return EMO[Math.floor(Math.random() * EMO.length)]; }
 
+// توازن دين ودنيا
+const BAL = [
+  "المذاكرة عبادة لو نويت بيها النفع 🤍",
+  "طلب العلم طريق للجنة — قال ﷺ: «من سلك طريقًا يبتغي فيه علمًا سهّل الله له طريقًا إلى الجنة» 🕌",
+  "جسمك أمانة — نام بدري وقوم بدري، والدنيا هتظبط ⏰",
+  "بِرّ الوالدين عبادة — مكالمة صغيرة بتفرّح 🤍",
+  "الأمانة في الشغل عبادة — اعمل اللي عليك وأحسن فيه 💪",
+  "اشكر اللي معاك، واطلب المزيد 🤍",
+  "اعمل لدنياك كأنك تعيش أبدًا، واعمل لآخرتك كأنك تموت غدًا 🌿",
+  "صلّي الفجر، وابدأ المذاكرة قبل ما الدنيا تصحّي ☀️",
+  "خد بريك تصلّي فيه، وارجع أصفى 🕌",
+  "امشي ١٠ دقايق بين مذاكرة ومذاكرة — الدماغ بتشتغل أحسن 🚶",
+  "النية الصالحة بتحوّل العادة عبادة 🤍",
+  "الدنيا مزرعة الآخرة — كل جهد بيتحسب 🌱",
+  "خد حق جسمك من الراحة، مش كسل — ده توازن 💚",
+  "البركة في الوقت لما تطيع ربنا فيه ⏰",
+  "النجاح مش بس درجة، كمان خلق 🤝",
+  "ساعد حد في مذاكرة — العلم بينمو لما تشاركه 📚",
+  "ادعي قبل ما تبدأ، وبعد ما تخلص اشكر 🤲",
+  "المذاكرة مش بديل عن الصلاة — الصلاة الأول ⏳",
+  "يومك فيه حق لربك، وحق لنفسك، وحق لأهلك 🤍",
+  "الاجتهاد من غير أمانة مش نجاح 💪",
+  "لو تعبت، صلّي ركعتين وارجع — القلب بيهدى 🕌",
+  "قوم امشي شوية في الهوا، وارجع بدماغ صافية 🍃",
+  "الرزق بيد الله، والسعي عليك — اعمل وسيب الباقي 🤲",
+  "خليك صادق في كلامك، ولو على نفسك 🤝"
+];
+function pickBalFresh(st) { return BAL[pickFresh(st, "bal", BAL.length)]; }
+
+
 // آخر سطر: تحفيز أو مقولة — عشوائي
 function composeStudy(st, kind, slot) {
   const base = composeStudyBase(st, kind, slot);
-  const line = Math.random() < 0.25 ? pickSayFresh(st) : emoPick() + " " + pickPepFresh(st);
+  const r = Math.random();
+  const line = r < 0.40 ? emoPick() + " " + pickPepFresh(st) : r < 0.72 ? "🌿 " + pickBalFresh(st) : pickSayFresh(st);
   return base + "\n" + line + (Math.random() < 0.5 ? " " + emoPick() : "");
 }
 
@@ -547,7 +605,7 @@ const ADH = [
   { id: "adhE", marker: "adhEPostedOn", from: 18 * 60, to: 21 * 60,
     text: "أذكار المساء — الوقت لحد المغرب.\n\nدقيقتين قبل ما اليوم يخلص: قولها، واقفل يومك مرتاح." }
 ];
-let nudgeSent = 0, sent = 0, eodSent = 0, guardSent = 0, adhSent = 0, funSent = 0;
+let nudgeSent = 0, sent = 0, eodSent = 0, guardSent = 0, adhSent = 0, funSent = 0, ramSent = 0;
 
 for (const userRef of users) {
   STATUS.users++;
@@ -664,6 +722,40 @@ for (const userRef of users) {
     else note(`- ADH ${w.id} FAILED: ${r.status} ${r.desc}`);
   }
 
+  // ٣.٧) رمضان: سحور، ورد، تنبيه، إفطار، أذكار، عشر أواخر، ليلة القدر — بيشتغل من ٨ فبراير ٢٠٢٧
+  const ramN = ramDay(now.date);
+  if (ramN && state.ramadanOff !== true && cfg.chatId) {
+    const RAMS = [
+      { id: "suhoor", marker: "ramSuhoorOn", from: 3 * 60, to: 4 * 60 + 30, pool: RAM.suhoor },
+      { id: "ward", marker: "ramWardOn", from: 9 * 60, to: 11 * 60, pool: RAM.ward },
+      { id: "remind", marker: "ramRemindOn", from: 13 * 60, to: 14 * 60 + 30, pool: RAM.remind },
+      { id: "iftar", marker: "ramIftarOn", from: 17 * 60, to: 17 * 60 + 50, pool: RAM.iftar },
+      { id: "adhkar", marker: "ramAdhkarOn", from: 18 * 60 + 30, to: 19 * 60 + 30, pool: RAM.adhkar },
+      { id: "lastTen", marker: "ramLastTenOn", from: 20 * 60 + 30, to: 21 * 60 + 30, pool: RAM.lastTen, when: () => ramN >= 21 },
+      { id: "qadr", marker: "ramQadrOn", from: 21 * 60 + 30, to: 22 * 60 + 30, pool: RAM.qadr, when: () => ramN >= 21 }
+    ];
+    for (const w of RAMS) {
+      if (w.when && !w.when()) continue;
+      if (state[w.marker] === now.date) continue;
+      if (!FORCE && (now.minutes < w.from || now.minutes > w.to)) continue;
+      if (DRY) { note(`- would send ramadan ${w.id} to ${cfg.chatId}`); continue; }
+      const idxs = w.pool.map((_, i) => i);
+      const body = w.pool[pickFreshIdx(state, "ram:" + w.id, idxs)];
+      const r = await tg(USER_BOT, "sendMessage", { chat_id: cfg.chatId, text: body, disable_web_page_preview: true, parse_mode: "HTML" });
+      if (r.ok) { await markState(userRef, where, { [w.marker]: now.date }); ramSent++; note(`- RAMADAN ${w.id} sent to ${cfg.chatId}`); }
+      else note(`- RAMADAN ${w.id} FAILED: ${r.status} ${r.desc}`);
+    }
+    const dayMap = { 1: 0, 15: 1, 20: 2, 30: 3 };
+    if (dayMap[ramN] !== undefined && state.ramDayOn !== now.date && (FORCE || (now.minutes >= 7 * 60 && now.minutes <= 8 * 60 + 30))) {
+      if (DRY) { note(`- would send ramadan day ${ramN}`); }
+      else {
+        const r = await tg(USER_BOT, "sendMessage", { chat_id: cfg.chatId, text: RAM.days[dayMap[ramN]], disable_web_page_preview: true, parse_mode: "HTML" });
+        if (r.ok) { await markState(userRef, where, { ramDayOn: now.date }); ramSent++; note(`- RAMADAN day ${ramN} sent to ${cfg.chatId}`); }
+        else note(`- RAMADAN day FAILED: ${r.status} ${r.desc}`);
+      }
+    }
+  }
+
   // ٤) رسالة ولي الأمر: نسبة المذاكرة بس على شكل نجوم — كل مستقبل لوحده
   if (state.guardianOn !== false && state.guardianText && Array.isArray(state.guardians) && state.guardians.length
       && fresh && state.guardPostedOn !== state.date && (FORCE || now.minutes >= GUARD_AFTER)) {
@@ -683,7 +775,7 @@ for (const userRef of users) {
   }
 }
 
-console.log(`done. nudges: ${nudgeSent}, summaries sent: ${sent}, end-of-day sent: ${eodSent}, guardian sent: ${guardSent}, adhkar sent: ${adhSent}, fun lines sent: ${funSent}`);
+console.log(`done. nudges: ${nudgeSent}, summaries sent: ${sent}, end-of-day sent: ${eodSent}, guardian sent: ${guardSent}, adhkar sent: ${adhSent}, fun lines sent: ${funSent}, ramadan sent: ${ramSent}`);
 STATUS.sent = sent; STATUS.nudges = nudgeSent; STATUS.eod = eodSent; STATUS.guardian = guardSent; STATUS.adhkar = adhSent;
 try {
   const { writeFileSync } = await import("node:fs");
