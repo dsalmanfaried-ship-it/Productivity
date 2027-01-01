@@ -157,60 +157,7 @@ async function chatFor(userRef) {
 }
 
 // مكتبة القوالب: ٤ عائلات × ٤ نسخ = ١٦ شكل، كلهم في نفس الروح اللي عجبته
-function pickVariant(n, seed) { return ((seed % n) + n) % n; }
-function bar10(pct) { const f = Math.max(0, Math.min(10, Math.round(pct / 10))); return "▰".repeat(f) + "▱".repeat(10 - f); }
-function barSq(pct) { const f = Math.max(0, Math.min(8, Math.round(pct / 12.5))); return "■".repeat(f) + "□".repeat(8 - f); }
-
-function composeStudyBase(st, kind, slot) {
-  const d = new Date();
-  const dayIdx = Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 86400000);
-  const open = typeof st.open === "number" ? st.open : 0;
-  const done = typeof st.doneCount === "number" ? st.doneCount : 0;
-  const pct = typeof st.pct === "number" ? st.pct : 0;
-  const ward = st.ward === true;
-  const unit = st.currentUnit || "مفيش مادة محددة";
-  const next = st.nextUnit || "";
-  const total = open + done;
-  const ramDays = Math.max(0, Math.ceil((new Date("2027-02-08T00:00:00+02:00") - d) / 86400000));
-  const wA = ward ? "🤍 الورد: تمام ✅" : "🤍 الورد: لسه ⏳";
-  const wB = ward ? "🌿 الورد متغطي ✅" : "🌱 الورد مستني ⏳";
-  const seed = dayIdx * 3 + (slot || 0);
-  const fam = pickVariant(4, dayIdx + (slot || 0));
-
-  if (fam === 0) {                        // شريط تقدّم
-    const v = pickVariant(4, seed);
-    if (v === 0) return ["📊 <b>يومك</b> 🗓", bar10(pct) + " <b>٪" + arNum(pct) + "</b>", "✅ خلصت " + arNum(done) + " · ⏳ فاضل " + arNum(open), wA, "🌙 رمضان فاضل " + arNum(ramDays) + " يوم 🌟"].join("\n");
-    if (v === 1) return ["🚀 <b>خط الشغل النهاردة</b>", barSq(pct) + " ٪" + arNum(pct) + " 💪", "✅ " + arNum(done) + " خلصوا · ⏳ " + arNum(open) + " فاضلين", wB, "🎯 خد واحدة كمان وخلاص"].join("\n");
-    if (v === 2) return ["🎯 <b>٪" + arNum(pct) + "</b> من يومك خلص 🔥", bar10(pct), "⏳ فاضل " + arNum(open) + " مهمة" + (ward ? " · 🤍 والورد تمام" : " · 🤍 والورد لسه"), "👏 كمّل بنفس النَفَس"].join("\n");
-    return ["⏱ <b>وضعك دلوقتي</b> 📈", "✅ خلصت <b>" + arNum(done) + "</b> · ⏳ فاضل <b>" + arNum(open) + "</b>", bar10(pct) + " ٪" + arNum(pct) + " ✨", wA].join("\n");
-  }
-  if (fam === 1) {                        // خطة مرقّمة
-    const v = pickVariant(4, seed);
-    const third = ward ? "مراجعة خفيفة 📖" : "الورد 🤍";
-    if (v === 0) return ["🎯 <b>خطة النهاردة</b> 📋", "١. " + unit + " 📚", next ? "٢. " + next + " 📝" : "", (next ? "٣. " : "٢. ") + third, "💡 <i>ابدأ بالأصعب وأنت فايق</i>"].filter(Boolean).join("\n");
-    if (v === 1) return ["🏁 <b>ابدأ من هنا</b> 👇", "• " + unit + " 📚", next ? "• " + next + " 📝" : "", "• " + third, "🐢 خدها واحدة واحدة، مش لازم تخلص كل حاجة دلوقتي."].filter(Boolean).join("\n");
-    if (v === 2) return ["📌 <b>اللي عليك النهاردة</b> 🗒", "١) " + unit + " 📚", next ? "٢) " + next + " 📝" : "", (next ? "٣) " : "٢) ") + third, "⚡ لو خلصت أول واحدة قبل ما تقوم، اليوم كسب."].filter(Boolean).join("\n");
-    return ["🧭 <b>ترتيب مقترح</b>", "📚 " + unit + " ← ابدأ بيها", next ? "📝 " + next + " ← بعدها" : "", "🤍 " + third + " ← واقفل بسرعة", "⏳ ٢٥ دقيقة تركيز وبس"].filter(Boolean).join("\n");
-  }
-  if (fam === 2) {                        // ودّي قصير
-    const v = pickVariant(4, seed);
-    if (v === 0) return ["☀️ صباح الفلاحة يا دكتور", "النهاردة " + arNum(open) + " مهمة 📚" + (ward ? " والورد خلص 🤍" : " والورد لسه 🤍") + ".", "🚀 ابدأ بواحدة صغيرة، والباقي هيمشي لوحده 💪"].join("\n");
-    if (v === 1) return ["🌿 يا دكتور", "فاضل " + arNum(open) + " مهمة بس ⏳، و" + (ward ? "الورد تمام 🤍" : "الورد مستنيك 🤍") + ".", "⚡ نص ساعة وهتبقى في النص 💪"].join("\n");
-    if (v === 2) return ["🙂 إزيك يا دكتور", "خلّي أول حاجة النهاردة " + unit + " 📚.", "🎯 لو خلصتها، الباقي هيبان سهل ✨"].join("\n");
-    return ["🌙 مساء الخير يا دكتور", "يومك " + arNum(pct) + "٪ 📊 — مش وحش خالص 👏", ward ? "🤍 الورد متغطي، فاضل بس المهام ✅" : "⏳ فاضل شوية مهام والورد 🤍", "🌜 خطوة كمان وتقفل يومك مرتاح 😌", "🤲 " + pickDua("evening", seed)].join("\n");
-  }
-  // ديني + دراسي
-  const v = pickVariant(4, seed);
-  const cairoMin = nowIn("Africa/Cairo").minutes;
-  const adh = cairoMin < 12 * 60 ? "🕌 <b>أذكار الصباح</b> ☀️ — الوقت لحد الظهر" : cairoMin >= 16 * 60 ? "🕌 <b>أذكار المساء</b> 🌙 — الوقت لحد المغرب" : "🕌 <b>أذكارك</b> 🤍 — دقيقتين وخلاص";
-  if (v === 0) return [adh, wA, "📚 مذاكرة: " + arNum(open) + " مهمة · " + unit, "⏳ ٤٥ دقيقة كفاية تبدأ 🚀"].join("\n");
-  if (v === 1) return [adh, "📖 وردك النهاردة: " + (ward ? "خلص ✅" : "لسه ⏳"), "🎯 " + unit + (next ? " وبعدها " + next : "") + " 📚", "🌿 ابدأ بالديني، وبعده المذاكرة هتبقى أخف 💚"].join("\n");
-  if (v === 2) return ["🌿 <b>قبل ما تبدأ</b> 🕌", "اقرا أذكارك الأول — " + (ward ? "ووردك تمام ✅" : "ووردك لسه ⏳"), "📚 بعدها: " + unit, "📖 ﴿وَقُل رَّبِّ زِدْنِي عِلْمًا﴾"].join("\n");
-  return [adh, "🔸 فاضل: " + arNum(open) + " مهمة ⏳ · " + arNum(pct) + "٪ من يومك 📊", "🔸 الوحدة: " + unit + " 📚", "🤲 " + pickDua("study", seed), "💚 ربنا يوفقك"].join("\n");
-}
-
-// أدعية وآيات قصيرة ثابتة، مقسّمة بمواضيع
-// سطور تحفيزية قصيرة للطالب — بتتغيّر كل يوم
+// سطور تحفيزية قصيرة للطالب
 const PEP = [
   "مش لازم تخلص كل حاجة، لازم تبدأ 🤍",
   "٢٥ دقيقة تركيز أحسن من ٣ ساعات تصفح ⏳",
@@ -235,11 +182,31 @@ const PEP = [
   "الهدف مش يوم مثالي، الهدف إنك متملّش 💚",
   "إنت مش متأخر، إنت بس لسه بادئ 🌱",
   "خلّي الورد الأول، والباقي ربنا بيسهّله 🤍",
-  "خدها بالحبة، ومتفرّطش في يوم واحد 🍬"
+  "خدها بالحبة، ومتفرّطش في يوم واحد 🍬",
+  "المذاكرة الهادية أحسن من المذاكرة الغضبانة 😌",
+  "لو خلصت نص المنهج، إنت مش متأخر، إنت في النص 💪",
+  "ذاكر وأنت فاهم إن ده لمصلحتك، مش عشان حد 🎯",
+  "خد بريك ١٠ دقايق، بس متفتحش السوشيال 📵",
+  "يوم صعب مش معناه إنك مش قادر، معناه إنك بتتعلم 🌿",
+  "اللي فات مش هيتبدل، اللي جاي في إيدك تغيّره 🔁",
+  "ابدأ بأصعب مادة وأنت فايق 🧠",
+  "كل مراجعة صغيرة بتفرق في آخر السنة 📖",
+  "لو مش قادر تركّز، غيّر المكان وارجع ⤴️",
+  "نفسك أمانة، والمذاكرة جزء من حفظها 🤍",
+  "مش كل يوم هيبقى قوي، بس كل يوم بيفرق 📊",
+  "اللي بيتعب شوية دلوقتي، بيرتاح كتير بعدين 🌤",
+  "اكتب اللي عليك النهاردة، وخلّصه واحد واحد 📝",
+  "متسيبش حاجة للنهاية، النهاية بتبقى زحمة 🚦",
+  "حتى ١٥ دقيقة مذاكرة، أحسن من صفر 🙌",
+  "خدها خطوة خطوة، والسكة بتبان وأنت ماشي 🛤",
+  "ربنا مع اللي بيجتهد، ولو تعب شوية 💚",
+  "إنت أحسن من امبارح، ده كفاية للنهاردة ✨",
+  "المنهج بيخلص بالتكرار مش بالحماس 🔁",
+  "ما حدش بيحاول ويجيب صفر",
+  "خير العلم بعد الدين الطب"
 ];
-function pickPep(seed) { return PEP[((seed % PEP.length) + PEP.length) % PEP.length]; }
 
-// جُمل بيتية مصرية خفيفة لرسالة ولي الأمر — دمها خفيف والأصل محترم
+// جُمل بيتية مصرية خفيفة — رسالة مستقلة لأهل البيت
 const FUN = [
   "نسيتوا تعملوا شاي ☕",
   "مش مقدّرين اللي بيذاكر 😄",
@@ -260,19 +227,33 @@ const FUN = [
   "شوية هدوء، شوية دعاء، وشوية شاي — وخلاص ☕🤍",
   "لو سمعتوا «آه مش فاهم» — دي علامة إنه شغال 😄",
   "الأكل لوحده مش هيزاكر، لازم حد يقعد معاه 🍽😄",
-  "شوية نت كويس والنت بطيء… يعني الجو مناسب 😄"
+  "النت بطيء والواي فاي سريع… يعني الجو مناسب 😄",
+  "ممنوع الخبط على الباب، فيه امتحان جوه 🚪😄",
+  "حد يبعتله حاجة حلوة، المخ محتاج سكر 🍫",
+  "سيبوه لوحده شوية، ده بيذاكر مش بيلعب 🎮😄",
+  "لو قعد يشتكي من المنهج، ده طبيعي… كمّلوا سكوت 🤫",
+  "الشاي الأول، وبعدها الدرجات العالية ☕📈",
+  "البيت النهاردة بيت مذاكرة، ممنوع الأغاني العالية 🎧😄",
+  "فيه واحد في البيت شغال، مش نايم… صدقوني 😴😄",
+  "حد يفتح الشباك، الجو بيتظبط بالمذاكرة 🪟",
+  "المذاكرة عايزة هدوء، والهدوء عايز تعاون 🤝",
+  "لو حد زار، خلّوا الزيارة قصيرة، الدكتور مشغول 🚶😄",
+  "شوية مية وشوية تركيز، وبعدها النتيجة تتكلم 💧",
+  "مفيش حد ينده عليه من الأوضة التانية، ابعتوا رسالة 📩😄",
+  "الشاحن بتاع اللابتوب أهم من شاحن الموبايل النهاردة 🔌",
+  "خفّفوا التلفزيون، الأذن بتسمع كل حاجة 👂😄",
+  "حد يعمله كوباية ينسون، بيظبط التركيز 🌿",
+  "الفطار بدري، عشان اليوم يطول 🍳",
+  "ممنوع «يلا نخرج» النهاردة، بعد الامتحانات 🚗😄",
+  "اللي بيسأل «خلصت امتى؟» — يجهّز الشاي أحسن ☕😄",
+  "الدوشة بتوصل للأوضة، والتركيز بيطير 🕊😄",
+  "شوية تشجيع بدل الأسئلة، وكل حاجة هتبقى تمام 💚",
+  "سيبوه يقفل الباب، ده مش زعل… ده تركيز 🚪",
+  "المذاكرة عايزة أكل خفيف، مش وليمة 🥗😄",
+  "حد يبص على الساعة، عشان الوقت بيجري ⏰",
+  "لو لقيتوه بيبص في السقف، ده بيفكر… غالبًا 😄"
 ];
-function pickFun(seed) { return FUN[((seed % FUN.length) + FUN.length) % FUN.length]; }
-
-// سطر تحفيزي واحد في آخر كل رسالة مذاكرة
-function composeStudy(st, kind, slot) {
-  const d = new Date();
-  const dayIdx = Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 86400000);
-  const seed = dayIdx * 3 + (slot || 0);
-  const emo = ["💬", "🔥", "💪", "🌟", "⚡", "🌿", "🎯", "🚀"][((seed % 8) + 8) % 8];
-  return composeStudyBase(st, kind, slot) + "\n" + emo + " " + pickPep(seed);
-}
-
+// أدعية وآيات قصيرة، مقسّمة بمواضيع
 const DUAS = [
   // للطالب
   { cat: "study", t: "﴿رَّبِّ زِدْنِي عِلْمًا﴾" },
@@ -280,21 +261,36 @@ const DUAS = [
   { cat: "study", t: "اللهم لا سهلَ إلا ما جعلته سهلًا" },
   { cat: "study", t: "اللهم إني أسألك فهمًا كفهم الأنبياء" },
   { cat: "study", t: "اللهم بارك لي في وقتي وذهني" },
+  { cat: "study", t: "اللهم اجعل المذاكرة سهلة عليّ، وبارك في جهدي" },
+  { cat: "study", t: "اللهم أذهب عني النسيان، وذكّرني ما نسيت" },
+  { cat: "study", t: "اللهم اجعل لي همة لا تنكسر، وعزمًا لا يلين" },
   // العلم
   { cat: "knowledge", t: "﴿وَقُل رَّبِّ زِدْنِي عِلْمًا﴾" },
   { cat: "knowledge", t: "﴿رَبِّ اشْرَحْ لِي صَدْرِي وَيَسِّرْ لِي أَمْرِي﴾" },
   { cat: "knowledge", t: "اللهم علّمني ما ينفعني وانفعني بما علّمتني" },
   { cat: "knowledge", t: "اللهم ألهمني الصواب في الجواب" },
+  { cat: "knowledge", t: "﴿وَعَلَّمَكَ مَا لَمْ تَكُن تَعْلَمُ﴾" },
+  { cat: "knowledge", t: "﴿يَرْفَعِ اللَّهُ الَّذِينَ آمَنُوا مِنكُمْ وَالَّذِينَ أُوتُوا الْعِلْمَ دَرَجَاتٍ﴾" },
+  { cat: "knowledge", t: "اللهم اجعل العلم حجة لي لا عليّ" },
+  { cat: "knowledge", t: "اللهم ارزقني علمًا نافعًا وعملًا متقبلًا" },
   // السعي والاجتهاد
   { cat: "strive", t: "﴿وَقُلِ اعْمَلُوا فَسَيَرَى اللَّهُ عَمَلَكُمْ﴾" },
   { cat: "strive", t: "﴿إِنَّ اللَّهَ لَا يُضِيعُ أَجْرَ الْمُحْسِنِينَ﴾" },
   { cat: "strive", t: "اللهم أعنّي ولا تعن عليّ" },
   { cat: "strive", t: "﴿وَمَن يَتَّقِ اللَّهَ يَجْعَل لَّهُ مَخْرَجًا﴾" },
+  { cat: "strive", t: "﴿وَأَن لَّيْسَ لِلْإِنسَانِ إِلَّا مَا سَعَى﴾" },
+  { cat: "strive", t: "﴿فَإِذَا عَزَمْتَ فَتَوَكَّلْ عَلَى اللَّهِ﴾" },
+  { cat: "strive", t: "اللهم بارك في جهدي ولا تضيّع تعبي" },
+  { cat: "strive", t: "اللهم اجعل سعيي مشكورًا" },
   // الشكر
   { cat: "gratitude", t: "﴿لَئِن شَكَرْتُمْ لَأَزِيدَنَّكُمْ﴾" },
   { cat: "gratitude", t: "الحمد لله الذي بنعمته تتم الصالحات" },
   { cat: "gratitude", t: "اللهم أعنّي على ذكرك وشكرك وحسن عبادتك" },
   { cat: "gratitude", t: "﴿وَأَمَّا بِنِعْمَةِ رَبِّكَ فَحَدِّثْ﴾" },
+  { cat: "gratitude", t: "﴿الْحَمْدُ لِلَّهِ الَّذِي هَدَانَا لِهَذَا﴾" },
+  { cat: "gratitude", t: "اللهم لك الحمد كما ينبغي لجلال وجهك" },
+  { cat: "gratitude", t: "الحمد لله على نعمة العقل والوقت" },
+  { cat: "gratitude", t: "اللهم اجعلني من الشاكرين" },
   // دعاء الوالد لولده
   { cat: "child", t: "﴿رَبِّ هَبْ لِي مِنَ الصَّالِحِينَ﴾" },
   { cat: "child", t: "﴿رَبَّنَا هَبْ لَنَا مِنْ أَزْوَاجِنَا وَذُرِّيَّاتِنَا قُرَّةَ أَعْيُنٍ﴾" },
@@ -304,69 +300,215 @@ const DUAS = [
   { cat: "child", t: "اللهم إني أسألك له التوفيق والسداد" },
   { cat: "child", t: "اللهم بارك له في وقته وذهنه، واجعل عمله خالصًا لوجهك" },
   { cat: "child", t: "اللهم اجعله قرة عين لي، وبارك لي فيه" },
+  { cat: "child", t: "اللهم اجعله بارًّا بي، واجعله من الصالحين" },
+  { cat: "child", t: "اللهم وفّقه في دراسته، وبارك له في مستقبله" },
+  { cat: "child", t: "اللهم احفظه من كل سوء، واجعل طريقه سهلًا" },
+  { cat: "child", t: "﴿وَأَصْلِحْ لِي فِي ذُرِّيَّتِي﴾" },
   // التوفيق
   { cat: "success", t: "اللهم وفّقني لما تحب وترضى" },
   { cat: "success", t: "اللهم إني أسألك التوفيق والسداد في أمري" },
   { cat: "success", t: "﴿رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً﴾" },
   { cat: "success", t: "اللهم يَسِّر ولا تُعَسِّر" },
+  { cat: "success", t: "اللهم سدّد خطاي ووفّقني" },
+  { cat: "success", t: "اللهم اجعل لي من كل همّ فرجًا" },
+  { cat: "success", t: "﴿وَعَسَى أَن تَكْرَهُوا شَيْئًا وَهُوَ خَيْرٌ لَّكُمْ﴾" },
+  { cat: "success", t: "اللهم اجعل نهايتي نهاية حسنة" },
   // الثبات
   { cat: "steadfast", t: "يا مقلّب القلوب ثبّت قلبي على دينك" },
   { cat: "steadfast", t: "اللهم إني أعوذ بك من الهمّ والحزن" },
   { cat: "steadfast", t: "اللهم اجعل العمل خالصًا لوجهك الكريم" },
   { cat: "steadfast", t: "حسبي الله ونعم الوكيل" },
-  // صباح ومساء
+  { cat: "steadfast", t: "اللهم ثبّتني على الطاعة" },
+  { cat: "steadfast", t: "اللهم لا تكلني إلى نفسي طرفة عين" },
+  { cat: "steadfast", t: "﴿فَاصْبِرْ إِنَّ وَعْدَ اللَّهِ حَقٌّ﴾" },
+  { cat: "steadfast", t: "اللهم اجعل قلبي مطمئنًا بذكرك" },
+  // صباح
   { cat: "morning", t: "أصبحنا وأصبح الملك لله، والحمد لله" },
   { cat: "morning", t: "اللهم بك أصبحنا، وبك أمسينا، وبك نحيا" },
+  { cat: "morning", t: "اللهم إني أسألك علمًا نافعًا في يومي هذا" },
+  { cat: "morning", t: "اللهم اجعل يومي هذا خير أيامي" },
+  // مساء
   { cat: "evening", t: "أمسينا وأمسى الملك لله، والحمد لله" },
-  { cat: "evening", t: "اللهم إني أسألك خير هذه الليلة وخير ما فيها" }
+  { cat: "evening", t: "اللهم إني أسألك خير هذه الليلة وخير ما فيها" },
+  { cat: "evening", t: "اللهم اجعل ليلتي هذه راحة وسكينة" },
+  { cat: "evening", t: "اللهم اجعل نومي راحة لجسدي وقلبي" }
 ];
-function pickDua(cat, seed) {
-  const pool = DUAS.filter((d) => d.cat === cat);
-  const list = pool.length ? pool : DUAS;
-  return list[((seed % list.length) + list.length) % list.length].t;
+
+function pickVariant(n, seed) { return ((seed % n) + n) % n; }
+function bar10(pct) { const f = Math.max(0, Math.min(10, Math.round(pct / 10))); return "▰".repeat(f) + "▱".repeat(10 - f); }
+function barSq(pct) { const f = Math.max(0, Math.min(8, Math.round(pct / 12.5))); return "■".repeat(f) + "□".repeat(8 - f); }
+
+// اختيار عشوائي مع منع التكرار في آخر ٧ أيام — بيتسجّل في حالة المتتبع
+let RECENT_DIRTY = false;
+function pickFreshIdx(st, kind, indices) {
+  const today = nowIn("Africa/Cairo").date;
+  const store = (st._recent = st._recent || {});
+  const arr = Array.isArray(store[kind]) ? store[kind].slice() : [];
+  const cutoff = new Date(today + "T00:00:00+02:00").getTime() - 7 * 86400000;
+  const kept = arr.filter((e) => {
+    const p = String(e).split("@");
+    const i = Number(p[0]);
+    const t = new Date(String(p[1]) + "T00:00:00+02:00").getTime();
+    return t >= cutoff && indices.indexOf(i) >= 0;
+  });
+  const used = new Set(kept.map((e) => Number(String(e).split("@")[0])));
+  let pool = indices.filter((i) => !used.has(i));
+  if (!pool.length) { pool = indices.slice(); kept.length = 0; }
+  const pick = pool[Math.floor(Math.random() * pool.length)];
+  kept.push(pick + "@" + today);
+  store[kind] = kept;
+  RECENT_DIRTY = true;
+  return pick;
+}
+function pickFresh(st, kind, n) { const a = []; for (let i = 0; i < n; i++) a.push(i); return pickFreshIdx(st, kind, a); }
+function pickDuaFresh(st, cat) {
+  const idx = DUAS.map((d, i) => (d.cat === cat ? i : -1)).filter((i) => i >= 0);
+  return DUAS[pickFreshIdx(st, "dua:" + cat, idx.length ? idx : DUAS.map((d, i) => i))].t;
+}
+function pickPepFresh(st) { return PEP[pickFresh(st, "pep", PEP.length)]; }
+function pickFunFresh(st) { return FUN[pickFresh(st, "fun", FUN.length)]; }
+
+// رسايل المذاكرة: ٦ عائلات × ٤ = ٢٤ شكل
+function composeStudyBase(st, kind, slot) {
+  const d = new Date();
+  const open = typeof st.open === "number" ? st.open : 0;
+  const done = typeof st.doneCount === "number" ? st.doneCount : 0;
+  const pct = typeof st.pct === "number" ? st.pct : 0;
+  const ward = st.ward === true;
+  const unit = st.currentUnit || "مفيش مادة محددة";
+  const next = st.nextUnit || "";
+  const ramDays = Math.max(0, Math.ceil((new Date("2027-02-08T00:00:00+02:00") - d) / 86400000));
+  const wA = ward ? "🤍 الورد: تمام ✅" : "🤍 الورد: لسه ⏳";
+  const wB = ward ? "🌿 الورد متغطي ✅" : "🌱 الورد مستني ⏳";
+  const s = pickFresh(st, "shape:study", 24);
+  const fam = Math.floor(s / 4), v = s % 4;
+
+  if (fam === 0) {                        // شريط تقدّم
+    if (v === 0) return ["📊 <b>يومك</b> 🗓", bar10(pct) + " <b>٪" + arNum(pct) + "</b>", "✅ خلصت " + arNum(done) + " · ⏳ فاضل " + arNum(open), wA].join("\n");
+    if (v === 1) return ["🚀 <b>خط الشغل النهاردة</b>", barSq(pct) + " ٪" + arNum(pct) + " 💪", "✅ " + arNum(done) + " خلصوا · ⏳ " + arNum(open) + " فاضلين", wB].join("\n");
+    if (v === 2) return ["🎯 <b>٪" + arNum(pct) + "</b> من يومك خلص 🔥", bar10(pct), "⏳ فاضل " + arNum(open) + " مهمة" + (ward ? " · 🤍 والورد تمام" : " · 🤍 والورد لسه")].join("\n");
+    return ["⏱ <b>وضعك دلوقتي</b> 📈", "✅ خلصت <b>" + arNum(done) + "</b> · ⏳ فاضل <b>" + arNum(open) + "</b>", bar10(pct) + " ٪" + arNum(pct) + " ✨", wA].join("\n");
+  }
+  if (fam === 1) {                        // خطة مرقّمة
+    const third = ward ? "مراجعة خفيفة 📖" : "الورد 🤍";
+    if (v === 0) return ["🎯 <b>خطة النهاردة</b> 📋", "١. " + unit + " 📚", next ? "٢. " + next + " 📝" : "", (next ? "٣. " : "٢. ") + third].filter(Boolean).join("\n");
+    if (v === 1) return ["🏁 <b>ابدأ من هنا</b> 👇", "• " + unit + " 📚", next ? "• " + next + " 📝" : "", "• " + third].filter(Boolean).join("\n");
+    if (v === 2) return ["📌 <b>اللي عليك النهاردة</b> 🗒", "١) " + unit + " 📚", next ? "٢) " + next + " 📝" : "", (next ? "٣) " : "٢) ") + third].filter(Boolean).join("\n");
+    return ["🧭 <b>ترتيب مقترح</b>", "📚 " + unit + " ← ابدأ بيها", next ? "📝 " + next + " ← بعدها" : "", "🤍 " + third + " ← واقفل بسرعة"].filter(Boolean).join("\n");
+  }
+  if (fam === 2) {                        // ودّي قصير
+    if (v === 0) return ["☀️ صباح الفلاحة يا دكتور", "النهاردة " + arNum(open) + " مهمة 📚" + (ward ? " والورد خلص 🤍" : " والورد لسه 🤍") + "."].join("\n");
+    if (v === 1) return ["🌿 يا دكتور", "فاضل " + arNum(open) + " مهمة بس ⏳، و" + (ward ? "الورد تمام 🤍" : "الورد مستنيك 🤍") + "."].join("\n");
+    if (v === 2) return ["🙂 إزيك يا دكتور", "خلّي أول حاجة النهاردة " + unit + " 📚."].join("\n");
+    return ["🌙 مساء الخير يا دكتور", "يومك " + arNum(pct) + "٪ 📊 — مش وحش خالص 👏", ward ? "🤍 الورد متغطي، فاضل بس المهام ✅" : "⏳ فاضل شوية مهام والورد 🤍"].join("\n");
+  }
+  if (fam === 3) {                        // ديني + دراسي
+    const cairoMin = nowIn("Africa/Cairo").minutes;
+    const adh = cairoMin < 12 * 60 ? "🕌 <b>أذكار الصباح</b> ☀️ — الوقت لحد الظهر" : cairoMin >= 16 * 60 ? "🕌 <b>أذكار المساء</b> 🌙 — الوقت لحد المغرب" : "🕌 <b>أذكارك</b> 🤍 — دقيقتين وخلاص";
+    if (v === 0) return [adh, wA, "📚 مذاكرة: " + arNum(open) + " مهمة · " + unit].join("\n");
+    if (v === 1) return [adh, "📖 وردك النهاردة: " + (ward ? "خلص ✅" : "لسه ⏳"), "🎯 " + unit + (next ? " وبعدها " + next : "") + " 📚"].join("\n");
+    if (v === 2) return ["🌿 <b>قبل ما تبدأ</b> 🕌", "اقرا أذكارك الأول — " + (ward ? "ووردك تمام ✅" : "ووردك لسه ⏳"), "📚 بعدها: " + unit, "📖 ﴿وَقُل رَّبِّ زِدْنِي عِلْمًا﴾"].join("\n");
+    return [adh, "🔸 فاضل: " + arNum(open) + " مهمة ⏳ · " + arNum(pct) + "٪ من يومك 📊", "🔸 الوحدة: " + unit + " 📚"].join("\n");
+  }
+  if (fam === 4) {                        // حاجة واحدة بس
+    if (v === 0) return ["🎯 <b>حاجة واحدة النهاردة</b>", "📚 " + unit, "⏳ ٢٥ دقيقة وخلاص 💪", wA].join("\n");
+    if (v === 1) return ["🚩 <b>ابدأ بالحاجة دي</b>", "📚 " + unit + " 📖", "✅ لما تخلصها، علّم عليها", wB].join("\n");
+    if (v === 2) return ["🧩 <b>قطعة واحدة كل مرة</b>", "الوحدة: " + unit + " 📚", next ? "بعدها: " + next + " 📝" : "بعدها: راحة ١٠ دقايق ☕"].join("\n");
+    return ["🔹 <b>أسهل حاجة تبدأ بيها</b>", "📖 " + unit, "⏳ ١٥ دقيقة بس، وبعدها قرر 💪"].join("\n");
+  }
+  // أرقام وملخص
+  if (v === 0) return ["🔢 <b>ملخص سريع</b>", "✅ " + arNum(done) + " · ⏳ " + arNum(open) + " · ٪" + arNum(pct), wA].join("\n");
+  if (v === 1) return ["📈 <b>النهاردة بالأرقام</b>", "خلصت: " + arNum(done) + " ✅", "فاضل: " + arNum(open) + " ⏳", "النسبة: ٪" + arNum(pct) + " 📊"].join("\n");
+  if (v === 2) return ["🗂 <b>اللي فاضل عليك</b>", arNum(open) + " مهمة ⏳", "ابدأ بـ " + unit + " 📚", wB].join("\n");
+  return ["⏳ <b>الوقت والباقي</b>", "فاضل " + arNum(open) + " مهمة · رمضان فاضل " + arNum(ramDays) + " يوم 🌙", "📚 " + unit].join("\n");
 }
 
-// تقييم آخر اليوم (من فورست) — ٨ نسخ
+// حكم ونصايح قصيرة — من غير نسبة لحد
+const SAY = [
+  "بقدر الكدّ تُكتسب المعالي، ومن طلب العلا سهر الليالي",
+  "العلم ما نفع، ليس العلم ما حُفظ",
+  "القلب في سيره إلى الله كالطائر: المحبة رأسه، والخوف والرجاء جناحاه",
+  "ما ضُرب العبد بعقوبة أعظم من قسوة القلب",
+  "الناس إلى العلم أحوج منهم إلى الطعام والشراب",
+  "افهم الأول وبعدها احفظ — الحفظ من غير فهم بيطير",
+  "أي سؤال في دماغك اكتبه في الهامش واسأل عليه",
+  "الرسم بالإيد بيثبّت أكتر من القراءة عشر مرات",
+  "المحاضرة اللي متكتبتش، كأنها ماحصلتش",
+  "راجع اللي أخدته امبارح قبل ما تبدأ الجديد",
+  "مفيش سؤال ساذج، فيه سؤال متسألتوش",
+  "لو مش فاهم حتة، ارجع خطوتين لورا",
+  "حلّ الأسئلة القديمة، ده أسرع طريق للدرجة",
+  "خد النوته بإيدك، مش بالصور",
+  "المدرس بيحب اللي يسأل، مش اللي يقول فهمت",
+  "لمّ الورق في ملف واحد، عشان متضيعش وقتك في التدوير",
+  "حلّ امتحان السنة اللي فاتت كأنه امتحان حقيقي",
+  "لو المعلومة مش داخلة، علّمها لحد تاني",
+  "خد ٥ دقايق تلخيص في آخر كل محاضرة",
+  "اللي بيتكتب بإيدك، بيفضل معاك أطول",
+  "الجهد اللي مش بتشوف نتيجته دلوقتي، بيبان بعدين",
+  "المذاكرة الصغيرة كل يوم، أقوى من المذاكرة الكبيرة قبل الامتحان"
+];
+function pickSayFresh(st) { return "📜 " + SAY[pickFresh(st, "say", SAY.length)]; }
+
+// إيموجي كتير ومتغيّر
+const EMO = ["💬", "🔥", "💪", "🌟", "⚡", "🌿", "🎯", "🚀", "✨", "🙌", "🌱", "🫶", "🧠", "📚", "🏅", "🌤", "💚", "🕊", "🍀", "⭐", "🌈", "🤍", "👏", "🎉"];
+function emoPick() { return EMO[Math.floor(Math.random() * EMO.length)]; }
+
+// آخر سطر: تحفيز أو مقولة — عشوائي
+function composeStudy(st, kind, slot) {
+  const base = composeStudyBase(st, kind, slot);
+  const line = Math.random() < 0.25 ? pickSayFresh(st) : emoPick() + " " + pickPepFresh(st);
+  return base + "\n" + line + (Math.random() < 0.5 ? " " + emoPick() : "");
+}
+
+// تقييم آخر اليوم (من فورست) — ١٢ شكل
+function stars5(pct) {
+  const f = Math.max(0, Math.min(5, Math.round(pct / 20)));
+  return "⭐".repeat(f) + "☆".repeat(5 - f);
+}
 function composeEod(st, slot) {
-  const d = new Date();
-  const dayIdx = Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 86400000);
   const open = typeof st.open === "number" ? st.open : 0;
   const done = typeof st.doneCount === "number" ? st.doneCount : 0;
   const pct = typeof st.pct === "number" ? st.pct : 0;
   const ward = st.ward === true;
   const unit = st.currentUnit || "مذاكرة";
-  const v = pickVariant(8, dayIdx + (slot || 0));
-  if (v === 0) return ["🌙 <b>تقييم اليوم</b> 🗓", "✅ خلصت <b>" + arNum(done) + "</b> مهمة · ⏳ فاضل <b>" + arNum(open) + "</b>", ward ? "🤍 الورد: تمام ✅" : "🤍 الورد: لسه ⏳", pct >= 60 ? "👏 يوم كويس، كمّل كده 💪" : "🌱 بكرة أحسن، ابدأ بدري 🚀", "🤲 " + pickDua("success", slot || 0)].join("\n");
-  if (v === 1) return ["⭐ <b>خلاصة النهاردة</b>", "📊 نسبة يومك: <b>٪" + arNum(pct) + "</b>", "📚 آخر حاجة: " + unit, ward ? "✅ الورد متغطي — تحفة 🌿" : "🤍 الورد لسه — دقيقتين وتخلصه", "😴 ارتاح، وبكرة نكمل 🌙"].join("\n");
-  if (v === 2) return ["🏁 <b>قفلنا اليوم</b> 🔒", "✅ " + arNum(done) + " خلصوا · ⏳ " + arNum(open) + " عليهم الدور", ward ? "🌿 الورد تمام" : "🌱 الورد لسه", "🎯 أول حاجة بكرة: " + unit, "🤲 " + pickDua("steadfast", slot || 0), "🌙 تصبح على خير يا دكتور 😌"].join("\n");
-  if (v === 3) return ["📋 <b>تقرير آخر اليوم</b>", "• خلصت: " + arNum(done) + " ✅", "• فاضل: " + arNum(open) + " ⏳", "• النسبة: ٪" + arNum(pct) + " 📈", ward ? "• الورد: تمام 🤍" : "• الورد: لسه 🤍", pct >= 60 ? "💚 شغل حلو النهاردة، حافظ على النَفَس 🚀" : "💚 يومك مش وحش، شوية تركيز بكرة ويبقى أحسن 🚀"].join("\n");
-  if (v === 4) return ["📊 <b>يومك في سطر</b>", bar10(pct) + " <b>٪" + arNum(pct) + "</b>", "✅ " + arNum(done) + " · ⏳ " + arNum(open) + " · " + (ward ? "🤍 ورد تمام" : "🤍 ورد لسه"), "📖 " + pickDua("knowledge", slot || 0), "🌙 قفل يومك وارتاح 😌"].join("\n");
-  if (v === 5) return ["🤲 <b>قبل ما تنام</b> 🌙", "الحمد لله على كل حال 🙏", "📊 النهاردة: ٪" + arNum(pct) + " · ✅ " + arNum(done) + " · ⏳ " + arNum(open), ward ? "🤍 ووردك تمام، ما شاء الله ✅" : "🤍 ووردك لسه — تقدر تلحقه دلوقتي ⏳", "🌿 " + pickDua("gratitude", slot || 0)].join("\n");
-  if (v === 6) return ["🏅 <b>نتيجة النهاردة</b>", "التقدير: " + stars5(pct), "📚 " + unit + " 📖", ward ? "✅ الورد تم" : "⏳ الورد لسه", "🤲 " + pickDua("strive", slot || 0), "🌜 بكرة يوم جديد 💪"].join("\n");
-  return ["🌿 <b>خلصت يومك</b> 🕌", "📈 النسبة: ٪" + arNum(pct) + " · ✅ " + arNum(done) + " · ⏳ " + arNum(open), "🎯 أول حاجة بكرة: " + unit, "🤲 " + pickDua("steadfast", (slot || 0) + 1), "😴 تصبح على خير 🌙"].join("\n");
+  const v = pickFresh(st, "shape:eod", 12);
+  const w = ward ? "🤍 الورد: تمام ✅" : "🤍 الورد: لسه ⏳";
+  if (v === 0) return ["🌙 <b>تقييم اليوم</b> 🗓", "✅ خلصت <b>" + arNum(done) + "</b> مهمة · ⏳ فاضل <b>" + arNum(open) + "</b>", w, pct >= 60 ? "👏 يوم كويس، كمّل كده 💪" : "🌱 بكرة أحسن، ابدأ بدري 🚀", "🤲 " + pickDuaFresh(st, "success")].join("\n");
+  if (v === 1) return ["⭐ <b>خلاصة النهاردة</b>", "📊 نسبة يومك: <b>٪" + arNum(pct) + "</b>", "📚 آخر حاجة: " + unit, ward ? "✅ الورد متغطي — تحفة 🌿" : "🤍 الورد لسه — دقيقتين وتخلصه"].join("\n");
+  if (v === 2) return ["🏁 <b>قفلنا اليوم</b> 🔒", "✅ " + arNum(done) + " خلصوا · ⏳ " + arNum(open) + " عليهم الدور", ward ? "🌿 الورد تمام" : "🌱 الورد لسه", "🎯 أول حاجة بكرة: " + unit, "🤲 " + pickDuaFresh(st, "steadfast")].join("\n");
+  if (v === 3) return ["📋 <b>تقرير آخر اليوم</b>", "• خلصت: " + arNum(done) + " ✅", "• فاضل: " + arNum(open) + " ⏳", "• النسبة: ٪" + arNum(pct) + " 📈", ward ? "• الورد: تمام 🤍" : "• الورد: لسه 🤍"].join("\n");
+  if (v === 4) return ["📊 <b>يومك في سطر</b>", bar10(pct) + " <b>٪" + arNum(pct) + "</b>", "✅ " + arNum(done) + " · ⏳ " + arNum(open) + " · " + (ward ? "🤍 ورد تمام" : "🤍 ورد لسه"), "📖 " + pickDuaFresh(st, "knowledge")].join("\n");
+  if (v === 5) return ["🤲 <b>قبل ما تنام</b> 🌙", "الحمد لله على كل حال 🙏", "📊 النهاردة: ٪" + arNum(pct) + " · ✅ " + arNum(done) + " · ⏳ " + arNum(open), ward ? "🤍 ووردك تمام، ما شاء الله ✅" : "🤍 ووردك لسه — تقدر تلحقه دلوقتي ⏳", "🌿 " + pickDuaFresh(st, "gratitude")].join("\n");
+  if (v === 6) return ["🏅 <b>نتيجة النهاردة</b>", "التقدير: " + stars5(pct), "📚 " + unit + " 📖", ward ? "✅ الورد تم" : "⏳ الورد لسه", "🤲 " + pickDuaFresh(st, "strive")].join("\n");
+  if (v === 7) return ["🌿 <b>خلصت يومك</b> 🕌", "📈 النسبة: ٪" + arNum(pct) + " · ✅ " + arNum(done) + " · ⏳ " + arNum(open), "🎯 أول حاجة بكرة: " + unit, "🤲 " + pickDuaFresh(st, "steadfast")].join("\n");
+  if (v === 8) return ["🌙 <b>آخر اليوم</b>", "خلصت " + arNum(done) + " · فاضل " + arNum(open) + " 📊", "التقدير: " + stars5(pct), "🤲 " + pickDuaFresh(st, "success")].join("\n");
+  if (v === 9) return ["📖 <b>آية وتقرير</b>", "﴿وَأَن لَّيْسَ لِلْإِنسَانِ إِلَّا مَا سَعَى﴾", "٪" + arNum(pct) + " · ✅ " + arNum(done) + " · ⏳ " + arNum(open), "🌿 " + pickDuaFresh(st, "gratitude")].join("\n");
+  if (v === 10) return ["🕌 <b>قبل النوم</b> 🌙", "الحمد لله على يومك 🙏", "٪" + arNum(pct) + " · " + (ward ? "الورد تم ✅" : "الورد لسه ⏳"), "🤲 " + pickDuaFresh(st, "knowledge")].join("\n");
+  return ["🏁 <b>قفل اليوم</b> 🔒", barSq(pct) + " ٪" + arNum(pct), "✅ " + arNum(done) + " · ⏳ " + arNum(open), "🎯 بكرة: " + unit, "🤲 " + pickDuaFresh(st, "success")].join("\n");
 }
 
-// رسالة ولي الأمر (من فورست) — ٨ نسخ، بنبرة محترمة، من غير سطر الورد
-function stars5(pct) {
-  const f = Math.max(0, Math.min(5, Math.round(pct / 20)));
-  return "⭐".repeat(f) + "☆".repeat(5 - f);
-}
+// رسالة ولي الأمر (من فورست) — ١٢ شكل، رسمية ومحترمة، من غير سطر الورد
 function composeGuardian(st, slot) {
-  const d = new Date();
-  const dayIdx = Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 86400000);
   const pct = typeof st.pct === "number" ? st.pct : 0;
-  const v = pickVariant(8, dayIdx + (slot || 0));
-  const seed = dayIdx + (slot || 0);
+  const v = pickFresh(st, "shape:guard", 12);
   const st5 = stars5(pct);
-  if (v === 0) return ["🕌 <b>تقرير المتابعة اليومي</b>", "📊 نسبة المذاكرة النهاردة: " + st5, "🤲 " + pickDua("child", slot || 0), pickFun(seed), "💚 جزاكم الله خيرًا على المتابعة"].join("\n");
-  if (v === 1) return ["🌿 <b>متابعة يوم</b>", "التقييم: " + st5 + " (٪" + arNum(pct) + ")", "🤲 " + pickDua("child", (slot || 0) + 1), pickFun(seed), "💚 شكرًا لحرصكم"].join("\n");
-  if (v === 2) return ["📋 <b>ملخص اليوم</b>", "• المذاكرة: " + st5, "🤲 " + pickDua("child", (slot || 0) + 2), pickFun(seed), "🌙 تقبل الله منا ومنكم"].join("\n");
-  if (v === 3) return ["🕋 <b>تقرير لولي الأمر</b>", "نسبة اليوم: " + st5, "🤲 " + pickDua("child", (slot || 0) + 3), pickFun(seed), "🌿 بارك الله فيكم"].join("\n");
-  if (v === 4) return ["📖 <b>تقرير المتابعة</b>", "﴿وَقُل رَّبِّ زِدْنِي عِلْمًا﴾ 🤲", "التقييم: " + st5 + " (٪" + arNum(pct) + ")", pickFun(seed), "💚 جزيل الشكر على متابعتكم"].join("\n");
-  if (v === 5) return ["🤲 <b>دعاء ثم تقرير</b>", pickDua("child", (slot || 0) + 4), "📊 النسبة: " + st5, pickFun(seed), "🌿 نسأل الله أن يبارك فيه وفيكم"].join("\n");
-  if (v === 6) return ["🕌 <b>تقرير اليوم لولي الأمر</b>", "المذاكرة: " + st5, "﴿إِنَّ اللَّهَ لَا يُضِيعُ أَجْرَ الْمُحْسِنِينَ﴾", "🤲 " + pickDua("child", (slot || 0) + 5), pickFun(seed), "💚 بارك الله فيكم على المتابعة"].join("\n");
-  return ["✉️ <b>متابعة يوم</b> 🗓", "التقدير: " + st5, "🤲 " + pickDua("child", (slot || 0) + 6), pickFun(seed), "🌿 جزاكم الله خيرًا"].join("\n");
+  if (v === 0) return ["🕌 <b>تقرير المتابعة اليومي</b>", "📊 نسبة المذاكرة النهاردة: " + st5, "🤲 " + pickDuaFresh(st, "child"), "💚 جزاكم الله خيرًا على المتابعة"].join("\n");
+  if (v === 1) return ["🌿 <b>متابعة يوم</b>", "التقييم: " + st5 + " (٪" + arNum(pct) + ")", "🤲 " + pickDuaFresh(st, "child"), "💚 شكرًا لحرصكم"].join("\n");
+  if (v === 2) return ["📋 <b>ملخص اليوم</b>", "• المذاكرة: " + st5, "🤲 " + pickDuaFresh(st, "child"), "🌙 تقبل الله منا ومنكم"].join("\n");
+  if (v === 3) return ["🕋 <b>تقرير لولي الأمر</b>", "نسبة اليوم: " + st5, "🤲 " + pickDuaFresh(st, "child"), "🌿 بارك الله فيكم"].join("\n");
+  if (v === 4) return ["📖 <b>تقرير المتابعة</b>", "﴿وَقُل رَّبِّ زِدْنِي عِلْمًا﴾ 🤲", "التقييم: " + st5 + " (٪" + arNum(pct) + ")", "💚 جزيل الشكر على متابعتكم"].join("\n");
+  if (v === 5) return ["🤲 <b>دعاء ثم تقرير</b>", pickDuaFresh(st, "child"), "📊 النسبة: " + st5, "🌿 نسأل الله أن يبارك فيه وفيكم"].join("\n");
+  if (v === 6) return ["🕌 <b>تقرير اليوم لولي الأمر</b>", "المذاكرة: " + st5, "﴿إِنَّ اللَّهَ لَا يُضِيعُ أَجْرَ الْمُحْسِنِينَ﴾", "🤲 " + pickDuaFresh(st, "child"), "💚 بارك الله فيكم على المتابعة"].join("\n");
+  if (v === 7) return ["✉️ <b>متابعة يوم</b> 🗓", "التقدير: " + st5, "🤲 " + pickDuaFresh(st, "child"), "🌿 جزاكم الله خيرًا"].join("\n");
+  if (v === 8) return ["🕌 <b>تقرير المتابعة</b>", "المذاكرة: " + st5 + " (٪" + arNum(pct) + ")", "🤲 " + pickDuaFresh(st, "child"), "💚 جزاكم الله خيرًا"].join("\n");
+  if (v === 9) return ["🌿 <b>متابعة اليوم</b>", "التقييم: " + st5, "﴿وَأَصْلِحْ لِي فِي ذُرِّيَّتِي﴾ 🤲", "💚 شكرًا لتعاونكم"].join("\n");
+  if (v === 10) return ["📖 <b>تقرير مختصر</b>", "النتيجة: " + st5, "🤲 " + pickDuaFresh(st, "child"), "🌿 بارك الله فيكم"].join("\n");
+  return ["🕋 <b>متابعة يومية</b>", "المذاكرة: " + st5 + " · ٪" + arNum(pct), "🤲 " + pickDuaFresh(st, "child"), "💚 تقبل الله منا ومنكم"].join("\n");
 }
+
+// رسالة خفيفة مستقلة لأهل البيت من فورست
+function composeFun(st) { return pickFunFresh(st); }
 
 // سطر المذاكرة من حالة المتتبع نفسها — نفس الأرقام اللي في التطبيق
 function arNum(n) { return String(n).replace(/[0-9]/g, (x) => "٠١٢٣٤٥٦٧٨٩"[+x]); }
@@ -405,7 +547,7 @@ const ADH = [
   { id: "adhE", marker: "adhEPostedOn", from: 18 * 60, to: 21 * 60,
     text: "أذكار المساء — الوقت لحد المغرب.\n\nدقيقتين قبل ما اليوم يخلص: قولها، واقفل يومك مرتاح." }
 ];
-let nudgeSent = 0, sent = 0, eodSent = 0, guardSent = 0, adhSent = 0;
+let nudgeSent = 0, sent = 0, eodSent = 0, guardSent = 0, adhSent = 0, funSent = 0;
 
 for (const userRef of users) {
   STATUS.users++;
@@ -494,6 +636,23 @@ for (const userRef of users) {
     }
   }
 
+  // ٣.٤) رسالة خفيفة لأهل البيت من فورست — رسالة مستقلة، مش جوه تقرير المتابعة
+  if (state.funnyOn !== false && Array.isArray(state.guardians) && state.guardians.length
+      && fresh && state.funPostedOn !== state.date) {
+    const funAt = process.env.FUN_AFTER_MIN ? Number(process.env.FUN_AFTER_MIN) : windowFor(now.date, 19 * 60 + 30, 20 * 60 + 45);
+    if (FORCE || now.minutes >= funAt) {
+      const body = composeFun(state);
+      const ok = [], failed = [];
+      for (const id of state.guardians) {
+        if (DRY) { ok.push(String(id)); continue; }
+        const r = await tg(GUARD_BOT, "sendMessage", { chat_id: String(id), text: body, parse_mode: "HTML" });
+        if (r.ok) { ok.push(String(id)); funSent++; note(`- fun line (Forest) OK ${id}`); }
+        else { failed.push(String(id)); note(`- fun line FAILED ${id}: ${r.status} ${r.desc}`); }
+      }
+      if (!DRY) await markState(userRef, where, { funPostedOn: state.date });
+    }
+  }
+
   // ٣.٥) أذكار الصباح والمساء من بوت د. سلمان — مش مربوطة بحالة المتتبع
   for (const w of ADH) {
     if (!cfg.chatId) continue;
@@ -517,9 +676,14 @@ for (const userRef of users) {
     }
     if (!DRY) await markState(userRef, where, { guardPostedOn: state.date, guardianReport: { date: state.date, ok, failed } });
   }
+
+  // حفظ آخر الاختيارات العشوائية عشان منكررهاش في نفس الأسبوع
+  if (RECENT_DIRTY && state._recent) {
+    try { await markState(userRef, where, { _recent: state._recent }); RECENT_DIRTY = false; } catch (e) {}
+  }
 }
 
-console.log(`done. nudges: ${nudgeSent}, summaries sent: ${sent}, end-of-day sent: ${eodSent}, guardian sent: ${guardSent}, adhkar sent: ${adhSent}`);
+console.log(`done. nudges: ${nudgeSent}, summaries sent: ${sent}, end-of-day sent: ${eodSent}, guardian sent: ${guardSent}, adhkar sent: ${adhSent}, fun lines sent: ${funSent}`);
 STATUS.sent = sent; STATUS.nudges = nudgeSent; STATUS.eod = eodSent; STATUS.guardian = guardSent; STATUS.adhkar = adhSent;
 try {
   const { writeFileSync } = await import("node:fs");
