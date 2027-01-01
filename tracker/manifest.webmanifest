@@ -7,7 +7,7 @@
   "dir": "rtl",
   "start_url": "./",
   "scope": "./",
-  "display": "browser",
+  "display": "standalone",
   "orientation": "portrait-primary",
   "theme_color": "#0f3a2d",
   "background_color": "#0f3a2d",
@@ -69,5 +69,9 @@
         }
       ]
     }
+  ],
+  "display_override": [
+    "standalone",
+    "minimal-ui"
   ]
 }
