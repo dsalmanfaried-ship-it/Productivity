@@ -3769,6 +3769,8 @@ if(b&&c){b.onclick=function(){c.style.display=(c.style.display==='none')?'':'non
     return {date:key(), message:msg, messageEod:eod, open:pend.length, updatedAt:Date.now(),
       currentUnit:String(curUnit||''), nextUnit:String(nextUnit||''), pct:pctAll, ward:wardDone,
       doneCount:(function(){ try{ return Object.keys(S.done||{}).filter(function(k){return !!S.done[k];}).length; }catch(e){ return 0; } })(),
+      late:(function(){ try{ return pend.filter(function(x){ return x && x.kind==='late'; }).length; }catch(e){ return 0; } })(),
+      streakN:(function(){ try{ return streakLen(); }catch(e){ return 0; } })(),
       msgs:msgs, chosen:ch, msgTypes:msgTypes(),
       studentChat: '7295215427',
       guardianOn: S.guardianOn!==false, guardians: gd.map(function(g){return g.id;}),
