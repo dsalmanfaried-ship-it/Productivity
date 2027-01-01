@@ -3690,11 +3690,15 @@ if(b&&c){b.onclick=function(){c.style.display=(c.style.display==='none')?'':'non
       .then(function(){ return loadScript('https://www.gstatic.com/firebasejs/'+FBVER+'/firebase-auth-compat.js'); })
       .then(function(){ return loadScript('https://www.gstatic.com/firebasejs/'+FBVER+'/firebase-firestore-compat.js'); })
       .then(function(){
-        fb.app=firebase.initializeApp(CFG,'tracker');
+        /* لو التطبيق اتعمل قبل كده في نفس الصفحة، نستخدمه بدل ما نعمل واحد تاني */
+        var existing=null;
+        try{ existing=(firebase.apps&&firebase.apps.length)?firebase.app('tracker'):null; }catch(e){ existing=null; }
+        fb.app=existing||firebase.initializeApp(CFG,'tracker');
         fb.auth=firebase.auth(fb.app);
         fb.db=firebase.firestore(fb.app);
         return new Promise(function(res){ fb.auth.onAuthStateChanged(function(u){ fb.user=u||null; res(fb); }); });
-      });
+      })
+      .catch(function(e){ fb.loading=null; throw e; });   /* فشل تحميل مرة = مش يفشل للأبد: نحاول تاني في المرة الجاية */
     return fb.loading;
   }
   function docRef(){ return fb.db.collection('users').doc(fb.user.uid).collection('tracker').doc('state'); }
