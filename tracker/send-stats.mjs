@@ -714,6 +714,20 @@ for (const userRef of users) {
   const fresh = state.date === now.date;
   note(`- user ${userRef.id}: where=${where} date=${state.date} keys=${Object.keys(state).join(",") || "-"} field=${info.fieldExists ? "y[" + info.fieldKeys.join("/") + "]" : "n"} doc=${info.docExists ? "y[" + info.docKeys.join("/") + "]" : "n"} chat=${cfg.chatId ? "y" : "n"} guard=${Array.isArray(state.guardians) ? state.guardians.length : 0} guardLast=${state.guardianReport ? (state.guardianReport.ok.length + "ok/" + state.guardianReport.failed.length + "fail@" + state.guardianReport.date) : "-"} eodOn=${state.eodOn === true ? "y" : "n"} eodAt=${state.eodPostedOn || "-"} guardAt=${state.guardPostedOn || "-"} funAt=${state.funPostedOn || "-"}`);
 
+  if ((process.env.PREVIEW || "").trim() === "dump") {
+    try {
+      const snap = await userRef.get();
+      const d = (snap && snap.exists ? snap.data() : {}) || {};
+      let f = {}; try { f = JSON.parse(d.data || "{}"); } catch (e) { f = {}; }
+      const ss = Array.isArray(f.sessions) ? f.sessions : [];
+      const tk = ss.filter((x) => x && String(x.id).indexOf("tk") === 0);
+      const tr = d.tracker || {};
+      const last = tk.length ? tk[tk.length - 1] : null;
+      note(`- DUMP ${userRef.id}: docKeys=${Object.keys(d).join(",")} doneIds=${Array.isArray(tr.doneIds) ? tr.doneIds.length : "-"} pct=${tr.pct} forestSessions=${ss.length} tkSessions=${tk.length} coins=${f.coins} species=${f.species || "-"} lastTk=${last ? (last.id + "@" + new Date(last.start).toISOString() + " mins=" + last.mins + " coins=" + last.coins) : "-"}`);
+    } catch (e) { note("- DUMP failed: " + e.message); }
+    continue;
+  }
+
   // معاينة: print = اطبع النسخ في اللوج من غير ما تبعت — أو study/eod/guard/all = ابعت
   const PREVRAW = (process.env.PREVIEW || "").trim();
   if (PREVRAW && PREVRAW !== "false" && cfg.chatId) {
@@ -776,7 +790,7 @@ for (const userRef of users) {
   }
 
   // ٣) رسالة آخر اليوم: بعد ٩:١٥ بالليل، ومش بتشتغل غير لما eodOn تبقى true
-  if (process.env.EOD_ON !== "false" && cfg.chatId && state.messageEod && state.eodOn === true && fresh && state.eodPostedOn !== state.date) {
+  if (process.env.EOD_ON !== "false" && cfg.chatId && state.messageEod && state.eodOn !== false && fresh && state.eodPostedOn !== state.date) {
     const eodAt = EOD_AFTER || windowFor(now.date, 21 * 60 + 15, 22 * 60 + 30, "eod");
     if (FORCE || now.minutes >= eodAt) {
       if (DRY) { note(`- would send EOD to ${cfg.chatId}`); }
