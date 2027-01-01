@@ -3796,7 +3796,8 @@ if(b&&c){b.onclick=function(){c.style.display=(c.style.display==='none')?'':'non
   /* ---- جسر غابتي: علامة في التطبيق = جلسة وشجرة في غابتي ---- */
   function gbHash(str){ var h=5381; for(var i=0;i<str.length;i++){ h=((h*33)^str.charCodeAt(i))>>>0; } return h.toString(36); }
   function gbMins(id){ try{ return MINMAP[id]||25; }catch(e){ return 25; } }
-  var gbBase=null;
+  /* البيزلاين من آخر حالة محفوظة وقت فتح الصفحة — مش من الحالة الحالية، عشان أول علامة متضيعش */
+  var gbBase=(function(){ try{ var raw=JSON.parse(localStorage.getItem(KEY)||'{}'); var o={}; for(var k in (raw.done||{})){ if(raw.done[k]) o[k]=1; } return o; }catch(e){ return null; } })();
   function gbSync(){
     if(!fb.user||!fb.db) return;
     var cur={}; for(var k in S.done){ if(S.done[k]) cur[k]=1; }
