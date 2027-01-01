@@ -1,5 +1,5 @@
 {
-  "ranAt": "2027-01-01T17:34:48.941Z",
+  "ranAt": "2027-01-01T22:52:44.532Z",
   "updates": 0,
   "commands": [],
   "errors": [
@@ -16,8 +16,8 @@
   "webhookError": "",
   "chatReachable": false,
   "now": {
-    "date": "2027-01-01",
-    "minutes": 1174
+    "date": "2027-01-02",
+    "minutes": 52
   },
   "nudgeDebug": {
     "tok": true,
@@ -27,7 +27,7 @@
       "off": 30,
       "lastI": -1
     },
-    "at": 1230,
+    "at": 1257,
     "skipped": "before window"
   },
   "users": 7
