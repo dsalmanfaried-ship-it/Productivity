@@ -889,7 +889,7 @@ body.lite button,body.lite #npBar.on{animation:none;transition:none}
 <main class="view" id="view-ramadan">
   <div class="ramhero">
     <div class="big" id="ramBig">—</div>
-    <div class="cap">يوم فاضل على رمضان 1448 · 8 فبراير 2027</div>
+    <div class="cap">يوم فاضل على رمضان 1448 · 8 فبراير 2027 (والرؤية ممكن تخليها 9 فبراير)</div>
     <div class="clock" id="ramClock">—</div>
   </div>
   <div class="statgrid" id="ramstats"></div>
@@ -1732,8 +1732,13 @@ function renderSubjects(){
 function tick(){
   const now=new Date();
   let ms=RAMADAN-now; if(ms<0)ms=0;
-  const d=Math.floor(ms/86400000), h=Math.floor(ms%86400000/3600000), m=Math.floor(ms%3600000/60000);
+  /* عدد الأيام التقويمية الباقية — مش الأيام الكاملة اللي عدّت */
+  const d0=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  const d1=new Date(RAMADAN.getFullYear(),RAMADAN.getMonth(),RAMADAN.getDate());
+  const d=Math.max(0,Math.round((d1-d0)/86400000));
+  const h=Math.floor(ms%86400000/3600000), m=Math.floor(ms%3600000/60000);
   $("#rp-d").textContent=arNum(d);
+  try{ const lbl=document.querySelector("#rampill span:last-child"); if(lbl) lbl.textContent = d===0 ? "رمضان النهاردة" : "يوم لرمضان"; }catch(e){}
   const big=document.getElementById("ramBig");
   if(big){big.textContent=arNum(d);
     document.getElementById("ramClock").textContent=arNum(h)+" ساعة · "+arNum(String(m).padStart(2,"0"))+" دقيقة";}
@@ -3881,6 +3886,7 @@ if(b&&c){b.onclick=function(){c.style.display=(c.style.display==='none')?'':'non
       nudgeText: buildNudgeText(),
       wirdDays:(function(){ try{ var w=(S.wird&&S.wird.days)||{}; return Object.keys(w).filter(function(k){return !!w[k];}); }catch(e){ return []; } })(),
       doneIds:(function(){ try{ return Object.keys(S.done||{}).filter(function(k){return !!S.done[k];}); }catch(e){ return []; } })(),
+      overdue:(function(){ try{ return todayItems().filter(function(x){return x.kind==='late';}).slice(0,20).map(function(x){ return {s:String(x.sec||''),t:String(x.title||'').slice(0,60),x:String(x.extra||'')}; }); }catch(e){ return []; } })(),
       wirdRub:Number((S.wird2&&S.wird2.rub)||0), wirdPages:Number((S.wird2&&S.wird2.pages)||0),
       wirdDay:String((S.wird2&&S.wird2.day)||''), wirdDayN:Number((S.wird2&&S.wird2.dayN)||0),
       wirdTarget:Number((S.wird2&&S.wird2.target)||8),
