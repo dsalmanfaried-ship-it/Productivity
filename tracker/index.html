@@ -3736,7 +3736,12 @@ if(b&&c){b.onclick=function(){c.style.display=(c.style.display==='none')?'':'non
     var gd=guardians();
     var msgs={}; try{ msgs=buildMsgs(); }catch(e){}
     var ch=''; try{ ch=chosenType(); }catch(e){}
+    var curUnit=''; try{ curUnit=(pend[0]&&(pend[0].block||pend[0].s||pend[0].sec))||''; }catch(e){}
+    if(!curUnit){ try{ curUnit=(S.lastUnit||''); }catch(e){} }
+    var wardDone=false; try{ wardDone=!!(S.wird&&S.wird.days&&S.wird.days[key()]); }catch(e){}
     return {date:key(), message:msg, messageEod:eod, open:pend.length, updatedAt:Date.now(),
+      currentUnit:String(curUnit||''), ward:wardDone,
+      doneCount:(function(){ try{ return Object.keys(S.done||{}).filter(function(k){return !!S.done[k];}).length; }catch(e){ return 0; } })(),
       msgs:msgs, chosen:ch, msgTypes:msgTypes(),
       studentChat: '7295215427',
       guardianOn: S.guardianOn!==false, guardians: gd.map(function(g){return g.id;}),
@@ -3757,6 +3762,8 @@ if(b&&c){b.onclick=function(){c.style.display=(c.style.display==='none')?'':'non
     pushing=true;
     try{
       var p=payload();
+      /* حماية: مفيش كتابة من غير تاريخ — عشان ما نمسحش السحابة بحالة فاضية */
+      if(!p || !p.date){ pushing=false; return; }
       userRef().set({tracker:p},{merge:true}).then(function(){ return readState(); }).then(function(dd){
         try{
           var d=dd||{}; var rep=d.guardianReport||null;
