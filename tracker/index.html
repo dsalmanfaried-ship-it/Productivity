@@ -1702,6 +1702,8 @@ function renderSchedule(){
 function renderSess(){
   try{
     var box=document.getElementById('sessBox'); if(!box) return;
+    if(!S.study){ box.style.display='none'; return; }
+    box.style.display='';
     var st=S.study||{}, log=st.log||[];
     var byDay={};
     log.forEach(function(x){ if(!x||!x.d) return; byDay[x.d]=(byDay[x.d]||0)+(Number(x.m)||0); });
