@@ -1263,6 +1263,61 @@ fLeft=addChip("اللي فاضل بس",null,()=>{S.filter=S.filter==="left"?"all
 fDue=addChip("موعد قريب",null,()=>{S.filter=S.filter==="due"?"all":"due";save();refreshFilterChips();applyFilters();},false);
 refreshFilterChips();
 
+/* ---------- حصص مسجّلة: ملخصات من الدرايف تحت كل مادة ---------- */
+const LES_KEY={
+  ar:["عربي","عربى","نحو","بلاغة","أدب","نصوص","قراءة"],
+  chem:["كيمياء","كيميا"],
+  phy:["فيزياء","فيزيا"],
+  eng:["انجليزي","إنجليزي","إنجليزى","english"],
+  bio:["أحياء","احياء","علوم الأرض","جيولوجيا"],
+  wal:["وليد"]
+};
+const LES_MON=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+function lessonSubjId(subj){
+  const s=String(subj||"").toLowerCase();
+  for(const k in LES_KEY){ if(LES_KEY[k].some(w=>s.indexOf(w.toLowerCase())>=0)) return k; }
+  return "";
+}
+function lesDate(d){
+  const p=String(d||"").split("-");
+  if(p.length<3) return String(d||"");
+  return arNum(Number(p[2]))+" "+(LES_MON[Number(p[1])-1]||"");
+}
+function renderLessons(){
+  const all=Array.isArray(S.lessons)?S.lessons:[];
+  DATA.forEach(sec=>{
+    const box=document.getElementById("les-"+sec.id); if(!box) return;
+    const mine=all.filter(l=>l&&lessonSubjId(l.subj)===sec.id).slice().reverse();
+    if(!mine.length){ box.style.display="none"; box.innerHTML=""; return; }
+    box.style.display="";
+    S.lesOpen=S.lesOpen||{};
+    const openN=Math.max(2,Number(S.lesOpen[sec.id])||2);
+    const show=mine.slice(0,openN);
+    box.innerHTML="";
+    const hd=document.createElement("div"); hd.className="leshead";
+    hd.innerHTML="<span>حصص مسجّلة</span><b></b>";
+    hd.querySelector("b").textContent=arNum(mine.length);
+    box.appendChild(hd);
+    show.forEach(l=>{
+      const c=document.createElement("div"); c.className="lescard"+(S.lesOpenCard&&S.lesOpenCard[l.d+l.title]?" open":"");
+      const row=document.createElement("div"); row.className="lrow";
+      row.innerHTML='<span class="ldate"></span><span class="ltitle"></span><span class="lchev">▾</span>';
+      row.querySelector(".ldate").textContent=lesDate(l.d);
+      row.querySelector(".ltitle").textContent=String(l.title||"حصة");
+      const body=document.createElement("div"); body.className="lbody";
+      body.textContent=String(l.text||"");
+      row.onclick=()=>{ c.classList.toggle("open"); S.lesOpenCard=S.lesOpenCard||{}; S.lesOpenCard[l.d+l.title]=c.classList.contains("open")?1:0; save(); };
+      c.appendChild(row); c.appendChild(body); box.appendChild(c);
+    });
+    if(mine.length>show.length){
+      const b=document.createElement("button"); b.className="lesmore";
+      b.textContent="كل الحصص ("+arNum(mine.length)+")";
+      b.onclick=()=>{ S.lesOpen[sec.id]=mine.length; save(); renderLessons(); };
+      box.appendChild(b);
+    }
+  });
+}
+
 /* ---------- render subject sections ---------- */
 DATA.forEach(sec=>{
   const wrap=document.createElement("div");
@@ -1274,6 +1329,8 @@ DATA.forEach(sec=>{
   $(".ico",sh).innerHTML=ICON[sec.icon]||"";
   $("h2",sh).textContent=sec.sec;
   wrap.appendChild(sh);
+  const lesBox=document.createElement("div"); lesBox.className="lesbox"; lesBox.id="les-"+sec.id;
+  lesBox.style.display="none"; wrap.appendChild(lesBox);
   secStat[sec.id]={total:0,done:0,el:$(".n",sh)};
 
   sec.blocks.forEach(blk=>{
@@ -1545,6 +1602,7 @@ function paint(){
       $(".k",d).textContent=c[0]; $(".v",d).innerHTML=c[1]; st.appendChild(d);});
   }
   renderProgress();
+  try{ renderLessons(); }catch(e){}
   DATA.forEach(s=>{
     const ls=leaves.filter(l=>l.id.startsWith(s.id+"|"));
     const dn=ls.filter(isDone).length, tt=ls.length;
@@ -2175,6 +2233,20 @@ body.lite .view.active{ animation:none; }
 .subcard .bar{height:7px;background:rgba(0,0,0,.35);box-shadow:0 1px 0 rgba(255,255,255,.04) inset}
 .subcard .bar i{box-shadow:0 0 12px -2px var(--c)}
 .subcard .cnt{font-size:15px;font-weight:900;color:#eaf7e2}
+
+/* حصص مسجّلة (ملخصات الحصص من الدرايف) */
+.lesbox{margin:0 0 14px;display:flex;flex-direction:column;gap:8px}
+.leshead{display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:800;color:var(--dim);padding:0 2px}
+.leshead b{font-size:11.5px;font-weight:800;color:var(--c);background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);border-radius:999px;padding:3px 9px}
+.lescard{background:linear-gradient(150deg,rgba(255,255,255,.07),rgba(255,255,255,.025));border:1px solid rgba(255,255,255,.09);border-radius:18px;overflow:hidden}
+.lescard .lrow{display:flex;align-items:center;gap:8px;padding:11px 13px;cursor:pointer}
+.lescard .ldate{font-size:11px;font-weight:800;color:var(--c);white-space:nowrap;opacity:.95}
+.lescard .ltitle{flex:1 1 auto;min-width:0;font-size:13.5px;font-weight:800;color:#eaf7e2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lescard .lchev{color:var(--dim2);font-size:12px;transition:transform .2s}
+.lescard.open .lchev{transform:rotate(180deg)}
+.lescard .lbody{display:none;padding:0 13px 12px;font-size:13px;line-height:1.85;color:#dcecdf;white-space:pre-wrap}
+.lescard.open .lbody{display:block}
+.lesmore{align-self:flex-start;font-size:12px;font-weight:800;color:var(--dim);background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:999px;padding:6px 12px;cursor:pointer}
 
 /* الشريط السفلي */
 .tabbar{background:rgba(9,33,26,.92);border-top:1px solid rgba(255,255,255,.07);
@@ -5462,6 +5534,7 @@ if(b&&c){b.onclick=function(){c.style.display=(c.style.display==='none')?'':'non
             try{ mergeDhikr(d); }catch(e){}
           }
           try{ if(d && !d.studyGoalOn && !d.studyMinToday){ S.study=null; } }catch(e){}
+          try{ if(d && typeof d.lessons==="string"){ var _ls=JSON.parse(d.lessons||"[]"); if(Array.isArray(_ls)) S.lessons=_ls; } }catch(e){}
           try{ if(d){ var _sk=0, _sl=[]; try{ var _sa=JSON.parse(d.sessLog||'[]'); var _n0=new Date(); var _td=_n0.getFullYear()+'-'+('0'+(_n0.getMonth()+1)).slice(-2)+'-'+('0'+_n0.getDate()).slice(-2); _sa.forEach(function(x){ if(!x) return; if(String(x.d)===_td) _sk++; _sl.push({d:String(x.d||''),m:Number(x.m||0),n:Number(x.n||0)}); }); }catch(e2){} S.study={min:Number(d.studyMinToday||0), goal:Number(d.studyGoalMin||0), on:String(d.studyGoalOn||''), sess:_sk, log:_sl.slice(-40)}; } }catch(e){}
           S.tg={at:Date.now(),last:new Date().toLocaleTimeString('ar-EG-u-nu-latn',{hour:'2-digit',minute:'2-digit',hour12:true}),n:n};
           if(n){ try{ save(); }catch(e){} try{ paint(); }catch(e){} try{ renderToday(); }catch(e){} try{ renderProgress(); }catch(e){} try{ if(window.__wird) window.__wird.render(); }catch(e){} }
