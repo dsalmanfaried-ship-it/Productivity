@@ -1112,11 +1112,8 @@ function forestGo(name,min){
 }
 let S={done:{},hidden:{},closed:{},counter:0,filter:"all",view:"missions",streak:{days:{},last:""},custom:[]};
 try{const r=JSON.parse(localStorage.getItem(KEY)||"null")||JSON.parse(localStorage.getItem("salman-tracker-v4")||"null"); if(r) S=Object.assign(S,r);}catch(e){}
-/* أرقام المذاكرة المحفوظة محليًا تُعتمد بس لو بتاعة النهاردة — وإلا بتتشال */
-try{
-  var _d0=new Date(), _t0=_d0.getFullYear()+'-'+('0'+(_d0.getMonth()+1)).slice(-2)+'-'+('0'+_d0.getDate()).slice(-2);
-  if(S.study && String(S.study.on||'')!==_t0){ S.study=null; }
-}catch(e){}
+/* أرقام المذاكرة مصدرها السحابة بس: أي نسخة محفوظة محليًا بتتشال، والسحابة هي اللي بتملاها */
+try{ S.study=null; }catch(e){}
 function mergeDhikr(d){
   try{
     if(!d) return;
