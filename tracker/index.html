@@ -4993,6 +4993,25 @@ if(b&&c){b.onclick=function(){c.style.display=(c.style.display==='none')?'':'non
     }catch(e){}
   }
   function ask(){ if(!cur) return; if(sub) sub.textContent=cur.label; modal.classList.add('show'); }
+  /* السؤال المتحرك: يظهر بعد ثانيتين ونص من الفتح، مرة واحدة في كل نافذة */
+  var askedKey=null;
+  function maybeAsk(){
+    var w=win(); if(!w) return;
+    var s0=st(), key=dayKey()+'|'+w.k;
+    if(askedKey===key) return;
+    if(String(s0.qk||'')===key && (Date.now()-Number(s0.qa||0))<6*3600*1000) return;
+    askedKey=key;
+    setTimeout(function(){
+      try{
+        var w2=win(); if(!w2) return;
+        if(modal.classList.contains('show')) return;
+        if(document.hidden) return;
+        var s1=st(); s1.qk=key; s1.qa=Date.now(); try{save();}catch(e){}
+        cur={k:w2.k,label:w2.label};
+        ask();
+      }catch(e){}
+    }, 2500);
+  }
   function close(){ modal.classList.remove('show'); }
   function cardOut(){ var c=host.querySelector('.adhcard'); if(c){ c.classList.add('adhout'); setTimeout(function(){ render(); },300); } else render(); }
   yes.onclick=function(){
@@ -5014,8 +5033,9 @@ if(b&&c){b.onclick=function(){c.style.display=(c.style.display==='none')?'':'non
   };
   modal.addEventListener('click',function(e){ if(e.target===modal) close(); });
   render();
-  setInterval(render,60000);
-  document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible') render(); });
+  try{ maybeAsk(); }catch(e){}
+  setInterval(function(){ render(); try{ maybeAsk(); }catch(e){} },60000);
+  document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible'){ render(); try{ maybeAsk(); }catch(e){} } });
   window.__adh={win:win,maghrib:maghrib,render:render,setNow:function(m){ nowOverride=m; render(); },state:st};
 })();
 </script>
