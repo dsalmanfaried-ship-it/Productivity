@@ -13,8 +13,11 @@
 #sessBox .sesshead{font-weight:700;font-size:15px;margin-bottom:6px}
 #sessBox .sessnow{font-size:13px;opacity:.85;margin-bottom:8px}
 #sessBox .sessnow b{font-size:15px}
-#sessBox .sessbar{height:8px;border-radius:6px;background:rgba(255,255,255,.10);overflow:hidden}
-#sessBox .sessbar i{display:block;height:100%;border-radius:6px;background:#6ee7a8}
+#sessBox .sessrow{display:flex;align-items:center;gap:10px;margin:2px 0 8px}
+#sessBox .sessring{width:54px;height:54px;flex:0 0 54px;transform:rotate(-90deg)}
+#sessBox .sessring .bg{fill:none;stroke:rgba(255,255,255,.12);stroke-width:5}
+#sessBox .sessring .fg{fill:none;stroke:#6ee7a8;stroke-width:5;stroke-linecap:round}
+#sessBox .sessnum{font-size:18px;font-weight:700}
 #sessBox .sessgrid{display:flex;align-items:flex-end;gap:4px;height:54px;margin-top:10px}
 #sessBox .sessgrid .sq{flex:1;border-radius:4px;background:rgba(255,255,255,.10)}
 #sessBox .sessgrid .sq.on{background:#6ee7a8;opacity:.85}
@@ -1718,7 +1721,8 @@ function renderSess(){
     var sk=0; log.forEach(function(x){ if(x&&String(x.d)===td) sk++; });
     var html='<div class="sesshead">جلسات المذاكرة</div>';
     html+='<div class="sessnow"><b>'+durWords(todayM)+'</b> من '+durWords(goal)+' النهاردة'+(sk?' · '+arNum(sk)+(sk===1?' جلسة':' جلسات'):'')+'</div>';
-    html+='<div class="sessbar"><i style="width:'+pct+'%"></i></div>';
+    var C=113, off=Math.round(C*(1-pct/100));
+    html+='<div class="sessrow"><svg class="sessring" viewBox="0 0 44 44"><circle class="bg" cx="22" cy="22" r="18"/><circle class="fg" cx="22" cy="22" r="18" style="stroke-dasharray:'+C+';stroke-dashoffset:'+off+'"/></svg><div class="sessnum">'+arNum(pct)+'٪</div></div>';
     html+='<div class="sessgrid">'+days.map(function(x){
       var h=x[1]?Math.max(22,Math.round(x[1]/mx*100)):8;
       return '<span class="sq'+(x[1]?' on':'')+'" style="height:'+h+'%"></span>';
