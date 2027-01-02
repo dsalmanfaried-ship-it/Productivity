@@ -1771,6 +1771,124 @@ function renderSchedule(){
 }
 
 /* ---------- progress ---------- */
+/* ---------- أدوات سجل الجلسات: تعديل، مسح، يوم قديم، تصحيح البداية ---------- */
+function sessKeyOf(dt){ return dt.getFullYear()+'-'+('0'+(dt.getMonth()+1)).slice(-2)+'-'+('0'+dt.getDate()).slice(-2); }
+function sessRawArr(){ return Array.isArray(S.sessRaw)?S.sessRaw.slice():[]; }
+function sessDayList(d){ return sessRawArr().map(function(x,i){ return {x:x,i:i}; })
+  .filter(function(o){ return o.x && String(o.x.d)===d; })
+  .sort(function(a,b){ return (Number(a.x.n)||0)-(Number(b.x.n)||0); }); }
+function sessRenumber(arr){
+  var byDay={};
+  arr.forEach(function(x){ if(!x||!x.d) return; (byDay[x.d]=byDay[x.d]||[]).push(x); });
+  Object.keys(byDay).forEach(function(d){
+    byDay[d].sort(function(a,b){ return (Number(a.s)||0)-(Number(b.s)||0) || (Number(a.n)||0)-(Number(b.n)||0); });
+    byDay[d].forEach(function(x,i){ x.n=i+1; });
+  });
+  return arr;
+}
+function sessTotalsOf(arr,d){ var t=0,n=0; arr.forEach(function(x){ if(x&&String(x.d)===d){ t+=Number(x.m)||0; n++; } }); return {m:t,n:n}; }
+function sessPersist(arr,cb){
+  arr=sessRenumber(arr).slice(-200);
+  S.sessRaw=arr;
+  var td=sessKeyOf(new Date()), tot=sessTotalsOf(arr,td);
+  try{ if(S.study){ S.study.min=tot.m; S.study.sess=tot.n; } }catch(e){}
+  try{ save(); }catch(e){}
+  if(!(fb.user&&fb.db)){ if(cb) cb(false); try{renderSess();}catch(e){} return; }
+  var patch={sessLog:JSON.stringify(arr)};
+  try{ patch.studyMinToday=tot.m; patch.studySessions=tot.n; patch.studyDoneN=tot.n; }catch(e){}
+  userRef().set({tracker:patch},{merge:true}).then(function(){ if(cb) cb(true); try{renderSess();}catch(e){} try{paintStudyLine();}catch(e){} })
+    .catch(function(){ if(cb) cb(false); try{renderSess();}catch(e){} });
+}
+function sessMinutesWords(m){ m=Number(m)||0; var h=Math.floor(m/60), r=m%60; var s='';
+  if(h) s+=arNum(h)+(h===1?' ساعة':' ساعات'); if(r) s+=(s?' و':'')+arNum(r)+' دقيقة'; return s||'0 دقيقة'; }
+function sessEditor(entry, idx, dayKey){
+  var box=document.createElement('div'); box.className='sedit';
+  var mi=document.createElement('input'); mi.type='number'; mi.min='1'; mi.max='600'; mi.value=String(Number(entry.m)||0); mi.placeholder='دقايق';
+  var si=document.createElement('input'); si.type='text'; si.value=String(entry.sub||''); si.placeholder='المادة';
+  var ti=document.createElement('input'); ti.type='time'; ti.value=(function(){ try{ var ms=Number(entry.s)||0; if(!ms) return ''; var d2=new Date(ms); return ('0'+d2.getHours()).slice(-2)+':'+('0'+d2.getMinutes()).slice(-2); }catch(e){ return ''; } })();
+  var row1=document.createElement('div'); row1.className='srow2'; row1.appendChild(mi); row1.appendChild(si);
+  var row2=document.createElement('div'); row2.className='srow2'; row2.appendChild(ti);
+  var lab=document.createElement('span'); lab.className='slab'; lab.textContent='وقت البداية';
+  var row3=document.createElement('div'); row3.className='srow2'; row3.appendChild(lab);
+  var bSave=document.createElement('button'); bSave.type='button'; bSave.textContent='حفظ';
+  var bDel=document.createElement('button'); bDel.type='button'; bDel.className='sdel'; bDel.textContent='مسح الجلسة';
+  var bCan=document.createElement('button'); bCan.type='button'; bCan.className='scan'; bCan.textContent='إلغاء';
+  row2.appendChild(bSave); row2.appendChild(bDel); row2.appendChild(bCan);
+  box.appendChild(row1); box.appendChild(row2); box.appendChild(row3);
+  bCan.onclick=function(){ try{renderSess();}catch(e){}};
+  bSave.onclick=function(){
+    var arr=sessRawArr(); var e=arr[idx]; if(!e){ return; }
+    e.m=Math.max(1,Math.round(Number(mi.value)||0));
+    e.sub=String(si.value||'').trim().slice(0,40);
+    if(ti.value){
+      var parts=ti.value.split(':'); var dk=String(e.d||dayKey).split('-');
+      var st=new Date(Number(dk[0]),Number(dk[1])-1,Number(dk[2]),Number(parts[0]),Number(parts[1]),0).getTime();
+      e.s=st;
+      if(Number(e.e)){ e.m=Math.max(1,Math.round((Number(e.e)-st)/60000)); mi.value=String(e.m); }
+    }
+    bSave.disabled=true; bSave.textContent='بيحفظ…';
+    sessPersist(arr,function(ok){ bSave.disabled=false; bSave.textContent='حفظ'; if(typeof toast==='function') toast(ok?'اتحفظ ✅':'اتحفظ على الجهاز — السحابة مش راضية'); });
+  };
+  bDel.onclick=function(){
+    if(bDel.dataset.armed!=='1'){ bDel.dataset.armed='1'; bDel.textContent='متأكد؟ دوس تاني'; return; }
+    var arr=sessRawArr(); arr.splice(idx,1);
+    sessPersist(arr,function(ok){ if(typeof toast==='function') toast(ok?'اتمسحت':'اتمسحت على الجهاز — السحابة مش راضية'); });
+  };
+  return box;
+}
+function renderSessList(host, dayKey){
+  var wrap=document.createElement('div'); wrap.className='sesslistwrap';
+  var hd=document.createElement('div'); hd.className='sesslhead';
+  var t=document.createElement('span'); t.textContent='جلسات النهاردة';
+  var add=document.createElement('button'); add.type='button'; add.className='sessadd'; add.textContent='+ سجّل جلسة';
+  hd.appendChild(t); hd.appendChild(add); wrap.appendChild(hd);
+  var list=sessDayList(dayKey);
+  var tot=sessTotalsOf(sessRawArr(),dayKey);
+  var sum=document.createElement('div'); sum.className='sesslsum';
+  sum.textContent=sessMinutesWords(tot.m)+' في '+arNum(tot.n)+(tot.n===1?' جلسة':' جلسات');
+  wrap.appendChild(sum);
+  if(!list.length){
+    var em=document.createElement('div'); em.className='sesslempty'; em.textContent='مفيش جلسات مسجلة النهاردة — سجّل واحدة ولو نسيت.'; wrap.appendChild(em);
+  }
+  list.forEach(function(o){
+    var r=document.createElement('div'); r.className='srow';
+    var nm=document.createElement('b'); nm.textContent='الجلسة '+(['الأولى','التانية','التالتة','الرابعة','الخامسة','السادسة','السابعة','الثامنة','التاسعة','العاشرة'][Number(o.x.n)-1]||arNum(Number(o.x.n)||1));
+    var meta=document.createElement('span'); meta.className='smeta';
+    var when=''; try{ if(Number(o.x.s)){ var d2=new Date(Number(o.x.s)); when=' · '+('0'+d2.getHours()).slice(-2)+':'+('0'+d2.getMinutes()).slice(-2); } }catch(e){}
+    meta.textContent=sessMinutesWords(o.x.m)+(o.x.sub?' · '+o.x.sub:'')+when;
+    var ed=document.createElement('i'); ed.className='seditbtn'; ed.textContent='تعديل';
+    r.appendChild(nm); r.appendChild(meta); r.appendChild(ed);
+    var holder=document.createElement('div');
+    r.onclick=function(ev){ if(ev&&ev.target===ed||!holder.firstChild){ holder.innerHTML=''; holder.appendChild(sessEditor(o.x,o.i,dayKey)); } };
+    wrap.appendChild(r); wrap.appendChild(holder);
+  });
+  add.onclick=function(){
+    if(add.dataset.on==='1'){ return; }
+    add.dataset.on='1';
+    var f=document.createElement('div'); f.className='sedit';
+    var mi=document.createElement('input'); mi.type='number'; mi.min='1'; mi.max='600'; mi.value='45'; mi.placeholder='دقايق';
+    var si=document.createElement('input'); si.type='text'; si.placeholder='المادة'; si.value='';
+    var di=document.createElement('input'); di.type='date'; di.value=dayKey;
+    var r1=document.createElement('div'); r1.className='srow2'; r1.appendChild(mi); r1.appendChild(si);
+    var r2=document.createElement('div'); r2.className='srow2'; r2.appendChild(di);
+    var bAdd=document.createElement('button'); bAdd.type='button'; bAdd.textContent='سجّل';
+    var bC=document.createElement('button'); bC.type='button'; bC.className='scan'; bC.textContent='إلغاء';
+    r2.appendChild(bAdd); r2.appendChild(bC);
+    f.appendChild(r1); f.appendChild(r2);
+    bC.onclick=function(){ add.dataset.on=''; try{renderSess();}catch(e){}};
+    bAdd.onclick=function(){
+      var arr=sessRawArr(); var dk=String(di.value||dayKey);
+      var dayN=arr.filter(function(x){ return x&&String(x.d)===dk; }).length;
+      arr.push({ d:dk, n:dayN+1, m:Math.max(1,Math.round(Number(mi.value)||0)), sub:String(si.value||'').trim().slice(0,40), s:0, e:0 });
+      bAdd.disabled=true; bAdd.textContent='بيسجّل…';
+      sessPersist(arr,function(ok){ add.dataset.on=''; if(typeof toast==='function') toast(ok?'اتسجلت ✅':'اتسجلت على الجهاز — السحابة مش راضية'); });
+    };
+    f.appendChild(document.createElement('div'));
+    wrap.appendChild(f);
+    wrap.insertBefore(f, wrap.firstChild.nextSibling);
+  };
+  host.appendChild(wrap);
+}
 function renderSess(){
   try{
     var box=document.getElementById('sessBox'); if(!box) return;
@@ -1798,6 +1916,7 @@ function renderSess(){
     }).join('')+'</div>';
     html+='<div class="sessfoot">آخر أسبوعين · كل مربع يوم، وارتفاعه وقته</div>';
     box.innerHTML=html;
+    try{ renderSessList(box, td); }catch(e){}
   }catch(e){}
 }
 function renderProgress(){
@@ -2244,6 +2363,25 @@ body.lite .view.active{ animation:none; }
 .subcard .bar{height:7px;background:rgba(0,0,0,.35);box-shadow:0 1px 0 rgba(255,255,255,.04) inset}
 .subcard .bar i{box-shadow:0 0 12px -2px var(--c)}
 .subcard .cnt{font-size:15px;font-weight:900;color:#eaf7e2}
+
+/* أدوات سجل الجلسات */
+.sesslistwrap{margin-top:14px;display:flex;flex-direction:column;gap:8px}
+.sesslhead{display:flex;align-items:center;justify-content:space-between;font-size:12.5px;font-weight:900;color:#eaf7e2}
+.sessadd{font-size:12px;font-weight:800;color:#0b2a20;background:#9be07a;border:0;border-radius:999px;padding:7px 13px}
+.sesslsum{font-size:12px;color:var(--dim)}
+.sesslempty{font-size:12px;color:var(--dim2);background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);border-radius:14px;padding:11px 13px}
+.srow{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:11px 13px;cursor:pointer}
+.srow b{font-size:13px;font-weight:900;color:#eaf7e2;white-space:nowrap}
+.srow .smeta{flex:1 1 auto;min-width:0;font-size:12px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.srow .seditbtn{font-size:11.5px;font-weight:800;color:#9be07a;font-style:normal;white-space:nowrap}
+.sedit{display:flex;flex-direction:column;gap:8px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.09);border-radius:14px;padding:11px 12px}
+.sedit .srow2{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sedit input{flex:1 1 90px;min-width:0;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.10);color:#eaf7e2;border-radius:11px;padding:9px 11px;font-size:13px;font-family:inherit}
+.sedit input[type=time],.sedit input[type=date]{flex:0 0 auto}
+.sedit button{font-size:12.5px;font-weight:800;border:0;border-radius:11px;padding:9px 14px;background:#9be07a;color:#0b2a20}
+.sedit button.scan{background:rgba(255,255,255,.10);color:#cfe6d4}
+.sedit button.sdel{background:rgba(255,120,120,.16);color:#ffc9c9}
+.sedit .slab{font-size:11.5px;color:var(--dim)}
 
 /* حصص مسجّلة (ملخصات الحصص من الدرايف) */
 .lesbox{margin:0 0 14px;display:flex;flex-direction:column;gap:8px}
@@ -5545,6 +5683,7 @@ if(b&&c){b.onclick=function(){c.style.display=(c.style.display==='none')?'':'non
             try{ mergeDhikr(d); }catch(e){}
           }
           try{ if(d && !d.studyGoalOn && !d.studyMinToday){ S.study=null; } }catch(e){}
+          try{ if(d && typeof d.sessLog==="string"){ var _sr=JSON.parse(d.sessLog||"[]"); if(Array.isArray(_sr)) S.sessRaw=_sr; } }catch(e){}
           try{ if(d && typeof d.lessons==="string"){ var _ls=JSON.parse(d.lessons||"[]"); if(Array.isArray(_ls)){ S.lessons=_ls; save(); renderLessons(); } } }catch(e){}
           try{ if(d){ var _sk=0, _sl=[]; try{ var _sa=JSON.parse(d.sessLog||'[]'); var _n0=new Date(); var _td=_n0.getFullYear()+'-'+('0'+(_n0.getMonth()+1)).slice(-2)+'-'+('0'+_n0.getDate()).slice(-2); _sa.forEach(function(x){ if(!x) return; if(String(x.d)===_td) _sk++; _sl.push({d:String(x.d||''),m:Number(x.m||0),n:Number(x.n||0)}); }); }catch(e2){} S.study={min:Number(d.studyMinToday||0), goal:Number(d.studyGoalMin||0), on:String(d.studyGoalOn||''), sess:_sk, log:_sl.slice(-40)}; } }catch(e){}
           S.tg={at:Date.now(),last:new Date().toLocaleTimeString('ar-EG-u-nu-latn',{hour:'2-digit',minute:'2-digit',hour12:true}),n:n};
