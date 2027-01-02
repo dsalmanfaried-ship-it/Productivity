@@ -5545,7 +5545,7 @@ if(b&&c){b.onclick=function(){c.style.display=(c.style.display==='none')?'':'non
             try{ mergeDhikr(d); }catch(e){}
           }
           try{ if(d && !d.studyGoalOn && !d.studyMinToday){ S.study=null; } }catch(e){}
-          try{ if(d && typeof d.lessons==="string"){ var _ls=JSON.parse(d.lessons||"[]"); if(Array.isArray(_ls)) S.lessons=_ls; } }catch(e){}
+          try{ if(d && typeof d.lessons==="string"){ var _ls=JSON.parse(d.lessons||"[]"); if(Array.isArray(_ls)){ S.lessons=_ls; save(); renderLessons(); } } }catch(e){}
           try{ if(d){ var _sk=0, _sl=[]; try{ var _sa=JSON.parse(d.sessLog||'[]'); var _n0=new Date(); var _td=_n0.getFullYear()+'-'+('0'+(_n0.getMonth()+1)).slice(-2)+'-'+('0'+_n0.getDate()).slice(-2); _sa.forEach(function(x){ if(!x) return; if(String(x.d)===_td) _sk++; _sl.push({d:String(x.d||''),m:Number(x.m||0),n:Number(x.n||0)}); }); }catch(e2){} S.study={min:Number(d.studyMinToday||0), goal:Number(d.studyGoalMin||0), on:String(d.studyGoalOn||''), sess:_sk, log:_sl.slice(-40)}; } }catch(e){}
           S.tg={at:Date.now(),last:new Date().toLocaleTimeString('ar-EG-u-nu-latn',{hour:'2-digit',minute:'2-digit',hour12:true}),n:n};
           if(n){ try{ save(); }catch(e){} try{ paint(); }catch(e){} try{ renderToday(); }catch(e){} try{ renderProgress(); }catch(e){} try{ if(window.__wird) window.__wird.render(); }catch(e){} }
