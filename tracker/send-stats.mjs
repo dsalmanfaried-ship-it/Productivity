@@ -867,17 +867,13 @@ for (const userRef of users) {
     }
   }
 
-  // 3.5) أذكار الصباح والمساء من بوت د. سلمان — مش مربوطة بحالة المتتبع
+  // 3.5) أذكار الصباح والمساء — اتقفلت هنا: بقت مسؤولية bulfadl-cmd وحده
+  //      (رسالة واحدة فيها النص + الدعاء + الآية + أزرار العدّاد). كان بيخرج أذكار مكررة
+  //      لأن الشرط القديم كان بيقارن العلامة بتاريخ المتتبع، ولو المتتبع لسه على يوم قديم
+  //      كان بيبعت تاني حتى لو الأذكار اتبعتت خلاص.
   for (const w of ADH) {
     if (!cfg.chatId) continue;
-    if (state[w.marker] === state.date && state.date) continue;
-    const adhAt = windowFor(now.date, w.from, w.to, "adh:" + w.id);
-    if (!FORCE && (now.minutes < adhAt || now.minutes > w.to)) continue;
-    if (DRY) { note(`- would send ${w.id} adhkar to ${cfg.chatId}`); continue; }
-    const adhBody = w.text + "\n\n🤲 " + pickDuaFresh(state, w.id === "adhM" ? "morning" : "evening");
-    const r = await tg(USER_BOT, "sendMessage", { chat_id: cfg.chatId, text: adhBody, disable_web_page_preview: true });
-    if (r.ok) { await markState(userRef, where, { [w.marker]: state.date || now.date }); adhSent++; note(`- ADH ${w.id} (د. سلمان) sent to ${cfg.chatId}`); }
-    else note(`- ADH ${w.id} FAILED: ${r.status} ${r.desc}`);
+    note(`- ADH ${w.id} skipped (bulfadl-cmd owns adhkar)`);
   }
 
   // 3.7) رمضان: سحور، ورد، تنبيه، إفطار، أذكار، عشر أواخر، ليلة القدر — بيشتغل من 8 فبراير 2027
