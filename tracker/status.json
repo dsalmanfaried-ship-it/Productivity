@@ -1,34 +1,12 @@
 {
-  "ranAt": "2027-01-01T22:52:44.532Z",
-  "updates": 0,
+  "ranAt": "2027-01-02T00:22:24.504Z",
+  "users": 7,
+  "states": 7,
+  "sent": 0,
+  "nudges": 0,
+  "eod": 0,
+  "guardian": 0,
   "commands": [],
-  "errors": [
-    "getChat: Bad Request: chat not found",
-    "getUpdates: Conflict: can't use getUpdates method while webhook is active; use deleteWebhook to delete the webhook first",
-    "firestore: snap is not defined"
-  ],
-  "total": 159,
-  "ticked": 0,
-  "bot": "Bulfadlbot",
-  "botOk": true,
-  "webhook": "https://bulfadl-cmd.dsalmanfaried.workers.dev/",
-  "pending": 0,
-  "webhookError": "",
-  "chatReachable": false,
-  "now": {
-    "date": "2027-01-02",
-    "minutes": 52
-  },
-  "nudgeDebug": {
-    "tok": true,
-    "stored": {
-      "date": "2027-01-01",
-      "sent": false,
-      "off": 30,
-      "lastI": -1
-    },
-    "at": 1257,
-    "skipped": "before window"
-  },
-  "users": 7
+  "errors": [],
+  "adhkar": 0
 }
