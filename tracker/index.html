@@ -861,6 +861,8 @@ body.lite button,body.lite #npBar.on{animation:none;transition:none}
   <div class="chips" id="chips"></div>
   <div id="subs"></div>
   <div id="app"></div>
+  <div class="viewtitle" style="margin-top:22px"><h2>المنهج الرسمي 2026/2027</h2></div>
+  <div id="curricBox"></div>
   <footer>
     <button class="reset" id="reset">مسح كل العلامات</button>
   </footer>
@@ -1731,6 +1733,7 @@ function renderSubjects(){
 
 /* ---------- ramadan ---------- */
 function tick(){
+  try{ renderCurric(); }catch(e){}
   try{ paintStudyLine(); }catch(e){}
   const now=new Date();
   let ms=RAMADAN-now; if(ms<0)ms=0;
@@ -1980,6 +1983,29 @@ function durWords(m){
   if(!h) return mm+' دقيقة';
   if(!mm) return hs;
   return hs+' و'+mm+' دقيقة';
+}
+function renderCurric(){
+  try{
+    var box=document.getElementById('curricBox'); if(!box||!window.__CURRIC) return;
+    if(box.dataset.done==='1') return;
+    var html='';
+    window.__CURRIC.forEach(function(c){
+      html+='<div class="pcard" style="margin-bottom:12px">';
+      html+='<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">'
+          + '<b style="font-size:15px">'+c.name+'</b>'
+          + '<span style="font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid '+(c.ok?'rgba(155,224,122,.5)':'rgba(232,196,106,.5)')+';color:'+(c.ok?'#9be07a':'#e8c46a')+'">'+(c.ok?'مؤكد من الكتاب':'قيد التأكيد')+'</span>'
+          + '</div>';
+      (c.units||[]).forEach(function(u){
+        html+='<div style="display:flex;justify-content:space-between;font-size:13px;padding:4px 0;border-top:1px solid rgba(255,255,255,.05)">'
+            + '<span>'+u[0]+'</span>'+(u[1]?'<span style="color:#9fb6a6;font-size:12px">ص '+u[1]+'</span>':'')+'</div>';
+      });
+      if(c.note) html+='<div style="font-size:12px;color:#9fb6a6;margin-top:8px">'+c.note+'</div>';
+      if(c.pending) html+='<div style="font-size:12px;color:#e8c46a;margin-top:6px">⏳ '+c.pending+'</div>';
+      html+='<div style="font-size:11px;color:#7d9487;margin-top:6px">المصدر: '+c.src+'</div>';
+      html+='</div>';
+    });
+    box.innerHTML=html; box.dataset.done='1';
+  }catch(e){}
 }
 function paintStudyLine(){
   try{
