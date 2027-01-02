@@ -2019,8 +2019,9 @@ function paintStudyLine(){
     var st=S.study||{}, goal=Number(st.goal||0);
     if(!goal){ el.style.display='none'; return; }
     el.style.display='';
-    var min=Number(st.min||0);
-    el.textContent='مذاكرة: '+durWords(min)+' من '+durWords(goal)+(goal<960?' · الهدف الكبير 16 ساعة':'');
+    var min=Number(st.min||0), sk=Number(st.sess||0);
+    var sesTxt=sk?(' · '+arNum(sk)+(sk===1?' جلسة':' جلسات')):'';
+    el.textContent='مذاكرة: '+durWords(min)+' من '+durWords(goal)+sesTxt+(goal<960?' · الهدف الكبير 16 ساعة':'');
   }catch(e){}
 }
 function migrateTicks(){
@@ -5412,7 +5413,7 @@ if(b&&c){b.onclick=function(){c.style.display=(c.style.display==='none')?'':'non
             if(Array.isArray(d.wirdDays)){ S.wird=S.wird||{start:'',days:{}}; S.wird.days=S.wird.days||{}; d.wirdDays.forEach(function(k){ if(k&&!S.wird.days[k]){ S.wird.days[k]=16; n++; } }); }
             try{ mergeDhikr(d); }catch(e){}
           }
-          try{ if(d){ S.study={min:Number(d.studyMinToday||0), goal:Number(d.studyGoalMin||0), on:String(d.studyGoalOn||'')}; } }catch(e){}
+          try{ if(d){ var _sk=0; try{ var _sa=JSON.parse(d.sessLog||'[]'); var _td=today(); _sa.forEach(function(x){ if(x&&String(x.d)===_td) _sk++; }); }catch(e2){} S.study={min:Number(d.studyMinToday||0), goal:Number(d.studyGoalMin||0), on:String(d.studyGoalOn||''), sess:_sk}; } }catch(e){}
           S.tg={at:Date.now(),last:new Date().toLocaleTimeString('ar-EG-u-nu-latn',{hour:'2-digit',minute:'2-digit',hour12:true}),n:n};
           if(n){ try{ save(); }catch(e){} try{ paint(); }catch(e){} try{ renderToday(); }catch(e){} try{ renderProgress(); }catch(e){} try{ if(window.__wird) window.__wird.render(); }catch(e){} }
           if(manual&&typeof toast==='function') toast(n?('اتسجل '+n+' حاجة من تليجرام ✅'):'كله متسجل خلاص ✅');
