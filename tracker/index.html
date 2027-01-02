@@ -1287,7 +1287,8 @@ function renderLessons(){
   const all=Array.isArray(S.lessons)?S.lessons:[];
   DATA.forEach(sec=>{
     const box=document.getElementById("les-"+sec.id); if(!box) return;
-    const mine=all.filter(l=>l&&lessonSubjId(l.subj)===sec.id).slice().reverse();
+    const mine=all.filter(l=>l&&lessonSubjId(l.subj)===sec.id).slice()
+      .sort((a,b)=>String(b.d||"").localeCompare(String(a.d||"")));
     if(!mine.length){ box.style.display="none"; box.innerHTML=""; return; }
     box.style.display="";
     S.lesOpen=S.lesOpen||{};
@@ -1305,7 +1306,7 @@ function renderLessons(){
       row.querySelector(".ldate").textContent=lesDate(l.d);
       row.querySelector(".ltitle").textContent=String(l.title||"حصة");
       const body=document.createElement("div"); body.className="lbody";
-      body.textContent=String(l.text||"");
+      body.textContent=String(l.text||"").replace(/^\s*المادة:[^\n]*\n+/, "").trim();
       row.onclick=()=>{ c.classList.toggle("open"); S.lesOpenCard=S.lesOpenCard||{}; S.lesOpenCard[l.d+l.title]=c.classList.contains("open")?1:0; save(); };
       c.appendChild(row); c.appendChild(body); box.appendChild(c);
     });
