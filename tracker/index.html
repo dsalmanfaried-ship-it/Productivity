@@ -1990,17 +1990,23 @@ function renderCurric(){
     if(box.dataset.done==='1') return;
     var html='';
     window.__CURRIC.forEach(function(c){
+      var ok = c.ok!==0;
       html+='<div class="pcard" style="margin-bottom:12px">';
-      html+='<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">'
+      html+='<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px">'
           + '<b style="font-size:15px">'+c.name+'</b>'
-          + '<span style="font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid '+(c.ok?'rgba(155,224,122,.5)':'rgba(232,196,106,.5)')+';color:'+(c.ok?'#9be07a':'#e8c46a')+'">'+(c.ok?'مؤكد من الكتاب':'قيد التأكيد')+'</span>'
+          + '<span style="flex:0 0 auto;font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid '+(ok?'rgba(155,224,122,.5)':'rgba(232,196,106,.5)')+';color:'+(ok?'#9be07a':'#e8c46a')+'">'+(ok?'مؤكد من الكتاب':'قيد التأكيد')+'</span>'
           + '</div>';
       (c.units||[]).forEach(function(u){
-        html+='<div style="display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:4px 0;border-top:1px solid rgba(255,255,255,.05)">'
-            + '<span style="min-width:0">'+u[0]+'</span>'+(u[1]?'<span style="flex:0 0 auto;color:#9fb6a6;font-size:12px">ص '+u[1]+'</span>':'')+'</div>';
+        var kind = u[2]||'';
+        if(kind==='u'){
+          html+='<div style="font-size:13px;font-weight:700;padding:8px 0 4px;border-top:1px solid rgba(255,255,255,.07)">'+u[0]+(u[1]?' <span style="color:#9fb6a6;font-size:12px;font-weight:400">('+u[1]+')</span>':'')+'</div>';
+          return;
+        }
+        var pad = kind==='s' ? '14px' : '0';
+        html+='<div style="display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:4px 0;padding-right:'+pad+'">'
+            + '<span style="min-width:0">'+(kind==='s'?'– ':'')+u[0]+'</span>'+(u[1]?'<span style="flex:0 0 auto;color:#9fb6a6;font-size:12px">ص '+u[1]+'</span>':'')+'</div>';
       });
       if(c.note) html+='<div style="font-size:12px;color:#9fb6a6;margin-top:8px">'+c.note+'</div>';
-      if(c.pending) html+='<div style="font-size:12px;color:#e8c46a;margin-top:6px">'+c.pending+'</div>';
       html+='<div style="font-size:11px;color:#7d9487;margin-top:6px">المصدر: '+c.src+'</div>';
       html+='</div>';
     });
