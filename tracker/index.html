@@ -1807,13 +1807,12 @@ function sessEditor(entry, idx, dayKey){
   var si=document.createElement('input'); si.type='text'; si.value=String(entry.sub||''); si.placeholder='المادة';
   var ti=document.createElement('input'); ti.type='time'; ti.value=(function(){ try{ var ms=Number(entry.s)||0; if(!ms) return ''; var d2=new Date(ms); return ('0'+d2.getHours()).slice(-2)+':'+('0'+d2.getMinutes()).slice(-2); }catch(e){ return ''; } })();
   var row1=document.createElement('div'); row1.className='srow2'; row1.appendChild(mi); row1.appendChild(si);
-  var row2=document.createElement('div'); row2.className='srow2'; row2.appendChild(ti);
   var lab=document.createElement('span'); lab.className='slab'; lab.textContent='وقت البداية';
-  var row3=document.createElement('div'); row3.className='srow2'; row3.appendChild(lab);
+  var row2=document.createElement('div'); row2.className='srow2'; row2.appendChild(lab); row2.appendChild(ti);
   var bSave=document.createElement('button'); bSave.type='button'; bSave.textContent='حفظ';
   var bDel=document.createElement('button'); bDel.type='button'; bDel.className='sdel'; bDel.textContent='مسح الجلسة';
   var bCan=document.createElement('button'); bCan.type='button'; bCan.className='scan'; bCan.textContent='إلغاء';
-  row2.appendChild(bSave); row2.appendChild(bDel); row2.appendChild(bCan);
+  var row3=document.createElement('div'); row3.className='srow2'; row3.appendChild(bSave); row3.appendChild(bDel); row3.appendChild(bCan);
   box.appendChild(row1); box.appendChild(row2); box.appendChild(row3);
   bCan.onclick=function(){ try{renderSess();}catch(e){}};
   bSave.onclick=function(){
