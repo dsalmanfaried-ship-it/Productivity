@@ -2698,6 +2698,11 @@ body.lite .tabbar{background:rgba(9,33,26,.99)}
     if(off){ try{ toast('أوف لاين — كل حاجة شغالة من الجهاز'); }catch(e){} }
   }
   window.addEventListener('online',net); window.addEventListener('offline',net); net();
+  /* أي كتابة اتعملت وأنا أوف لاين تتبعت أول ما النت يرجع — من غير ما يدوس حاجة */
+  window.addEventListener('online',function(){
+    try{ if(window.__flushOffline) window.__flushOffline(); }catch(e){}
+  });
+  setInterval(function(){ try{ if(navigator.onLine && window.__flushOffline) window.__flushOffline(); }catch(e){} }, 45000);
 
   /* header edge on scroll */
   var top=document.querySelector('.top'), last=0;
@@ -4216,6 +4221,13 @@ if(b&&c){b.onclick=function(){c.style.display=(c.style.display==='none')?'':'non
       adhkar:(S.adhkar||{}), wird:(S.wird||{}), streak:(S.streak||{}), v:1};
   }
   var pushTimer=null, pushing=false;
+  window.__flushOffline=function(){
+    try{
+      if(!(fb.user&&fb.db)) return;
+      if(!(S.sync&&S.sync.pending)) return;
+      push();
+    }catch(e){}
+  };
   function schedule(delay){
     if(!fb.user) return;
     if(pushTimer) clearTimeout(pushTimer);
