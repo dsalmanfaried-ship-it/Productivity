@@ -874,6 +874,7 @@ body.lite button,body.lite #npBar.on{animation:none;transition:none}
   <div class="chips" id="chips"></div>
   <div id="subs"></div>
   <div id="app"></div>
+  <div id="lesOther" class="lesbox" style="display:none;margin:14px 0 0"></div>
   <div class="viewtitle" style="margin-top:22px"><h2>المنهج الرسمي 2026/2027</h2></div>
   <div id="curricBox"></div>
   <footer>
@@ -1283,40 +1284,49 @@ function lesDate(d){
   if(p.length<3) return String(d||"");
   return arNum(Number(p[2]))+" "+(LES_MON[Number(p[1])-1]||"");
 }
+function lesCard(l){
+  const c=document.createElement("div"); c.className="lescard"+((S.lesOpenCard&&S.lesOpenCard[(l.d||"")+(l.title||"")])?" open":"");
+  const row=document.createElement("div"); row.className="lrow";
+  row.innerHTML='<span class="ldate"></span><span class="ltitle"></span><span class="lchev">\u25BE</span>';
+  row.querySelector(".ldate").textContent=lesDate(l.d);
+  row.querySelector(".ltitle").textContent=String(l.title||"حصة");
+  const body=document.createElement("div"); body.className="lbody";
+  body.textContent=String(l.text||"").replace(/^\s*المادة:[^\n]*\n+/, "").trim();
+  row.onclick=function(){ c.classList.toggle("open"); S.lesOpenCard=S.lesOpenCard||{}; S.lesOpenCard[(l.d||"")+(l.title||"")]=c.classList.contains("open")?1:0; save(); };
+  c.appendChild(row); c.appendChild(body);
+  return c;
+}
+function lesBox(box, list, openN, label){
+  if(!list.length){ box.style.display="none"; box.innerHTML=""; return; }
+  box.style.display=""; box.innerHTML="";
+  const hd=document.createElement("div"); hd.className="leshead";
+  hd.innerHTML="<span></span><b></b>";
+  hd.querySelector("span").textContent=label||"حصص مسجّلة";
+  hd.querySelector("b").textContent=arNum(list.length);
+  box.appendChild(hd);
+  list.slice(0,openN).forEach(function(l){ box.appendChild(lesCard(l)); });
+  if(list.length>openN){
+    const b=document.createElement("button"); b.className="lesmore";
+    b.textContent="كل الحصص ("+arNum(list.length)+")";
+    b.onclick=function(){ S.lesOpen=S.lesOpen||{}; S.lesOpen[box.id]=list.length; save(); renderLessons(); };
+    box.appendChild(b);
+  }
+}
 function renderLessons(){
   const all=Array.isArray(S.lessons)?S.lessons:[];
-  DATA.forEach(sec=>{
+  const used={};
+  DATA.forEach(function(sec){
     const box=document.getElementById("les-"+sec.id); if(!box) return;
-    const mine=all.filter(l=>l&&lessonSubjId(l.subj)===sec.id).slice()
-      .sort((a,b)=>String(b.d||"").localeCompare(String(a.d||"")));
-    if(!mine.length){ box.style.display="none"; box.innerHTML=""; return; }
-    box.style.display="";
+    const mine=all.filter(function(l){ return l && lessonSubjId(l.subj)===sec.id; })
+      .sort(function(a,b){ return String(b.d||"").localeCompare(String(a.d||"")); });
+    if(mine.length) used[sec.id]=1;
     S.lesOpen=S.lesOpen||{};
-    const openN=Math.max(2,Number(S.lesOpen[sec.id])||2);
-    const show=mine.slice(0,openN);
-    box.innerHTML="";
-    const hd=document.createElement("div"); hd.className="leshead";
-    hd.innerHTML="<span>حصص مسجّلة</span><b></b>";
-    hd.querySelector("b").textContent=arNum(mine.length);
-    box.appendChild(hd);
-    show.forEach(l=>{
-      const c=document.createElement("div"); c.className="lescard"+(S.lesOpenCard&&S.lesOpenCard[l.d+l.title]?" open":"");
-      const row=document.createElement("div"); row.className="lrow";
-      row.innerHTML='<span class="ldate"></span><span class="ltitle"></span><span class="lchev">▾</span>';
-      row.querySelector(".ldate").textContent=lesDate(l.d);
-      row.querySelector(".ltitle").textContent=String(l.title||"حصة");
-      const body=document.createElement("div"); body.className="lbody";
-      body.textContent=String(l.text||"").replace(/^\s*المادة:[^\n]*\n+/, "").trim();
-      row.onclick=()=>{ c.classList.toggle("open"); S.lesOpenCard=S.lesOpenCard||{}; S.lesOpenCard[l.d+l.title]=c.classList.contains("open")?1:0; save(); };
-      c.appendChild(row); c.appendChild(body); box.appendChild(c);
-    });
-    if(mine.length>show.length){
-      const b=document.createElement("button"); b.className="lesmore";
-      b.textContent="كل الحصص ("+arNum(mine.length)+")";
-      b.onclick=()=>{ S.lesOpen[sec.id]=mine.length; save(); renderLessons(); };
-      box.appendChild(b);
-    }
+    lesBox(box, mine, Math.max(2, Number(S.lesOpen[box.id])||2), "حصص مسجّلة");
   });
+  const rest=all.filter(function(l){ return l && !lessonSubjId(l.subj); })
+    .sort(function(a,b){ return String(b.d||"").localeCompare(String(a.d||"")); });
+  const ob=document.getElementById("lesOther");
+  if(ob){ S.lesOpen=S.lesOpen||{}; lesBox(ob, rest, Math.max(2, Number(S.lesOpen["lesOther"])||2), "حصص مواد تانية"); }
 }
 
 /* ---------- render subject sections ---------- */
