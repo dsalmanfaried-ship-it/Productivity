@@ -6,6 +6,10 @@
 <meta name="theme-color" content="#0f3a2d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>خطة د. سلمان — نسخة التابلت</title>
+<link rel="manifest" href="./tablet.webmanifest">
+<link rel="icon" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="خطتي">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0}
@@ -249,6 +253,9 @@ document.getElementById('collapse').onclick = function () {
 
 load();
 render();
+</script>
+<script>
+if('serviceWorker' in navigator){ window.addEventListener('load',function(){ navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).catch(function(){}); }); }
 </script>
 </body>
 </html>
