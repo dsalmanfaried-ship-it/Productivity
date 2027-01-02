@@ -30,12 +30,7 @@ a.back{display:inline-block;margin-top:18px;color:var(--dim);font-size:13px;text
 </head>
 <body>
 <h1>ارفع حصة</h1>
-<p class="sub">اختار التسجيل من الموبايل وارفعه هنا — مهما كان طويل. الرفع بيروح للسيرفر على طول، والسيرفر بيلخصه ويحفظه في «ملخصات الحصص».</p>
-
-<div class="card">
-  <label for="key">المفتاح</label>
-  <input id="key" type="text" inputmode="text" autocomplete="off" placeholder="اكتب المفتاح مرة واحدة وافضل محفوظ">
-</div>
+<p class="sub">اختار التسجيل من الموبايل واضغط ارفع — مهما كان طويل. الرفع بيروح للسيرفر على طول، والسيرفر بيلخصه ويحفظه في «ملخصات الحصص».</p>
 
 <div class="card">
   <label for="f">التسجيل (صوت أو فيديو)</label>
@@ -49,19 +44,24 @@ a.back{display:inline-block;margin-top:18px;color:var(--dim);font-size:13px;text
 
 <script>
 var API="https://bulfadl-cmd.dsalmanfaried.workers.dev";
-var keyEl=document.getElementById("key"),fEl=document.getElementById("f"),go=document.getElementById("go"),
+var fEl=document.getElementById("f"),go=document.getElementById("go"),
     bar=document.getElementById("bar"),fill=document.getElementById("fill"),st=document.getElementById("st");
-try{ var k0=localStorage.getItem("lessonKey"); if(k0){ keyEl.value=k0; } }catch(e){}
-keyEl.addEventListener("change",function(){ try{ localStorage.setItem("lessonKey",keyEl.value.trim()); }catch(e){} });
+var TOK="";
+try{
+  var h=location.hash||"", q=location.search||"", m=(h+"&"+q).match(/[?#&]t=([^&]+)/);
+  if(m){ TOK=decodeURIComponent(m[1]); try{ localStorage.setItem("lessonTok",TOK); }catch(e){}
+    try{ history.replaceState(null,"",location.pathname); }catch(e){} }
+  if(!TOK){ TOK=localStorage.getItem("lessonTok")||""; }
+}catch(e){}
 function say(t,cls){ st.className="st "+(cls||""); st.textContent=t; }
 function mb(n){ return (n/1048576).toFixed(1); }
+if(!TOK){ go.disabled=true; say("الرابط مش مظبوط — افتح الرابط اللي جالك من الخطة.","bad"); }
 go.addEventListener("click",function(){
-  var k=keyEl.value.trim(), f=fEl.files&&fEl.files[0];
-  if(!k){ say("اكتب المفتاح الأول","bad"); return; }
+  var f=fEl.files&&fEl.files[0];
+  if(!TOK){ say("الرابط مش مظبوط — افتح الرابط اللي جالك من الخطة.","bad"); return; }
   if(!f){ say("اختار ملف الأول","bad"); return; }
-  try{ localStorage.setItem("lessonKey",k); }catch(e){}
   var mime=f.type||"audio/mpeg";
-  var url=API+"/recv?k="+encodeURIComponent(k)+"&mime="+encodeURIComponent(mime)+"&name="+encodeURIComponent(f.name)+"&id="+Date.now();
+  var url=API+"/recv?k="+encodeURIComponent(TOK)+"&mime="+encodeURIComponent(mime)+"&name="+encodeURIComponent(f.name)+"&id="+Date.now();
   var xhr=new XMLHttpRequest();
   xhr.open("POST",url,true);
   xhr.setRequestHeader("Content-Type",mime);
@@ -79,6 +79,8 @@ go.addEventListener("click",function(){
     if(xhr.status===200&&r&&r.ok){
       fill.style.width="100%";
       say("تم ✅ اتلخصت الحصة"+(r.title?(" — "+r.title):"")+(r.words?(" · "+r.words+" كلمة"):"")+". هتلاقي الصورة والصوت في «ملخصات الحصص».","ok");
+    } else if(xhr.status===403){
+      say("الرابط مش مظبوط — افتح الرابط اللي جالك من الخطة.","bad");
     } else {
       say("مش زابط: "+((r&&r.err)||("خطأ "+xhr.status))+" — جرّب تاني.","bad");
     }
