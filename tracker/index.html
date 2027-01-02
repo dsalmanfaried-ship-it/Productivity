@@ -887,7 +887,7 @@ body.lite button,body.lite #npBar.on{animation:none;transition:none}
   <div class="filesub">الملفات والروابط اللي جوّه خطتك — دوس عليها تفتح.</div>
   <div class="fgroup">
     <div class="fh">تطبيقات وبوتات</div>
-    <a class="frow" id="forestRow" href="forest://">
+    <a class="frow" id="forestRow" href="#" role="button">
       <div class="fn">فورست — افتح التطبيق<small>لو مش متثبت هيفتح موقع فورست</small></div>
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4 10 14"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>
     </a>
@@ -3148,7 +3148,9 @@ if(b&&c){b.onclick=function(){c.style.display=(c.style.display==='none')?'':'non
   }
   var fr=document.getElementById('forestRow');
   if(fr){
-    fr.addEventListener('click',function(){
+    fr.addEventListener('click',function(ev){
+      if(ev){ ev.preventDefault(); }
+      try{ location.href='forest://'; }catch(e){}
       var t=setTimeout(function(){ try{ window.open('https://www.forestapp.cc/','_blank'); }catch(e){} },900);
       var back=function(){ clearTimeout(t); document.removeEventListener('visibilitychange',back); };
       document.addEventListener('visibilitychange',back);

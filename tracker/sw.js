@@ -1,5 +1,5 @@
 /* خطة د. سلمان — offline shell (shell-first, audio on demand) */
-const CACHE = 'khotta-v63';
+const CACHE = 'khotta-v64';
 
 /* Only what is needed to open the app. Audio is cached the first time it plays. */
 const SHELL = [
