@@ -1711,7 +1711,7 @@ function renderSess(){
       var k=dd.getFullYear()+'-'+('0'+(dd.getMonth()+1)).slice(-2)+'-'+('0'+dd.getDate()).slice(-2);
       days.push([k, byDay[k]||0]); }
     var mx=1; days.forEach(function(x){ if(x[1]>mx) mx=x[1]; });
-    var sk=Number(st.sess||0);
+    var sk=0; log.forEach(function(x){ if(x&&String(x.d)===td) sk++; });
     var html='<div class="sesshead">جلسات المذاكرة</div>';
     html+='<div class="sessnow"><b>'+durWords(todayM)+'</b> من '+durWords(goal)+' النهاردة'+(sk?' · '+arNum(sk)+(sk===1?' جلسة':' جلسات'):'')+'</div>';
     html+='<div class="sessbar"><i style="width:'+pct+'%"></i></div>';
@@ -2056,7 +2056,10 @@ function paintStudyLine(){
     var st=S.study||{}, goal=Number(st.goal||0);
     if(!goal){ el.style.display='none'; return; }
     el.style.display='';
-    var min=Number(st.min||0), sk=Number(st.sess||0);
+    var n0=new Date(), td0=n0.getFullYear()+'-'+('0'+(n0.getMonth()+1)).slice(-2)+'-'+('0'+n0.getDate()).slice(-2);
+    var sameDay=String(st.on||'')===td0;
+    var min=sameDay?Number(st.min||0):0, sk=0;
+    if(sameDay){ (st.log||[]).forEach(function(x){ if(x&&String(x.d)===td0) sk++; }); }
     var sesTxt=sk?(' · '+arNum(sk)+(sk===1?' جلسة':' جلسات')):'';
     el.textContent='مذاكرة: '+durWords(min)+' من '+durWords(goal)+sesTxt+(goal<960?' · الهدف الكبير 16 ساعة':'');
   }catch(e){}
