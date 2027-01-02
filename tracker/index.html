@@ -4220,7 +4220,7 @@ if(b&&c){b.onclick=function(){c.style.display=(c.style.display==='none')?'':'non
       var row=document.createElement('div'); row.className='stask';
       var nm=document.createElement('span'); nm.className='nm'; nm.textContent=g.n+' · '+g.id;
       var x=document.createElement('button'); x.type='button'; x.textContent='امسح';
-      x.style.cssText='border:0;border-radius:10px;padding:7px 10px;font:800 11px/1 var(--f);background:rgba(255,255,255,.07);color:var(--dim);cursor:pointer';
+      x.style.cssText='border:0;border-radius:10px;padding:10px 12px;min-height:38px;font:800 12px/1 var(--f);background:rgba(255,255,255,.07);color:var(--dim);cursor:pointer';
       x.onclick=function(){
         if(!confirm('تشيل '+g.n+' من رسالة ولي الأمر؟')) return;
         S.guardians=gd.filter(function(_,j){return j!==i;}); try{save();}catch(e){} paint(); if(fb.user) schedule(500);
